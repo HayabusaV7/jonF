@@ -4,3 +4,6 @@ One dated line per lesson. Facts and lessons only, newest last.
 
 - 2026-12-28: The project was created with ray tracing on and static (baked) lighting off. GFX-1 needs both supported, so static lighting must be enabled before the first baked level.
 - 2026-12-28: The owner's card has 8 GB. Watch texture memory first.
+- 2026-12-29: Clay ink lines come from a second depth-and-normal pass. Put glowing or see-through meshes on layer `NO_INK`.
+- 2026-12-29: GPU time in the tavern: about 6 ms per frame at 1080p on the owner's PC. Real frame rate in a window was not measured.
+- 2026-12-29: Walls that only touch leak light at the seam. Overlap them.

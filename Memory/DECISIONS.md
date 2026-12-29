@@ -10,3 +10,6 @@
 | 2026-12-28 | First weapon is a pistol | Owner |
 | 2026-12-28 | Strong pixel look to start | Owner; comparison renders requested |
 | 2026-12-28 | "Jon F" is a placeholder name, with a Duke Nukem style attitude | Owner. Attitude only: own lines, voice and design |
+| 2026-12-29 | Clay Engine first, Unreal kept as a backup | Owner asked to use Clay for the cel-shaded look. Final choice after the test room |
+| 2026-12-29 | Clay project lives in `E:\Game Dev\Jon F\Clay` | Owner did not pick; safest option, easy to move |
+| 2026-12-29 | OpenGame characters are used for townsfolk and test animations only | Their clothes are fused to the body, which breaks CHR-1, and the files may not be shared |

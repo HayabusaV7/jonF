@@ -11,12 +11,14 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 - **TEAM-6** Astra models parts of the characters. Whatever anyone makes must be easy for Astra and others to change.
 
 ## 2. Art style (ART)
+- **ART-0** Cel-shaded anime. Hard light bands, ink outlines, strong pixels. Low-poly shapes only where the detail is not needed.
 - **ART-1** The style must be consistent across the whole game.
 - **ART-2** Low-poly-ish, heavily stylized. Hands, feet and armor may be low-poly.
 - **ART-3** Bodies are the detailed part: fleshy, properly rounded chests, busts, hips and backsides, on men and women.
 - **ART-4** Apply subdivision surfaces to characters and props. *How: keep the modifier live in Blender and apply it only to the export copy.*
 - **ART-5** Follow the owner's references, as written up in `Docs/ART_GUIDE.md`: early-2000s console anime, faceted hair, pixel-painted faces, dark outlines, smooth rounded bodies.
 - **ART-6** PBR materials with believable roughness, metallic and normal maps, plus subtle surface imperfections.
+- **ART-8** Women and men get detailed, sculpted bodies and tight, defined chins and jaws.
 - **ART-7** Eyes have detailed irises and move to look at things.
 
 ## 3. Characters and creatures (CHR)
@@ -40,7 +42,7 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 - **PHY-6** No phasing or jittering objects.
 
 ## 5. Weapons and combat (WPN)
-- **WPN-1** Build weapons one at a time, with good design and polished animation, before starting the next. **The pistol is first.**
+- **WPN-1** Build weapons one at a time, with good design and polished animation, before starting the next. **The pistol is first: a sleek sci-fi sidearm.**
 - **WPN-2** Aiming should feel like Halo CE (the feel only).
 - **WPN-3** When the reticle is red, aim assist and aim magnetism increase. Smooth, but not too strong.
 - **WPN-4** A sword with a lunge that locks on, as in Halo CE.
@@ -54,6 +56,7 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 - **CIN-4** Cinematic depth of field.
 
 ## 7. World, levels and props (WLD)
+- **WLD-0** The setting is an alien planet where aliens and humans live together. The feel is medieval, with guilds and taverns, mixed with sci-fi weapons.
 - **WLD-1** Around 12 tight, smaller levels with platforming, each carefully finished as the game grows.
 - **WLD-2** Procedural dungeons and caves for certain levels, with encounters and world triggers.
 - **WLD-3** Buildings are separate parts. Chairs are not built into a guild hall, and windows move easily.

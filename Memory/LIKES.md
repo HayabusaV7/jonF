@@ -13,8 +13,12 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-28: Light rays through mist, blue haze in the distance, rippling reflections.
 - 2026-12-28: Strong, visible pixels.
 - 2026-12-28: A cocky hero with Duke Nukem's attitude.
+- 2026-12-29: Cel-shaded anime look.
+- 2026-12-29: Sleek sci-fi pistol.
+- 2026-12-29: Medieval alien planet with guilds and taverns.
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.
 - 2026-12-28: Clothing built into the body, and furniture built into buildings.
 - 2026-12-28: Weapons that are one solid stick.
+- 2026-12-29: The first style-test girl. Her body lacked detail and her chin was too wide.

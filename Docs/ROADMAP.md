@@ -26,8 +26,27 @@ Finish each stage and get the owner's approval before starting the next.
 - [ ] Outlines on everything, or characters only?
 - [x] First person (2026-12-28)
 - [x] Jon F is a placeholder name for the main character: Duke Nukem style attitude (2026-12-28)
-- [ ] Where does the game take place?
+- [x] An alien planet with aliens and humans, medieval guilds and taverns (2026-12-29)
+- [x] The pistol is a sleek sci-fi sidearm (2026-12-29)
+- [ ] Approve the pistol design and feel
+- [ ] Approve the girl, version 2
+- [ ] Stay in Clay Engine, or go back to Unreal?
 - [ ] Final name for the main character
 - [ ] Solo or multiplayer?
 - [x] The pistol comes first (2026-12-28)
 - [ ] Approve or reject the suggestions in rulebook section 13
+
+## Clay Engine: what it covers
+Checked against Clay 0.5.14 on 2026-12-29.
+
+| Rule | In Clay |
+|---|---|
+| Cel shading, ink lines, pixels | Working |
+| Light shafts, fog, color grade | Working |
+| Slow motion, spring bones for hair and soft bodies | Working |
+| Depth of field, bloom, water and flat mirrors, baked lightmaps | Built in, not used yet |
+| Slicing with capped cuts | Built in for solid models. Cutting an animated character still needs a prototype |
+| Procedural levels, saved games, Steam builds, controllers | Supported |
+| Ragdolls | Physics joints exist. The ragdoll itself has to be built |
+| Cloth | Nothing in the docs. Spring bones can fake capes and skirts |
+| Ray tracing | Nothing in the docs |

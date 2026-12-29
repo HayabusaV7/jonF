@@ -2,6 +2,30 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.0: Welcome to the tavern
+_2026-12-29_
+
+**Added**
+
+- First playable room: a guild tavern on an alien planet, with a bar, a notice board and practice targets.
+- Your first weapon: a sleek sci-fi pistol you can fire, aim and reload.
+- Red reticle aim help and slow motion.
+- Meet the locals: an alien innkeeper, an alien patron and a guild warrior.
+
+**Changed**
+
+- The guild adventurer has a new, far more detailed anime look, and her hair and body now move.
+- The game now has a cel-shaded anime style with ink outlines.
+
+**Notes for AI models**
+
+- Clay/src/world/tavern.ts. Every piece is a separate, labeled mesh.
+- Clay/src/weapons. Slide, magazine, trigger, hammer, barrel and hands are separate groups. Awaiting owner approval before the next weapon (WPN-1).
+- Numbers in Clay/src/settings.ts.
+- OpenGame characters, local files only. Run Tools/get_characters.py. Never commit them.
+- Tools/girl. 81 separate parts, 61 bones. Damage states, face shapes and slicing are not done.
+- Clay/src/core/toon.ts and view.ts. ART-0.
+
 ## 0.0.2: First look at the style
 _2026-12-28_
 

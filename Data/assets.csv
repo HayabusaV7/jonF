@@ -1,2 +1,9 @@
 label,sector,description,parts,support,source_file,unreal_path,made_with,ai_made,status,locked_by,notes
 SK_Girl_StyleTest,characters,Style-test woman for comparing pixel strength,body; head; hands; hair; top; vest; shorts; boots; belt; holster; goggles,floor,Blender/Jon F.blend scene StyleTest_Girl,,"Claude, Blender script",yes,style test,,Needs owner approval on look
+SK_Girl,characters,"Guild adventurer, version 2",body pieces; head; eyes; eyelids; hands; hair locks; top; underwear; vest; shorts; belt; pouches; gloves; boots; pauldron; holster; goggles,floor,Tools/girl,Clay/assets/characters/SK_Girl.glb,"Claude, Python sculpt",yes,needs approval,,Replaces SK_Girl_StyleTest
+SK_Pistol,weapons,Sci-fi sidearm,frame; slide; barrel; trigger; hammer; magazine; sights; grip panels,,Clay/src/weapons/pistol-model.ts,built in code,"Claude, Clay modeling",yes,needs approval,,
+L_Guild_Tavern,world,First test level,floor; walls; beams; posts; windows; bar; tables; lanterns; banners; barrels,floor,Clay/src/world/tavern.ts,built in code,"Claude, Clay Engine",yes,first version,,
+SM_Target_01,world,"Practice target, three copies",base; post; board,floor,Clay/src/world/targets.ts,built in code,"Claude, Clay Engine",yes,first version,,
+SK_NPC_Qorath,characters,Alien innkeeper,one fused model,floor,OpenGame qorath-belm,Clay/assets/opengame,OpenGame database,unknown,placeholder,,Do not share the file
+SK_NPC_Kethra,characters,Alien patron,one fused model,floor,OpenGame kethra-vool,Clay/assets/opengame,OpenGame database,unknown,placeholder,,Do not share the file
+SK_NPC_Lukas,characters,Guild warrior,one fused model,floor,OpenGame lukas-brenner,Clay/assets/opengame,OpenGame database,unknown,placeholder,,Do not share the file

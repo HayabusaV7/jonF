@@ -53,5 +53,8 @@ Separate meshes with their own pivots: `Body`, `Magazine`, `Slide` or `Bolt`, `T
 | PNG or concept image | Use as reference or texture. The 3D is rebuilt, not extracted |
 | `.blend` | Open in Blender and export through the steps above |
 
+## Free characters and animations
+The [OpenGame Game Character Database](https://github.com/opengamehq/game-character-database) has rigged characters and 168 animations, free to use in our game. Search it at `https://characters.opengame.io/v1/characters?q=<word>&style=anime`. Pick clearly adult characters. Never commit or share the files. Their clothing is fused on, so use them for townsfolk and as animation sources, not for characters that need damage states.
+
 ## What goes on GitHub
-Rules, notes, databases, scripts and small reference images. Blender files, exports, audio and the Unreal project stay on the owner's PC for now, because they are large and the repo is public. `.gitignore` enforces this.
+Rules, notes, databases, scripts, game code and small reference images. Blender files, exports, audio and the Unreal project stay on the owner's PC for now, because they are large and the repo is public. `.gitignore` enforces this.

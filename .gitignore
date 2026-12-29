@@ -8,6 +8,13 @@
 /Exports/
 /Audio/
 /Unreal/
+/Clay/.clay/
+/Clay/.agents/
+/Clay/assets/
+/Clay/dist/
+Tools/girl/rest_axes.json
+*.glb
+*.mp4
 *.blend
 *.blend1
 *.fbx

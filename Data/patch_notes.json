@@ -2,6 +2,43 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.0",
+      "date": "2026-12-29",
+      "title": "Welcome to the tavern",
+      "changes": [
+        {
+          "type": "added",
+          "text": "First playable room: a guild tavern on an alien planet, with a bar, a notice board and practice targets.",
+          "for_ai": "Clay/src/world/tavern.ts. Every piece is a separate, labeled mesh."
+        },
+        {
+          "type": "added",
+          "text": "Your first weapon: a sleek sci-fi pistol you can fire, aim and reload.",
+          "for_ai": "Clay/src/weapons. Slide, magazine, trigger, hammer, barrel and hands are separate groups. Awaiting owner approval before the next weapon (WPN-1)."
+        },
+        {
+          "type": "added",
+          "text": "Red reticle aim help and slow motion.",
+          "for_ai": "Numbers in Clay/src/settings.ts."
+        },
+        {
+          "type": "added",
+          "text": "Meet the locals: an alien innkeeper, an alien patron and a guild warrior.",
+          "for_ai": "OpenGame characters, local files only. Run Tools/get_characters.py. Never commit them."
+        },
+        {
+          "type": "changed",
+          "text": "The guild adventurer has a new, far more detailed anime look, and her hair and body now move.",
+          "for_ai": "Tools/girl. 81 separate parts, 61 bones. Damage states, face shapes and slicing are not done."
+        },
+        {
+          "type": "changed",
+          "text": "The game now has a cel-shaded anime style with ink outlines.",
+          "for_ai": "Clay/src/core/toon.ts and view.ts. ART-0."
+        }
+      ]
+    },
+    {
       "version": "0.0.2",
       "date": "2026-12-28",
       "title": "First look at the style",
