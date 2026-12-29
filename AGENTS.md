@@ -1,0 +1,51 @@
+# Instructions for every AI model on Jon F
+
+Applies to Claude, Astra, Superbot and any other model. Full rules: `Docs/RULEBOOK.md`. If anything conflicts, the owner's latest message wins, then the rulebook, then this file.
+
+## Before you touch anything
+1. Pull the latest version. Read `Memory/LIKES.md`, `Memory/DECISIONS.md` and your sector's memory file.
+2. Find your sector in the table below and follow its agent file.
+3. Check `Data/assets.csv`. If `locked_by` names another model, do not edit that asset. Otherwise put your name there first, and clear it when you finish.
+
+## Rules nobody may break
+1. **One art style.** Low-poly hands, feet and hard shapes; smooth, rounded, detailed bodies. Follow `Docs/ART_GUIDE.md`. (ART-1 to ART-5)
+2. **Everything comes apart.** Body, flesh, bones, hair, clothing, armor, weapon parts, and building pieces are separate, labeled meshes. Never merge clothing or armor into a body, or furniture into a building. (CHR-1, WPN-6, WLD-3)
+3. **Everything is labeled** with the names in `Docs/PIPELINE.md`. No `Cube.001`. (PRP-1)
+4. **Nothing floats, clips, phases or jitters.** Every object touches a floor, wall, ceiling or another prop. (WLD-4, PHY-6)
+5. **Weapons are built one at a time**, and each is approved by the owner before the next starts. (WPN-1)
+6. **Cutscenes start as labeled blockouts**, approved before final render. (CIN-1)
+7. **Only render what the player can see**, plus a small margin. NPCs and projectiles keep running in simplified form. (PRF-1, PRF-2)
+8. **Every change gets a patch note** in `Data/patch_notes.json`. It feeds both the game and GitHub. (TEAM-1)
+9. **Leave work editable.** Keep the source file with its live modifiers. Never deliver only a baked or merged result. (TEAM-4)
+10. **Every character is an adult and an original design.** Underwear is the last layer. (SAFE-1 to SAFE-3)
+11. **Look at it before you call it done.** Render or play it, compare screenshots, fix it, repeat. Report what you did not test.
+
+## Sectors
+| Sector | Agent file | Memory |
+|---|---|---|
+| Plan, scope, patch notes | `Agents/director.md` | `Memory/director.md` |
+| Characters, creatures, clothing, armor | `Agents/characters.md` | `Memory/characters.md` |
+| Weapons and combat | `Agents/weapons.md` | `Memory/weapons.md` |
+| Animation and cutscenes | `Agents/animation.md` | `Memory/animation.md` |
+| Levels, buildings, props, dungeons | `Agents/world.md` | `Memory/world.md` |
+| Lighting, materials, performance | `Agents/graphics.md` | `Memory/graphics.md` |
+| Voice, sound, music | `Agents/audio.md` | `Memory/audio.md` |
+| Dev menu, tools, UI | `Agents/devtools.md` | `Memory/devtools.md` |
+| Testing | `Agents/qa.md` | `Memory/qa.md` |
+
+Open your sector's agent file and follow it as your role. Do the same with any skill in `Skills/*/SKILL.md` that fits the task. They are plain Markdown, so every model can use them.
+
+## When you finish
+1. Add a patch note, then run `python Tools/build_changelog.py`.
+2. Update `Data/assets.csv` and, for animations, `Data/animation_database.csv`.
+3. Add anything worth remembering to your memory file: one dated line per lesson.
+4. If the owner said they like or dislike something, record it with the `learn-likes` skill.
+5. Run `python Tools/check_repo.py`, then commit with a message that says what changed.
+
+## Where things are on the owner's PC
+- Repo: `E:\Game Dev\Jon F`
+- Unreal project: `E:\Game Dev\JonF\JonF.uproject` (Unreal 5.8)
+- Blender source: `E:\Game Dev\Jon F\Blender\Jon F.blend` (Blender 5.3)
+- PC: RTX 4060 Ti with 8 GB, 32 GB RAM. Keep Unreal data off the C: drive, which is nearly full.
+
+Never commit passwords, API keys or `.env` files. This repo is public.

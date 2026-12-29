@@ -1,0 +1,20 @@
+# Jon F
+
+A stylized action game for Steam, built in Unreal Engine 5.8 with Blender and ElevenLabs. Several AI models work on it, so this repo is their shared brain: rules, agents, memory, databases and patch notes.
+
+**AI models: read [AGENTS.md](AGENTS.md) first, every session.**
+
+| Where | What |
+|---|---|
+| [AGENTS.md](AGENTS.md) | The short version: rules nobody may break, and how to work |
+| [Docs/RULEBOOK.md](Docs/RULEBOOK.md) | Every rule, numbered |
+| [Docs/ART_GUIDE.md](Docs/ART_GUIDE.md) | The look, from the owner's references |
+| [Docs/PIPELINE.md](Docs/PIPELINE.md) | Labels, folders, asset layers, import and export |
+| [Docs/ROADMAP.md](Docs/ROADMAP.md) | Build order and open decisions |
+| [Agents](Agents) | One agent per sector |
+| [Skills](Skills) | Step-by-step skills |
+| [Memory](Memory) | What each agent has learned, and what the owner likes |
+| [Data](Data) | Asset registry, animation database, patch notes |
+| [CHANGELOG.md](CHANGELOG.md) | Patch notes, built from `Data/patch_notes.json` |
+
+The repo is public for now. No license is granted: all rights reserved by the owner.

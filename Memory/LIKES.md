@@ -1,0 +1,18 @@
+# What the owner likes
+
+Update with the `learn-likes` skill. Record only what the owner actually said or approved.
+
+## Likes
+- 2026-12-28: Halo CE aiming, red-reticle aim help and sword lunge.
+- 2026-12-28: Afro Samurai style cut-anywhere enemies.
+- 2026-12-28: Early-2000s console anime characters: faceted hair, pixel-painted faces, dark outlines, chunky accessories.
+- 2026-12-28: Smooth, rounded bodies with real physics, set against low-poly hands, feet and armor.
+- 2026-12-28: Visible damage states on clothing and armor.
+- 2026-12-28: Weapons with moving parts.
+- 2026-12-28: Tight, smaller levels with platforming.
+- 2026-12-28: Light rays through mist, blue haze in the distance, rippling reflections.
+
+## Dislikes
+- 2026-12-28: Floating, misplaced, clipping or jittering objects.
+- 2026-12-28: Clothing built into the body, and furniture built into buildings.
+- 2026-12-28: Weapons that are one solid stick.

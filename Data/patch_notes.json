@@ -1,0 +1,27 @@
+{
+  "game": "Jon F",
+  "entries": [
+    {
+      "version": "0.0.1",
+      "date": "2026-12-28",
+      "title": "The groundwork",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Set up the Jon F project and its rulebook.",
+          "for_ai": "Read AGENTS.md first. Rules are numbered in Docs/RULEBOOK.md."
+        },
+        {
+          "type": "added",
+          "text": "Set the art direction: early-2000s console anime with modern lighting and physics.",
+          "for_ai": "Docs/ART_GUIDE.md. Pixel strength and outline scope are undecided."
+        },
+        {
+          "type": "added",
+          "text": "Started the animation database, asset list and development tools plan.",
+          "for_ai": "Animation rows are all status=planned. Nothing is built in Unreal yet; the project is a blank template."
+        }
+      ]
+    }
+  ]
+}

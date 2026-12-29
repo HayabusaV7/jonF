@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+# Large or private work files stay on the owner's PC for now
+/Blender/
+/Exports/
+/Audio/
+/Unreal/
+*.blend
+*.blend1
+*.fbx
+*.uasset
+*.umap
+*.wav
+# Unreal and tool caches
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+__pycache__/
+.DS_Store
+Thumbs.db
