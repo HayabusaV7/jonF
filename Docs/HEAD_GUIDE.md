@@ -7,10 +7,10 @@ The owner's reference sheet sets the head, jaw and chin for **every** character,
 
 | Setting | Use |
 |---|---|
-| `point` | 1 is the sheet. Go up to about 1.3 for a sharper chin, down to about 0.8 for a softer one |
-| `full` | 1 is the sheet. Stay between 0.95 and 1.08 |
+| `point` | 1 is the sheet. Higher is sharper, lower is softer |
+| `full` | 1 is the sheet. Higher is fuller cheeks and a wider jaw |
 
-Men and rougher characters start from the same shape. Widen the jaw a little with `full` and a lower `point`; do not invent a new chin.
+**Women stay close together:** `point` 1.0 to 1.15 and `full` 0.97 to 1.04, so all female chins match. Men start from the same shape with `point` 0.75 to 0.95 and `full` 1.04 to 1.12. Never invent a new chin. Step by step: `Skills/head-and-chin/SKILL.md`.
 
 ## The shape, as fractions of head height above the chin tip
 | Height | Half-width | What it is |
@@ -34,4 +34,4 @@ Men and rougher characters start from the same shape. Widen the jaw a little wit
 ## Check before showing the owner
 1. Render the plain head at the sheet's 25 angles. For the mouse woman, in `Tools/mouse`: `python variants.py 0`, then `python head_angles.py paint` (needs `pip install bpy`).
 2. Compare front, three-quarter, side, from below and from above.
-3. The front outline should stay within 1% of head height of the table, unless `point` or `full` was changed on purpose.
+3. Run `python Tools/shared/check_chin.py`. Every head must average within 1% of the sheet.

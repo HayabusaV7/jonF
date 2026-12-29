@@ -2,6 +2,28 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.6",
+      "date": "2026-12-29",
+      "title": "One family of faces",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "The tavern adventurer, Thief and Ranger now have the same approved chin as the Brawler, each with her own expression.",
+          "for_ai": "Tools/girl/sculpt.py and Tools/mouse/body.py both use Tools/shared/anime_head.py. SK_Girl.glb updated in Clay; Blender scene SK_Girl_v4."
+        },
+        {
+          "type": "added",
+          "text": "Added a head and chin skill and an automatic check so future characters match.",
+          "for_ai": "Skills/head-and-chin, Tools/shared/check_chin.py, ART-9."
+        },
+        {
+          "type": "fixed",
+          "text": "Fixed an underwear strap showing on the Thief and specks on the Ranger's suit.",
+          "for_ai": "body_parts(straps, thin) in Tools/mouse/kit.py."
+        }
+      ]
+    },
+    {
       "version": "0.1.5",
       "date": "2026-12-29",
       "title": "The chin, done right",

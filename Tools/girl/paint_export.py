@@ -17,15 +17,15 @@ def lids(X, Y):
     ex = np.abs(X)-EX; ey = Y-EY-.19*ex; u = np.clip(ex/w_, -1, 1)
     top = up_*np.clip(1-np.abs((u+.10)/1.10)**2.5, 0, 1)**.80; bot = -lo_*np.clip(1-np.abs((u-.06)/1.06)**2.3, 0, 1)**.80
     return ex, ey, top, bot
-MY, NY, CY = (float(hp((0,q,0))[1]) for q in (1.6090, 1.6325, 1.5810))
+MY, NY, CY = (float(hp((0,q,0))[1]) for q in (1.6200, 1.6372, 1.5900))
 def face_c(X, Y):
     c = np.ones(X.shape+(3,))*SK; A = np.abs(X); sh = rgb("eeb196")
     fr = EY+.0430+.0055*np.abs(((X/.021) % 2)-1)*2-.10*A                      # shadow the bangs throw on the forehead
-    c[(Y > fr)] = sh; c[(A > .078-.10*np.maximum(EY-Y, 0)) & (Y > MY)] = sh
+    c[(Y > fr)] = sh; c[(A > .090) & (Y > MY+.012)] = sh
     c = mixc(c, BL, g2(A-.0560,Y-(EY-.0290),.0150,.0050)*.38)
     c[(np.abs(X-.0010-(Y-NY)*.25) < .0011) & (np.abs(Y-NY) < .0026)] = rgb("cf7d66")                             # nose: one small stroke
     ex, ey, t, b = lids(X, Y); ins = (np.abs(ex) < w_) & (ey < t) & (ey > b); c[ins] = rgb("fdfaf8"); c[ins & (ey > t-.0060)] = rgb("c6bfdd")
-    mx = X-.0008; ml = Y-MY-np.where(mx > 0, 20*mx**2, 3*mx**2); hw = .0155; q = np.clip(1-(mx/hw)**2, 0, 1)            # lips with a one-sided smirk
+    mx = X-.0008; ml = Y-MY-np.where(mx > 0, 20*mx**2, 3*mx**2); hw = .0140; q = np.clip(1-(mx/hw)**2, 0, 1)            # lips with a one-sided smirk
     c[(np.abs(mx) < hw*.80) & (ml > 0) & (ml < .0040*q**.8-.0012*np.exp(-(mx/.003)**2))] = rgb("d0564e"); c[(np.abs(mx) < hw*.74) & (ml < 0) & (ml > -.0056*q**.7)] = rgb("e27466")
     c[(np.abs(mx) < .0040) & (np.abs(ml+.0034) < .0009)] = rgb("f6b0a0"); c[(np.abs(mx) < hw) & (np.abs(ml) < .0010)] = rgb("6e2226")
     c[np.hypot(X+.0230, Y-(MY+.0065)) < .0014] = rgb("6b352c")                                                  # beauty mark

@@ -22,6 +22,7 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: Feminine characters that look feminine: soft face, sharp chin.
 - 2026-12-29: Wants a plain, untextured body view so clothes cannot hide a bad body.
 - 2026-12-29: The 25-angle anime head sheet, as the standard for this chin "and all future chins".
+- 2026-12-29: The new chin ("so much better"). Wants all female chins similar to it.
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.

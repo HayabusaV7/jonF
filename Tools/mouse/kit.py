@@ -47,7 +47,7 @@ def on(P0, off=0.0, base=None):
     n = g[0].astype(float); up = np.array([0,1,0.])-n*n[1]; up /= np.linalg.norm(up); return p[0]+n*off, np.stack([np.cross(up,n),up,n],1)
 at = lambda c: (lambda v: np.repeat(skin(np.array([c],np.float32),noarm=True),len(v),0))
 # ---------------------------------------------------------------- body pieces
-def body_parts():
+def body_parts(straps=True, thin=False):      # straps: underwear top has shoulder straps; thin: no ink line, for wear under a tight suit
     v, t = surface(d_body,(0,0,-.25),(.46,1.44,.25),.0058,30000); n = grad(d_body,v); t = orient(v,t,n); W = skin(v); c = v[t].mean(1); ax, ay = np.abs(c[:,0]), c[:,1]; q = np.stack([ax,ay,c[:,2]],1)
     arm = arm_mask(q) > .5; fore = arm&((q-J["ForeArm"])@d2 > 0); leg = (ay < .770)&~arm; shin = ay < J["Leg"][1]; neck = (ay > 1.305)&(ax < .08); sd = c[:,0] >= 0
     reg = {"Torso":~arm&~leg&~neck,"Neck":neck}
@@ -58,8 +58,8 @@ def body_parts():
     sm_part("Head_Flesh",d_head,(0,1.33,-.20),(.17,1.80,.17),.0036,9000,"Face",W=lambda v: only("Head",v),nfix=face_n,uv=head_uv)
     patch("Eyelids",0,EY+.010,.236,.150,.0018,"Lids",44,28)
     for s, m in (("L",1),("R",-1)): patch(f"Eye_{s}_Iris",EX*m,EY,.074,.080,.0009,"Iris")
-    under = lambda x,y,z: np.maximum(np.maximum(.735-y,y-(.846+x*.08)),.748+np.maximum(0,x-.045)*.62-y); sm_part("Underwear_Bottom",shell(d_trunk,.0036,.006,Rg(under)),(0,.72,-.22),(.23,.92,.18),.0040,5000,"Under",ol=.0016)
-    bra = lambda x,y,z: np.maximum(1.030-y,np.minimum(np.maximum(y-np.where(z>0,1.136+.55*np.minimum(x,.075),1.105),x-.190),np.maximum(np.maximum(y-1.262,1.10-y),np.abs(x-(.078-.20*np.clip(y-1.18,0,1)))-.0075))); sm_part("Underwear_Top",shell(d_trunk,.0036,.006,Rg(bra)),(0,1.01,-.16),(.20,1.29,.20),.0040,9000,"Under",ol=.0016,W=lambda v: skin(v,noarm=True))
+    under = lambda x,y,z: np.maximum(np.maximum(.735-y,y-(.846+x*.08)),.748+np.maximum(0,x-.045)*.62-y); sm_part("Underwear_Bottom",shell(d_trunk,.0036,.006,Rg(under)),(0,.72,-.22),(.23,.92,.18),.0040,5000,"Under",ol=0 if thin else .0016)
+    bra = lambda x,y,z: np.maximum(1.030-y,np.minimum(np.maximum(y-np.where(z>0,1.136+.55*np.minimum(x,.075),1.105),x-.190),np.maximum(np.maximum(y-1.262,1.10-y),np.abs(x-(.078-.20*np.clip(y-1.18,0,1)))-.0075)+(0 if straps else 9))); sm_part("Underwear_Top",shell(d_trunk,.0036,.006,Rg(bra)),(0,1.01,-.16),(.20,1.29,.20),.0040,9000,"Under",ol=0 if thin else .0016,W=lambda v: skin(v,noarm=True))
 def face_n(v, n):
     b = v-hp((0,1.690,-.03)); b[:,1] *= .55; b /= np.linalg.norm(b,axis=1,keepdims=True); w = (ss(-.02,.05,v[:,2])*.95)[:,None]; m = n*(1-w)+b*w; return m/np.linalg.norm(m,axis=1,keepdims=True)
 EX, EY = .0385*HS, float(hp((0,1.6680,0))[1])

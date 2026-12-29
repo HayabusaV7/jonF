@@ -91,7 +91,7 @@ def v3():            # sci-fi guild ranger
         A = np.abs(X); c = full(X,rgb("2c3350")); c = mixc(c,rgb("3b4468"),(noise(X/.010,Y/.010,2) > .85)*.7); hv = A < .030+.55*np.clip(Y-1.02,0,.10)*(Y < 1.12)+.055*(Y >= 1.12); w = (A > .070+.30*np.clip(1.02-Y,0,.2))&(Y < 1.03)&(Y > .80); c[w] = rgb("e9e4d6"); c[(np.abs(A-(.070+.30*np.clip(1.02-Y,0,.2))) < .0050)&(Y < 1.03)&(Y > .80)] = rgb("33e0c8")
         c[(Y > 1.075)&(Y < 1.200)&(A > .020)] = rgb("e9e4d6"); c[(np.abs(Y-1.075) < .005)&(A > .020)] = rgb("33e0c8"); c[(A < .0045)&(Y > .86)] = rgb("e5a93a"); c[(np.abs(Y-1.045) < .010)] = rgb("1f2338"); c[(Y < .68)&(A > .165)] = rgb("e9e4d6"); c[(A > .20)&(Y > .95)&(np.abs((Y%.05)-.025) < .0045)] = rgb("33e0c8"); return c
     P["tex"] = {"Boot":(cloth("e9e4d6","ffffff","c4bca8"),TILE,.005),"Trim":(cloth("d9532b","f07a4c","a93c1c"),TILE,.005),"Sole":(cloth("20243a","20243a","141729"),TILE,.005),"Strap":(cloth("20243a","343a5a","141729"),TILE,.005),"Glove":(cloth("20243a","343a5a","141729"),TILE,.005),"Belt":(cloth("20243a","343a5a","141729"),TILE,.005),"Pouch":(cloth("e9e4d6","ffffff","c4bca8"),TILE,.005),"Suit":(suit,BIG,.0050),"Plate":(cloth("e9e4d6","ffffff","c4bca8",None,2),TILE,.005),"Glow":(flatc("33e0c8","d6fff6"),TILE,.005),"Scarf":(cloth("d9532b","f07a4c","a93c1c"),TILE,.005)}
-    sm_part("Suit_D0",shell(d_body,.0055,.006,Rg(lambda x,y,z: np.maximum(.25-y,y-1.300))),(0,.22,-.25),(.46,1.33,.25),.0055,22000,"Suit")
+    sm_part("Suit_D0",shell(d_body,.0075,.006,Rg(lambda x,y,z: np.maximum(.25-y,y-1.300))),(0,.22,-.25),(.46,1.33,.25),.0055,22000,"Suit")
     belt(.888,off=.0185,tilt=-.22,buckle="Glow"); pouch(1,-.18,.840,.05,.048,1.1); pouch(2,.10,.850,-.12,.050,1.1); boots(.330,"slim"); gloves(ln=.060,cut=.060)
     for s, n in ((1,"L"),(-1,"R")):
         T = "Left" if s > 0 else "Right"; m = np.array([s,1,1.]); a, f, h = A0*m, F0*m, HD*m; u = (h-f)/np.linalg.norm(h-f)
@@ -108,7 +108,7 @@ def v3():            # sci-fi guild ranger
 def v0():            # body check: every body layer plus the last clothing layer, no outfit
     P = dict(FACE,name="Body",droop=.06,mouth="grin",brow=(.002,.002,.018),lash="d9704a"); P["tex"] = {}; cap(); bangs("sweep"); sides("short"); back("up"); ears(notch=True,rings_=0); tail(); return P
 def save(fn, path):
-    PARTS.clear(); body_parts(); P = fn(); S_ = spec(P); used = {p["tex"] for p in PARTS}; tex = {k: np.asarray(image(S_[k])) for k in used}; out = []
+    PARTS.clear(); body_parts(straps=fn in (v0,v2),thin=fn is v3); P = fn(); S_ = spec(P); used = {p["tex"] for p in PARTS}; tex = {k: np.asarray(image(S_[k])) for k in used}; out = []
     for p in PARTS:
         w, h, x0, y0 = S_[p["tex"]][1]; idx = np.argsort(-p["W"],1)[:,:4]; ww = np.take_along_axis(p["W"],idx,1); ww = ww/np.maximum(ww.sum(1,keepdims=True),1e-9); uv = np.stack([(p["uv"][:,0]-x0)/w,(p["uv"][:,1]-y0)/h],1)
         q = lambda a: None if a is None else np.stack([a[:,0],-a[:,2],a[:,1]],1).astype(np.float32); out.append(dict(name=p["name"],v=q(p["v"]),t=p["t"].astype(np.int32),uv=uv.astype(np.float32),wi=idx.astype(np.int16),ww=ww.astype(np.float32),tex=p["tex"],ol=p["ol"],smooth=p["smooth"],n=q(p["n"])))

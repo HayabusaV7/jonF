@@ -102,19 +102,14 @@ def d_hand(P):
 
 HS, HC = 1.17, V(0,1.572,-.004)
 def d_head(P): return _head((P - HC)/HS + HC) * HS
+import pathlib; sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent/"shared"))
+from anime_head import Head
+CHIN = 1.580; HEAD = Head(CHIN, 1.815-CHIN, .0835)        # shared outline from the owner's reference sheet (Docs/HEAD_GUIDE.md)
 def _head(P):
-    d = ell(P, V(0,1.722,-.012), V(.0815,.0930,.0960))
-    d = sm(d, ell(P, V(0,1.676,.020), V(.0705,.0640,.0610)), .03)
-    d = sm(d, ell(P, V(.034,1.649,.034), V(.0280,.0250,.0290)), .028)              # full cheeks
-    j = path(P, [(V(.049,1.655,.004), .0215), (V(.0265,1.6190,.0330), .0125), (V(.0040,1.5920,.0560), .0062), (V(0,1.5905,.0572), .0058)], .012)  # jaw curves into a small chin
-    d = sm(d, j, .020)
-    d = smx(d, -ell(P, V(.0350,1.654,.1085), V(.034,.030,.0230)), .024)            # broad, shallow eye planes
-    d = sm(d, cone(P, V(0,1.650,.0755), V(0,1.6345,.0850), .0030, .0024), .016)    # just a hint of a nose
-    d = sm(d, cone(P, V(0,1.634,.0560), V(0,1.6020,.0500), .0185, .0120), .014)   # muzzle: straight line from nose to chin
-    d = sm(d, cone(P, V(0,1.500,-.012), V(0,1.612,-.010), .0310, .0310), .008)
-    e = ell(P, V(.0835,1.655,-.010), V(.0075,.0250,.0155), rz(-.18))
-    e = smx(e, -ell(P, V(.0920,1.657,-.006), V(.0055,.0155,.0090)), .004)
-    return sm(d, e, .006)
+    d = smx(HEAD(P), -ell(P, V(.0380,1.672,.1115), V(.036,.032,.0230)), .026)      # shallow eye planes
+    d = sm(d, cone(P, V(0,1.6480,.0745), V(0,1.6395,.0855), .0034, .0027), .012)   # small nose
+    return sm(d, cone(P, V(0,1.480,-.016), V(0,1.612,-.016), .0290, .0290), .006)
+def d_scalp(P): Q = (P-HC)/HS+HC; return sm(ell(Q, V(0,1.712,-.0135), V(.0880,.1050,.0985)), ell(Q, V(0,1.690,-.030), V(.0860,.0800,.0830)), .02)*HS   # smooth skull that hair sits on
 
 # ---------------------------------------------------------------- meshing
 def field(fn, lo, hi, res, signed=False):

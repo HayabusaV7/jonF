@@ -2,6 +2,27 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.6: One family of faces
+_2026-12-29_
+
+**Added**
+
+- Added a head and chin skill and an automatic check so future characters match.
+
+**Changed**
+
+- The tavern adventurer, Thief and Ranger now have the same approved chin as the Brawler, each with her own expression.
+
+**Fixed**
+
+- Fixed an underwear strap showing on the Thief and specks on the Ranger's suit.
+
+**Notes for AI models**
+
+- Tools/girl/sculpt.py and Tools/mouse/body.py both use Tools/shared/anime_head.py. SK_Girl.glb updated in Clay; Blender scene SK_Girl_v4.
+- Skills/head-and-chin, Tools/shared/check_chin.py, ART-9.
+- body_parts(straps, thin) in Tools/mouse/kit.py.
+
 ## 0.1.5: The chin, done right
 _2026-12-29_
 

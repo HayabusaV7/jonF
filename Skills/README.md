@@ -1,6 +1,6 @@
 # Skills
 
-**Ours:** `asset-check`, `build-character`, `build-place`, `build-weapon`, `learn-likes`, `patch-notes`.
+**Ours:** `asset-check`, `build-character`, `build-place`, `build-weapon`, `head-and-chin`, `learn-likes`, `patch-notes`.
 
 **Blender skills:** every `blender-*` folder comes from [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills), commit `d26a132` (2026-12-26). MIT license, in `BLENDER_SKILLS_LICENSE.txt`. Start with `blender-core/SKILL.md`, which lists the rest.
 

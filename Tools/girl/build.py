@@ -111,7 +111,7 @@ for s, m in (("L", 1), ("R", -1)):
 # --- head: shading normals eased toward a simple ball so cel shadows stay clean, as in anime
 def face_n(v, n):
     b = v - hp((0,1.690,-.03)); b[:,1] *= .55; b /= np.linalg.norm(b, axis=1, keepdims=True); w = (ss(-.02,.04,v[:,2]) * .93)[:,None]; m = n*(1-w) + b*w; return m/np.linalg.norm(m, axis=1, keepdims=True)
-sm_part("SK_Girl_Head_Flesh", d_head, (0,1.53,-.16), (.13,1.88,.14), .0030, 15000, "Face", W=lambda v: skin(v, "Head"), nfix=face_n)
+sm_part("SK_Girl_Head_Flesh", d_head, (0,1.52,-.17), (.13,1.88,.15), .0030, 15000, "Face", W=lambda v: skin(v, "Head"), nfix=face_n)
 
 def face_z(x, y):   # find the face surface under a point, looking from the front
     p = np.stack([np.abs(x), y, np.full_like(x, .16)], -1).astype(np.float32)
@@ -122,7 +122,7 @@ def patch(name, cx, cy, w, h, lift, tex, nx=14, ny=12):
     p[:,0] = gx.ravel(); n = grad(d_head, p); v = p + n*lift; i = np.arange((nx+1)*(ny+1)).reshape(ny+1, nx+1)
     a, b, c_, d = i[:-1,:-1].ravel(), i[:-1,1:].ravel(), i[1:,1:].ravel(), i[1:,:-1].ravel(); t = np.concatenate([np.stack([a,b,c_],1), np.stack([a,c_,d],1)])
     add(name, v, t, face_n(v, n), front_uv(v), skin(v, "Head"), tex, 0)
-EX, EY = .0425, float(hp((0,1.6575,0))[1])
+EX, EY = .0425, float(hp((0,1.6690,0))[1])
 for s, m in (("L",1),("R",-1)): patch("SK_Girl_Eye_"+s+"_Iris", EX*m, EY, .052, .066, .0007, "Iris")
 patch("SK_Girl_Eyelids", 0, EY+.008, .186, .108, .0014, "Lids", 40, 22)
 
@@ -230,11 +230,12 @@ HW = rig1(P_+"Head"); hq = lambda p: (*hp(p[:3]), p[3]*HS, p[4]*HS)
 def hairline(P):
     q = (P - HC)/HS + HC; x, y, z = np.abs(q[...,0]), q[...,1], q[...,2]
     lim = np.where(z > .0, 1.700 + .075*ss(.0,.06,z) - .03*ss(.045,.075,x), 1.700 - .100*ss(.0,-.06,z)); return lim - y
-v, t = surface(lambda P: np.maximum(np.maximum(d_head(P)-.0135, -(d_head(P)+.004)), hairline(P)), (0,1.55,-.18), (.14,1.90,.16), .0050, 520); n = grad(d_head, v); t = orient(v, t, n)
+v, t = surface(lambda P: np.maximum(np.maximum(d_scalp(P)-.0125, -(d_scalp(P)+.008)), hairline(P)), (0,1.55,-.18), (.14,1.90,.16), .0050, 520); n = grad(d_scalp, v); t = orient(v, t, n)
 u_ = np.stack([np.arctan2(v[:,0], v[:,2]+.02)*.10, (hp((0,1.83,0))[1]-v[:,1])], 1); fv, ft, fn_ = flat(v, t); add("SK_Girl_Hair_Cap", fv, ft, fn_, u_[t.reshape(-1)], HW(fv), "Hair")
 def lock(name, pts, W=HW, segs=5, rings=6, side=(1,0,0)): v, t, uv = tube([hq(p) for p in pts], segs, rings, side, np.pi/2, 1.0); hard("SK_Girl_Hair_"+name, v, t, uv, W, "Hair")
 bangs = [(-.074,1.612,.046,.016),(-.063,1.668,.074,.015),(-.044,1.700,.094,.019),(-.021,1.690,.104,.018),(-.003,1.668,.109,.012),(.018,1.704,.106,.018),(.043,1.703,.095,.020),(.063,1.672,.074,.016),(.075,1.608,.044,.016)]
 for i, (x, y, z, w) in enumerate(bangs):
+    y = y+.011
     lock(f"Bang_{i+1:02d}", [(x*.22+.010,1.819,.020,w*.7,.010),(x*.72+.004,1.806,z*.78,w*1.05,.013),(x*1.04,1.762,z*1.02+.004,w*1.12,.013),(x*1.05,(y+1.762)/2-.004,z*1.03+.006,w*.86,.010),(x*.96-.003,y,z+.004,.0008,.0008)])
 for s, n in ((1,"L"),(-1,"R")):
     lock(f"Side_{n}_01", [(s*.052,1.806,.020,.018,.012),(s*.086,1.770,.040,.021,.015),(s*.093,1.690,.050,.020,.014),(s*.084,1.600,.060,.017,.012),(s*.068,1.520,.070,.011,.008),(s*.074,1.452,.074,.0008,.0008)], side=(.3,0,1), rings=8)
@@ -256,7 +257,7 @@ for i, (ox, oz, w, top, tip) in enumerate(((0,0,.040,0,(.030,-.02,.02)),(-.034,.
 c0, c1 = U[0], U[1]; ddd = (c1-c0)/np.linalg.norm(c1-c0)
 lock("Tie", [(*(c0-ddd*.004),.022,.020),(*(c0+ddd*.020),.022,.020)], segs=8, rings=1); PARTS[-1] = (*PARTS[-1][:6], "Trim", .0022)
 # goggles pushed up on the hair
-sm_part("SK_Girl_Goggles_Strap", lambda P: np.maximum(np.maximum(d_head(P)-.0400, -(d_head(P)-.016)), np.abs((Y_(P)-HC[1])/HS+HC[1]-1.764-.16*Z_(P))-.0085), (0,1.72,-.20), (.16,1.90,.18), .0040, 2200, "Strap", W=lambda v: skin(v, P_+"Head"))
+sm_part("SK_Girl_Goggles_Strap", lambda P: np.maximum(np.maximum(d_scalp(P)-.0390, -(d_scalp(P)-.015)), np.abs((Y_(P)-HC[1])/HS+HC[1]-1.764-.16*Z_(P))-.0085), (0,1.72,-.20), (.16,1.90,.18), .0040, 2200, "Strap", W=lambda v: skin(v, P_+"Head"))
 for s, n in ((1,"L"),(-1,"R")):
     c = hp((s*.034,1.796,.092)).astype(float); d = np.array([s*.24,.42,1.]); d /= np.linalg.norm(d); q = lambda a, r: (*(c+d*a), r, r)
     hard(f"SK_Girl_Goggles_{n}_Rim", *tube([q(-.020,.028),q(.003,.033),q(.016,.031)], 8, side=(1,0,0)), HW, "Brass"); hard(f"SK_Girl_Goggles_{n}_Lens", *tube([q(.010,.0245),q(.020,.023)], 8, side=(1,0,0)), HW, "Gem", .0014)
