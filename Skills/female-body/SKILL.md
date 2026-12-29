@@ -29,9 +29,9 @@ The number after the colon is the seed. The same seed always gives the same woma
 `python body_shape.py any:12` prints her dials.
 
 ## Dials
-`height` `heads` `legs` `shoulders` `ribs` `waist` `hips` `glutes` `bust` `thighs` `calves` `arms` `belly` `muscle` `point` (chin) `full` (cheeks)
+`height` `heads` `legs` `shoulders` `ribs` `waist` `hips` `glutes` `bust` `bust_drop` `bust_spread` `bust_top` `bust_out` `thighs` `calves` `arms` `belly` `muscle` `point` (chin) `full` (cheeks)
 
-1.0 means the same as the base. `belly` and `muscle` run from 0 to 1. Limits and random spread are in `DIALS` in `body_shape.py`.
+1.0 means the same as the base. `belly`, `muscle`, `bust_drop`, `bust_spread` and `bust_top` run from 0 to 1. `Docs/BODY_GUIDE.md` lists the bust sizes and shapes. Limits and random spread are in `DIALS` in `body_shape.py`.
 
 ## Steps
 1. Choose a type or seed that fits who she is and what she does. A smith is `strong`, a scout is `athletic`.

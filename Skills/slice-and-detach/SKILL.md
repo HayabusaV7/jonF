@@ -23,7 +23,8 @@ Every model we make can be cut wherever the blade passes, not only at joints (CH
 3. `python test_anywhere.py 40 meshes.txt her.npz` makes random cuts. It must say `ok`. Use `/dev/null` for `meshes.txt` to test only the character.
 4. `python test_cut.py her.npz` checks single limbs.
 5. `python slice_show.py her.npz out.blend` builds the full test: layers off, joints apart, three slices with physics. Render it and watch it.
-6. Check that every fallen piece touches the floor. Measure it, do not judge by eye.
+6. For soft flesh, run `python test_body.py`, then `python jelly_show.py test_body.npz frames all cycles`. It shows dents, a bump, stabs and two cuts with wobbling pieces.
+7. Check that every fallen piece touches the floor. Measure it, do not judge by eye.
 
 ## Using the cutter
 - `cut(parts, point, direction, ...)` cuts everything the plane touches.
@@ -41,6 +42,6 @@ Every model we make can be cut wherever the blade passes, not only at joints (CH
 ## Known limits
 - Tested in Blender only. It is not in the game yet.
 - The full cut takes about half a second to a second and a half in Python. Splitting is about 10 to 20 ms of that. Finding chunks and closing holes must be made faster, or prepared ahead, before it runs mid-fight.
-- Cut pieces are stiff. Hair, tail and loose limbs do not go limp yet.
+- Cut torso pieces wobble in the jelly test. Limbs, hair and tails still do not go limp.
 - Bones are painted on the cut face. There are no separate bone meshes yet (CHR-1).
 - Damage states D1 and D2 are not modeled yet. Clothes come off whole.

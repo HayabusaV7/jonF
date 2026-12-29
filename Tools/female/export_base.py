@@ -16,9 +16,9 @@ for s, m in (("L",1),("R",-1)): tt = t[v[t].mean(1)[:,0]*m > 0]; u, i = np.uniqu
 v, t, n = mesh(d_head,(0,1.38,-.17*max(1,SH["ribs"]*1.08)),(.12,1.75,.12),.0027,14000); add("Head_Flesh",v,t,only("Head",v),"Clay",n)
 v, t, n = mesh(d_ear,(.05,1.48,-.08),(.13,1.68,.04),.0020,1600)
 for s, m in (("L",1),("R",-1)): tt = t[v[t].mean(1)[:,0]*m > 0]; u, i = np.unique(tt,return_inverse=True); add(f"Ear_{s}",v[u],i.reshape(-1,3),only("Head",v[u]),"Clay",n[u])
-bra = lambda P: np.maximum(np.maximum(d_trunk(P)-.0040,-(d_trunk(P)+.005)),np.maximum(y(.6730)-P[...,1],np.minimum(np.maximum(P[...,1]-np.where(P[...,2] > 0,y(.738)+.50*np.minimum(absx(P),.07),y(.718)),absx(P)-.17*max(1,SH["ribs"]*1.08)),np.maximum(np.maximum(P[...,1]-y(.850),y(.71)-P[...,1]),np.abs(absx(P)-.066)-.0085))))
+bra = lambda P: np.maximum(np.maximum(d_trunk(P)-.0040,-(d_trunk(P)+.005)),np.maximum(BUST_LOW-P[...,1],np.minimum(np.maximum(P[...,1]-np.where(P[...,2] > 0,y(.738)+.50*np.minimum(absx(P),.07),y(.718)),absx(P)-.17*max(1,SH["ribs"]*1.08)),np.maximum(np.maximum(P[...,1]-y(.850),y(.71)-P[...,1]),np.abs(absx(P)-.066)-.0085))))
 brief = lambda P: np.maximum(np.maximum(d_trunk(P)-.0040,-(d_trunk(P)+.005)),np.maximum(P[...,1]-y(.560),y(.474)-.036*np.exp(-(P[...,0]/.022)**2)+np.maximum(0,absx(P)-.034)*.74-P[...,1]))
-v, t, n = mesh(bra,(0,1.14,-.14),(.19,1.47,.20),.0036,10000); add("Underwear_Top",v,t,skin(v,True),"Under",n)
+v, t, n = mesh(bra,(0,BUST_LOW-.03,-.14),(.24,1.47,.24),.0036,10000); add("Underwear_Top",v,t,skin(v,True),"Under",n)
 v, t, n = mesh(brief,(0,.76,-.19),(.20,.99,.12),.0036,8000); add("Underwear_Bottom",v,t,skin(v,True),"Under",n)
 for n_ in body_shape.layers():
     if n_ not in body_shape.LAYERS: raise SystemExit(f"Unknown layer {n_}. Use: {', '.join(body_shape.LAYERS)}")

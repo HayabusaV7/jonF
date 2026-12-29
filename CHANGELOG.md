@@ -2,6 +2,24 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.11: New torso shapes and jelly physics
+_2026-12-29_
+
+**Added**
+
+- Added jelly physics: flesh dents when pressed, ripples when hit and wobbles around a blade.
+
+**Changed**
+
+- Rebuilt the female torso and bust. Five sizes and four shape controls now vary from character to character.
+- The Brawler and the guild smith now use the new torso.
+
+**Notes for AI models**
+
+- Tools/female/female_base.py (BUST, d_bust, BUST_LOW), body_shape.py dials bust_drop, bust_spread, bust_top, bust_out. Docs/BODY_GUIDE.md.
+- Tools/shared/jelly.py, Tools/slicing/jelly_show.py. Blender test only, not in Clay yet.
+- Rebuilt brawler.npz and smith.npz. Tops follow BUST_LOW.
+
 ## 0.1.10: The smith, layered hair, and cut anything
 _2026-12-29_
 

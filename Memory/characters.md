@@ -36,3 +36,7 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: Hair reads best as groups in order: cap, nape, back, sides, crown, bangs, then a few loose strands. More than ten loose strands looks like straw.
 - 2026-12-29: The orange-haired adventurer's top, underwear and vest trim have small holes of their own. Fix them when she moves to the new base.
 - 2026-12-29: Test slicing with random cuts, not chosen ones. Chosen cuts passed while flat-sided props still had hairline cracks.
+- 2026-12-29: A bust starts at the collarbone as a slope with a round lower half. A ball on the chest looks fake at every size.
+- 2026-12-29: Bigger sizes need the top to reach lower. Tie its lower edge to BUST_LOW, never to a fixed height.
+- 2026-12-29: Jelly: spread a hit by distance along the skin, not through the air, or a poke in the stomach moves the arm.
+- 2026-12-29: Do not draw skin that is fully under cloth while she is whole. It flickers through in ripples. Keep it for cutting.

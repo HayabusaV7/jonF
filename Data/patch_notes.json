@@ -2,6 +2,28 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.11",
+      "date": "2026-12-29",
+      "title": "New torso shapes and jelly physics",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Rebuilt the female torso and bust. Five sizes and four shape controls now vary from character to character.",
+          "for_ai": "Tools/female/female_base.py (BUST, d_bust, BUST_LOW), body_shape.py dials bust_drop, bust_spread, bust_top, bust_out. Docs/BODY_GUIDE.md."
+        },
+        {
+          "type": "added",
+          "text": "Added jelly physics: flesh dents when pressed, ripples when hit and wobbles around a blade.",
+          "for_ai": "Tools/shared/jelly.py, Tools/slicing/jelly_show.py. Blender test only, not in Clay yet."
+        },
+        {
+          "type": "changed",
+          "text": "The Brawler and the guild smith now use the new torso.",
+          "for_ai": "Rebuilt brawler.npz and smith.npz. Tops follow BUST_LOW."
+        }
+      ]
+    },
+    {
       "version": "0.1.10",
       "date": "2026-12-29",
       "title": "The smith, layered hair, and cut anything",

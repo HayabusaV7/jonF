@@ -14,7 +14,7 @@ waist, hips, chest = half(d_torso,.668), half(d_trunk,.520), half(d_torso,.775)
 if HEADS < 6: bad.append('under 6 heads tall')
 if SH['height'] < 1.5: bad.append('too short')
 if waist > hips*.80 or waist > chest*.93: bad.append('waist not clearly narrower than hips and ribs')
-if BUST['size'] < .70: bad.append('bust under the adult range')
+if BUST['size'] < .70 and (SH['height'] < 1.62 or HEADS < 6.8): bad.append('small bust on a figure that is not clearly grown')
 Y = np.arange(.0,TOP+.02,.008); G = np.stack(np.meshgrid(np.arange(0,.62,.008),Y,np.arange(-.25,.26,.008),indexing='ij'),-1).astype(np.float32); f = np.minimum(np.minimum(d_body(G),d_hand(G)),d_head(G)) < 0
 if f[-1].any() or f[:,:,0].any() or f[:,:,-1].any(): bad.append('leaves the sampling box')
 n = int((np.bincount(label(f)[0].ravel())[1:] > 3).sum())             # 1 to 3 cells is a fingertip on a coarse grid

@@ -21,3 +21,6 @@
 | 2026-12-29 | Every model we make can be sliced anywhere, and the check is built into each build | Owner: "anything can be sliced. Not just specific parts" and "ensure all models have that built into them" |
 | 2026-12-29 | Slicing tests use only models we make or the owner uploads | Owner asked. The three OpenGame characters are not part of the slicing work |
 | 2026-12-29 | Hair becomes a skill. The second new character is a horned guild smith | Owner sent four hair sheets and asked for a character different from the mouse. Design needs approval |
+| 2026-12-29 | Bust sizes and shapes come from three sheets, proportions only. The sheets are not saved in the repo or on the PC | Owner asked for shapes, sizes and variation, no explicit parts, no character designs |
+| 2026-12-29 | Flesh reacts like jello, a bit more than real | Owner asked. Waiting for feedback on the amount |
+| 2026-12-29 | Female models first, male base later | Owner: females are harder to get right |

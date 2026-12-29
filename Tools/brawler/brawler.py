@@ -15,7 +15,7 @@ C = lambda a, b, c, s=None, k=1: (cloth(a,b,c,s,k),TILE,.005)
 LOOK["tex"] = {"Boot":C("e8dfd0","ffffff","bdb19d"),"Dark":C("26202b","3a3140","17121a"),"Trim":C("26202b","3a3140","17121a"),"Sole":C("e2572c","f5784a","b23e1d"),"Strap":C("26202b","3a3140","17121a"),"Pouch":C("e2572c","f5784a","b23e1d"),"Top":(band,(.50,.40,-.25,1.10),.0045),"Jacket":C("e2572c","f5784a","b23e1d",None,3),"Pants":C("3f4a5e","536078","2c3546","8fa0bd"),"Rib":(stripes("26202b","453a4d",.012),TILE,.005),"Toe":C("a9b6c9","dfe8f5","8795ad")}
 def outfit():
     # top
-    top = lambda P: np.maximum(np.maximum(y(.6640)-Y_(P),Y_(P)-np.where(Z_(P) > -.005,y(.7330)+.62*np.minimum(absx(P),.066)-.50*np.maximum(absx(P)-.072,0),y(.7240))),absx(P)-.175); sm_part("Top_D0",shell(d_trunk,.0085,.004,top),(0,1.12,-.15),(.20,1.36,.21),.0042,9000,"Top",W=noarm)
+    top = lambda P: np.maximum(np.maximum(min(y(.6640),BUST_LOW-.004)-Y_(P),Y_(P)-np.where(Z_(P) > -.005,y(.7330)+.62*np.minimum(absx(P),.066)-.50*np.maximum(absx(P)-.072,0),y(.7240))),absx(P)-.175); sm_part("Top_D0",shell(d_trunk,.0085,.004,top),(0,min(1.12,BUST_LOW-.03),-.15),(.24,1.36,.25),.0042,9000,"Top",W=noarm)
     st = lambda P: np.maximum(np.abs(absx(P)-.066)-.0105,np.maximum(y(.735)-Y_(P),Y_(P)-y(.8500))); sm_part("Top_Straps",shell(d_trunk,.0068,.002,st),(0,1.24,-.15),(.10,1.47,.17),.0034,3000,"Strap",W=noarm,ol=.0020)
     # trousers
     lc = lambda u: V(float((LO(u)+LI(u))/2*T),y(u),float((LF(u)+LB(u))/2*T)); lr = lambda u: float((LO(u)-LI(u))/2*T)

@@ -17,7 +17,11 @@ DIALS = {
  "waist":    (1.0, 0.92, 1.42, 0.042, "waist width and depth"),
  "hips":     (1.0, 0.92, 1.26, 0.036, "hip width"),
  "glutes":   (1.0, 0.84, 1.35, 0.065, "backside size"),
- "bust":     (1.0, 0.78, 1.28, 0.08, "bust size"),
+ "bust":     (1.0, 0.62, 1.40, 0.08, "bust size. 0.65 small, 0.8 medium, 1.0 full, 1.2 large, 1.4 extra large"),
+ "bust_drop":(.35, 0.0, 1.0, .10, "0 sits high and round, 1 hangs low"),
+ "bust_spread":(.35,0.0, 1.0, .12, "0 close together, 1 set wide"),
+ "bust_top": (.40, 0.0, 1.0, .12, "fullness above the middle: 0 sloped, 1 round"),
+ "bust_out": (1.0, 0.85, 1.18, .035, "how far it stands forward"),
  "thighs":   (1.0, 0.85, 1.36, 0.045, "thigh thickness"),
  "calves":   (1.0, 0.88, 1.3, 0.035, "calf thickness"),
  "arms":     (1.0, 0.86, 1.65, 0.05, "arm thickness"),
@@ -29,11 +33,11 @@ DIALS = {
 #   Body types only list what differs from the base. Add a type by adding a line.
 TYPES = {
  "petite":   {},
- "athletic": dict(height=1.70,heads=7.0,legs=1.04,shoulders=1.10,ribs=1.04,waist=1.09,hips=.95,glutes=1.02,bust=.80,thighs=1.05,calves=1.09,arms=1.20,muscle=.70),
- "curvy":    dict(height=1.64,heads=6.6,shoulders=1.01,ribs=1.05,waist=1.08,hips=1.17,glutes=1.25,bust=1.20,thighs=1.19,calves=1.08,arms=1.10,belly=.30,full=1.02),
- "tall":     dict(height=1.85,heads=7.7,legs=1.09,shoulders=1.01,waist=.97,hips=.94,glutes=.92,bust=.82,thighs=.88,calves=.92,arms=.90,point=1.08),
- "strong":   dict(height=1.86,heads=7.4,legs=1.03,shoulders=1.25,ribs=1.20,waist=1.28,hips=1.08,glutes=1.15,bust=.98,thighs=1.27,calves=1.23,arms=1.52,muscle=1.0),
- "soft":     dict(height=1.62,heads=6.4,shoulders=1.09,ribs=1.20,waist=1.34,hips=1.22,glutes=1.22,bust=1.22,thighs=1.30,calves=1.22,arms=1.42,belly=1.0,full=1.04),
+ "athletic": dict(height=1.70,heads=7.0,legs=1.04,shoulders=1.10,ribs=1.04,waist=1.09,hips=.95,glutes=1.02,bust=.76,bust_drop=.15,bust_top=.5,thighs=1.05,calves=1.09,arms=1.20,muscle=.70),
+ "curvy":    dict(height=1.64,heads=6.6,shoulders=1.01,ribs=1.05,waist=1.08,hips=1.17,glutes=1.25,bust=1.24,bust_top=.6,thighs=1.19,calves=1.08,arms=1.10,belly=.30,full=1.02),
+ "tall":     dict(height=1.85,heads=7.7,legs=1.09,shoulders=1.01,waist=.97,hips=.94,glutes=.92,bust=.70,bust_drop=.25,thighs=.88,calves=.92,arms=.90,point=1.08),
+ "strong":   dict(height=1.86,heads=7.4,legs=1.03,shoulders=1.25,ribs=1.20,waist=1.28,hips=1.08,glutes=1.15,bust=1.02,bust_drop=.25,bust_spread=.6,thighs=1.27,calves=1.23,arms=1.52,muscle=1.0),
+ "soft":     dict(height=1.62,heads=6.4,shoulders=1.09,ribs=1.20,waist=1.34,hips=1.22,glutes=1.22,bust=1.28,bust_drop=.75,bust_spread=.5,thighs=1.30,calves=1.22,arms=1.42,belly=1.0,full=1.04),
 }
 #   Dials that grow and shrink together, so a random woman looks like one person and not like mixed parts.
 BUILD = dict(ribs=.5,waist=1.0,hips=.8,glutes=.9,bust=.6,thighs=1.0,calves=.7,arms=.9)
@@ -47,7 +51,10 @@ LAYERS = {"Enchant_Arms":(_arm_marks,"Glow"),"Enchant_Collar":(_collar_mark,"Glo
 def clean(d):
     """Keep every dial inside its safe range, then keep the figure clearly adult (SAFE-1): waist narrower than hips and ribs."""
     o = {k: float(min(max(d.get(k,v[0]),v[1]),v[2])) for k, v in DIALS.items()}
-    o["waist"] = min(o["waist"],o["hips"]*1.20,(o["ribs"]+o["shoulders"])/2*1.09); o["hips"] = max(o["hips"],o["shoulders"]*.86); return {k: round(v,4) for k, v in o.items()}
+    o["waist"] = min(o["waist"],o["hips"]*1.20,(o["ribs"]+o["shoulders"])/2*1.09); o["hips"] = max(o["hips"],o["shoulders"]*.86)
+    if o["bust"] < .78 and (o["height"] < 1.62 or o["heads"] < 6.8): o["bust"] = .78                                     # a small bust only on a clearly grown, taller figure
+    if o["bust"] > 1.2: o["bust_spread"] = max(o["bust_spread"],.35)                                                    # large sizes need room in the middle
+    return {k: round(v,4) for k, v in o.items()}
 def shape(kind="petite", seed=None, spread=1.0, **own):
     """kind: a body type or 'any'. seed: None for the type as designed. spread: 0 = no randomness, 1 = normal, 2 = wild. own: dials you set by hand, which always win."""
     r = random.Random(f"jonf-body-{kind}-{seed}")

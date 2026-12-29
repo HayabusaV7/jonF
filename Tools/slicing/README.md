@@ -8,6 +8,9 @@
 | `test_cut.py` | Six set cuts on one character, including single limbs |
 | `cut_sheet.py` | One picture of many models cut at random |
 | `slice_show.py` | Builds `Blender/Slice_Test.blend`: layers off, joints apart, slices with physics |
+| `fall.py` | Drops cut pieces with physics |
+| `test_body.py` | Writes the plain test body in a sports top and shorts |
+| `jelly_show.py` | Soft-body test: jump, press, bump, stab, cut. Uses `Tools/shared/jelly.py` |
 | `cut_look.py` | What cut faces look like: flesh, wood, metal, glass, stone, cloth |
 
 `Tools/shared/slice_ready.py` runs inside every character build and stops it if a part has a hole.

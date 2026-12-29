@@ -37,7 +37,7 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 - **CHR-8** Voices drive matching face animation. *How: every face uses the 52 ARKit shape names.*
 
 ## 4. Physics (PHY)
-- **PHY-1** Soft body parts jiggle and react properly to movement and surroundings.
+- **PHY-1** Soft body parts jiggle and react properly to movement and surroundings. The feel is a bit unrealistic, like jello: flesh dents when touched, ripples when hit, and grips and wobbles around a blade. `Tools/shared/jelly.py` holds the feel.
 - **PHY-2** Cloth forms around flesh and moves with it.
 - **PHY-3** Ragdolls must be present.
 - **PHY-4** Suspension physics where it applies, such as vehicles, bridges and hanging objects.
