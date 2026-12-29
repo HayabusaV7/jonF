@@ -32,6 +32,6 @@ Men and rougher characters start from the same shape. Widen the jaw a little wit
 - Too little room between the eyes and the chin. It makes adults look like children.
 
 ## Check before showing the owner
-1. Render the plain head at the sheet's 25 angles: `python Tools/mouse/head_angles.py paint`.
+1. Render the plain head at the sheet's 25 angles. For the mouse woman, in `Tools/mouse`: `python variants.py 0`, then `python head_angles.py paint` (needs `pip install bpy`).
 2. Compare front, three-quarter, side, from below and from above.
 3. The front outline should stay within 1% of head height of the table, unless `point` or `full` was changed on purpose.
