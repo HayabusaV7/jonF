@@ -12,7 +12,7 @@ def boots(top, style, tex="Boot", trim="Trim", sole="Sole", tris=900):
     leg = lambda P: cone(P,V(.137,.10,-.016),V(.126,.34,-.012),.056,.074 if style != "slim" else .068); b = lambda P: np.maximum(np.maximum(sm(sm(ft(P),leg(P),.04),d_leg(P)-.012,.02),Y_(P)-top),.014-Y_(P))
     for s, n in ((1,"L"),(-1,"R")):
         one(f"Boot_{n}_D0",b,s,(.0,0,-.16),(.27,top+.03,.24),.0055,tris,tex,smooth=False)
-        one(f"Boot_{n}_Sole",lambda P: np.maximum(ft(P)-.010,np.abs(Y_(P)-.014)-.018),s,(.0,-.02,-.16),(.27,.05,.25),.005,260,sole,smooth=False)
+        one(f"Boot_{n}_Sole",lambda P: np.maximum(ft(P)-.015,np.abs(Y_(P)-.014)-.018),s,(.0,-.02,-.16),(.27,.05,.25),.005,260,sole,smooth=False)
         one(f"Boot_{n}_Cuff",lambda P: np.maximum(np.minimum(leg(P),d_leg(P)-.004)-.020,np.abs(Y_(P)-top+.012+.16*(Z_(P)))-.030),s,(.0,top-.10,-.16),(.27,top+.06,.16),.0055,320,trim,smooth=False)
         one(f"Boot_{n}_Toe",lambda P: np.maximum(ft(P)-.006,np.maximum(.128-Z_(P),.024-Y_(P))),s,(.05,0,.10),(.27,.13,.25),.005,160,"Steel" if style != "slim" else trim,smooth=False)
         one(f"Boot_{n}_Strap",lambda P: np.maximum(np.minimum(leg(P),d_leg(P)-.004)-.010,np.abs(Y_(P)-.165-.10*Z_(P))-.013),s,(.0,.10,-.16),(.27,.22,.16),.0050,300,"Strap",smooth=False)
@@ -62,7 +62,7 @@ def v2():            # tavern brawler
     P = dict(FACE,name="Brawler",droop=.06,mouth="grin",brow=(.002,.002,.018),lash="d9704a")
     P["tex"] = {"Boot":(cloth("e8dfd0","ffffff","bdb19d"),TILE,.005),"Trim":(cloth("26202b","3a3140","17121a"),TILE,.005),"Sole":(cloth("e2572c","f5784a","b23e1d"),TILE,.005),"Strap":(cloth("26202b","3a3140","17121a"),TILE,.005),"Glove":(cloth("e9dcc2","fff6df","bfae8f"),TILE,.005),"Belt":(cloth("26202b","3a3140","17121a"),TILE,.005),"Pouch":(cloth("e2572c","f5784a","b23e1d"),TILE,.005),
       "Top":(band,(.50,.40,-.25,.95),.0045),"Jacket":(cloth("e2572c","f5784a","b23e1d",None,3),TILE,.005),"Pants":(cloth("3f4a5e","536078","2c3546","8fa0bd"),TILE,.005),"Rib":(stripes("26202b","453a4d",.012),TILE,.005)}
-    top = lambda x,y,z: np.maximum(np.maximum(1.022-y,y-np.where(z > -.01,1.186+np.clip(x-.050,0,.05)*.9,1.150)),x-.165-.6*np.clip(1.17-y,0,1)); sm_part("Top_D0",shell(d_torso,.0070,.006,Rg(top)),(0,1.00,-.17),(.21,1.29,.21),.0045,9000,"Top",W=noarm)
+    top = lambda x,y,z: np.maximum(np.maximum(1.022-y,y-np.where(z > -.01,1.150+.62*np.minimum(x,.090),1.140)),x-.195); sm_part("Top_D0",shell(d_torso,.0080,.006,Rg(top)),(0,1.00,-.17),(.21,1.29,.21),.0045,9000,"Top",W=noarm)
     st = lambda x,y,z: np.maximum(np.abs(x-(.078-.20*np.clip(y-1.18,0,1)))-.0095,np.maximum(1.165-y,y-1.31)); sm_part("Top_Straps",shell(d_torso,.0062,.003,Rg(st)),(0,1.13,-.15),(.12,1.32,.19),.0040,1600,"Strap",W=noarm)
     lg = lambda P: path(P,[(V(.102,.835,0),.118),(V(.120,.660,.002),.112),(V(.134,.440,.008),.088),(V(.140,.300,.000),.098),(V(.140,.200,-.010),.078)],.05)
     pb = lambda P: sm(np.maximum(d_trunk(P)-.012,.70-Y_(P)),lg(P),.03); pa = lambda P: np.maximum(np.maximum(pb(P),np.maximum(Y_(P)-.878,.180-Y_(P))),.0030-absx(P)*(Y_(P) < .700)-(Y_(P) >= .700)); sm_part("Pants_D0",pa,(0,.15,-.24),(.32,.92,.22),.0065,2600,"Pants",W=noarm,smooth=False)
@@ -105,6 +105,8 @@ def v3():            # sci-fi guild ranger
     sm_part("Scarf_D0",scarf,(-.16,1.24,-.16),(.16,1.40,.16),.0060,900,"Scarf",sided=True,smooth=False,W=lambda v: only("Spine2",v)*.5+only("Neck",v)*.5)
     hard("Scarf_Tail",*tube([(-.055,1.310,-.095,.030,.012),(-.085,1.220,-.140,.040,.010),(-.100,1.080,-.165,.046,.008),(-.120,.960,-.190,.050,.006)],4,7,side=(1,0,0)),chain_w(["Jiggle_Back_1","Jiggle_Back_2"],[V(-.06,1.31,-.10),V(-.09,1.15,-.15),V(-.12,.95,-.19)],.6),"Scarf")
     cap(); bangs("blunt"); sides("short"); back("up"); braid(); ears(notch=True,rings_=1); tail(); return P
+def v0():            # body check: every body layer plus the last clothing layer, no outfit
+    P = dict(FACE,name="Body",droop=.06,mouth="grin",brow=(.002,.002,.018),lash="d9704a"); P["tex"] = {}; cap(); bangs("sweep"); sides("short"); back("up"); ears(notch=True,rings_=0); tail(); return P
 def save(fn, path):
     PARTS.clear(); body_parts(); P = fn(); S_ = spec(P); used = {p["tex"] for p in PARTS}; tex = {k: np.asarray(image(S_[k])) for k in used}; out = []
     for p in PARTS:
@@ -120,4 +122,4 @@ def save(fn, path):
 import json
 if __name__ == "__main__":
     pick = sys.argv[1:] or ["1","2","3"]
-    for k in pick: save({"1":v1,"2":v2,"3":v3}[k],f"mouse_{k}.npz")
+    for k in pick: save({"0":v0,"1":v1,"2":v2,"3":v3}[k],f"mouse_{k}.npz")

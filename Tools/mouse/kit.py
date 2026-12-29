@@ -58,8 +58,8 @@ def body_parts():
     sm_part("Head_Flesh",d_head,(0,1.33,-.20),(.17,1.80,.17),.0036,9000,"Face",W=lambda v: only("Head",v),nfix=face_n,uv=head_uv)
     patch("Eyelids",0,EY+.010,.236,.150,.0018,"Lids",44,28)
     for s, m in (("L",1),("R",-1)): patch(f"Eye_{s}_Iris",EX*m,EY,.074,.080,.0009,"Iris")
-    under = lambda x,y,z: np.maximum(np.maximum(.735-y,y-(.850+x*.24)),.752+np.maximum(0,x-.040)*1.0-y); sm_part("Underwear_Bottom",shell(d_trunk,.0024,.006,Rg(under)),(0,.72,-.22),(.23,.92,.18),.0040,5000,"Under",ol=.0016)
-    bra = lambda x,y,z: np.maximum(np.maximum(1.040-y,y-np.where(z>0,1.150,1.090)),x-.140); sm_part("Underwear_Top",shell(d_trunk,.0024,.006,Rg(bra)),(0,1.02,-.16),(.20,1.20,.20),.0040,6000,"Under",ol=.0016,W=lambda v: skin(v,noarm=True))
+    under = lambda x,y,z: np.maximum(np.maximum(.735-y,y-(.846+x*.08)),.748+np.maximum(0,x-.045)*.62-y); sm_part("Underwear_Bottom",shell(d_trunk,.0036,.006,Rg(under)),(0,.72,-.22),(.23,.92,.18),.0040,5000,"Under",ol=.0016)
+    bra = lambda x,y,z: np.maximum(1.030-y,np.minimum(np.maximum(y-np.where(z>0,1.136+.55*np.minimum(x,.075),1.105),x-.190),np.maximum(np.maximum(y-1.262,1.10-y),np.abs(x-(.078-.20*np.clip(y-1.18,0,1)))-.0075))); sm_part("Underwear_Top",shell(d_trunk,.0036,.006,Rg(bra)),(0,1.01,-.16),(.20,1.29,.20),.0040,9000,"Under",ol=.0016,W=lambda v: skin(v,noarm=True))
 def face_n(v, n):
     b = v-hp((0,1.690,-.03)); b[:,1] *= .55; b /= np.linalg.norm(b,axis=1,keepdims=True); w = (ss(-.02,.05,v[:,2])*.95)[:,None]; m = n*(1-w)+b*w; return m/np.linalg.norm(m,axis=1,keepdims=True)
 EX, EY = .0385*HS, float(hp((0,1.6540,0))[1])

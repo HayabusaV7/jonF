@@ -7,6 +7,8 @@ One adult, original character with one shared body, in three looks: Thief, Brawl
    `blender -b --factory-startup -P mouse_render.py -- <this folder> <blend to write> <output folder> still`
    Run it again with `video` for the physics clip.
 
+The owner picked the **Brawler**. `python variants.py 0 2` makes the gray body and the Brawler; `brawler_render.py` builds and renders them into `Blender/Mouse_Brawler.blend`.
+
 | Change this | In |
 |---|---|
 | Body proportions, bones, weights | `body.py` |

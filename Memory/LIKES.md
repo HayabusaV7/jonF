@@ -18,6 +18,9 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: Medieval alien planet with guilds and taverns.
 - 2026-12-29: The version 2 girl's body ("a lot better").
 - 2026-12-29: The mouse-eared girl reference as the direction for character design, heavily stylized, with a full bust to test physics.
+- 2026-12-29: The Brawler look of the mouse woman ("love the brawler design").
+- 2026-12-29: Feminine characters that look feminine: soft face, sharp chin.
+- 2026-12-29: Wants a plain, untextured body view so clothes cannot hide a bad body.
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.
@@ -26,3 +29,4 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: The first style-test girl. Her body lacked detail and her chin was too wide.
 - 2026-12-29: The first face on the version 2 girl. It needed to be more anime and to fit her body.
 - 2026-12-29: The version 2 orange-haired girl overall ("just doesn't look right").
+- 2026-12-29: The mouse woman's first chin. It pinched into a knob and looked masculine. Third chin complaint, so check the chin first on every woman.

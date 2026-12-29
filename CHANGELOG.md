@@ -2,6 +2,24 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.4: Brawler, softer and sharper
+_2026-12-29_
+
+**Added**
+
+- Added a plain gray body check with no outfit or textures.
+
+**Changed**
+
+- The Brawler has a more feminine face: soft cheeks, a small pointed chin, a clean jawline, lip color and a smaller smile.
+- Reshaped her body: smooth tapered legs, real feet, softer hips and a more natural bust.
+
+**Notes for AI models**
+
+- _head() in Tools/mouse/body.py, make_face() in paint.py. Owner picked the Brawler look; new chin needs approval.
+- d_trunk() and d_leg() in Tools/mouse/body.py. Thief and Ranger share this body but have not been re-rendered or refitted.
+- v0() in variants.py, brawler_render.py, Blender/Mouse_Brawler.blend. Underwear stays on (SAFE-1 to SAFE-3).
+
 ## 0.1.3: The mouse woman
 _2026-12-29_
 
