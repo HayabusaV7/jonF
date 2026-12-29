@@ -2,6 +2,33 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.12: Realistic bodies, more shapes, and a slime idea
+_2026-12-29_
+
+**Added**
+
+- Skin presses in under a blade before it gives way.
+- Soft areas react to gravity, crossed arms, raised arms, walls and floors.
+- Five new body types: slim, leggy, hourglass, pear and lean.
+- Saved the full jello body for a future slime enemy.
+
+**Changed**
+
+- On people, only the chest and backside are soft now, and they move in a realistic way. The rest of the body stays firm.
+
+**Fixed**
+
+- Long hair no longer swings through shoulders and arms (a rare light touch is left). Underarms no longer stretch when the arms go out. Underwear covers fully on every body.
+
+**Notes for AI models**
+
+- Tools/shared/jelly.py HUMAN and human_softness(). Test: Tools/slicing/soft_show.py. Blender only, not in Clay yet.
+- Jelly.dent() and hit().
+- Jelly.gravity, keep_volume, middle, press_limb, press_wall. Tests: pose_sheet.py, squeeze_show.py, suit_body.py.
+- TYPES in Tools/female/body_shape.py. JONF_SUPPORT=none gives the shape without a bra.
+- Arm and back blockers in brawler_motion.py, arm weights in female_base.py, d_under().
+- SLIME in jelly.py, Docs/ROADMAP.md. Not designed yet.
+
 ## 0.1.11: New torso shapes and jelly physics
 _2026-12-29_
 

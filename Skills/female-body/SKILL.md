@@ -19,7 +19,7 @@ All commands run in `Tools/female`.
 | You want | Set `JONF_BODY` to |
 |---|---|
 | The approved base | nothing |
-| A body type as designed | `petite`, `athletic`, `curvy`, `tall`, `strong` or `soft` |
+| A body type as designed | `petite`, `athletic`, `curvy`, `tall`, `strong`, `soft`, `slim`, `leggy`, `hourglass`, `pear` or `lean` |
 | A random woman of one type | `curvy:12` |
 | A random woman of any type | `any:12` |
 | One exact woman | `her.json`, such as `{"type":"tall","seed":3,"bust":1.05,"muscle":0.4}` |
@@ -36,16 +36,16 @@ The number after the colon is the seed. The same seed always gives the same woma
 ## Steps
 1. Choose a type or seed that fits who she is and what she does. A smith is `strong`, a scout is `athletic`.
 2. `JONF_BODY=... python export_base.py` writes her body as separate labeled parts with a skeleton.
-3. `python lineup.py out.png petite curvy:3 any:7` renders a plain gray line-up. Look at front, three-quarter and back.
+3. `python lineup.py out.png petite curvy:3 any:7` renders a plain gray line-up. Look at front, three-quarter and back. `python lineup.py --sheet out.png` makes the labeled sheet of every type.
 4. Build her head with the `head-and-chin` skill. Give her a different face, hair and outfit, not a different chin.
 5. Dress her. Cut clothes from the body functions (`d_trunk`, `d_arm`, `d_leg`), never from fixed sizes, and they follow every body. `Tools/brawler` shows how.
 6. Record her type, seed and dials in `Data/assets.csv`.
 
 ## Crowds
-Use `any:1`, `any:2` and so on, one seed per person. Mix hair, skin and outfits too. For a guild or tribe, use one type with `spread` 1 to 1.5.
+Use `any:1`, `any:2` and so on, one seed per person. Save the type and seed that `body_shape.py` prints. Mix hair, skin and outfits too. For a guild or tribe, use one type with `spread` 1 to 1.5.
 
 ## Room to grow
-- **New body type:** add a line to `TYPES`. List only what differs from the base.
+- **New body type:** add a line to `TYPES`. List only what differs from the base. This changes who `any:12` is, so record people as `type:seed`. Those never change.
 - **New dial:** add it to `DIALS` with a default that changes nothing, then use it in `female_base.py`.
 - **Glowing marks, enchantments, tattoos, scales:** add a function to `LAYERS`, then set `JONF_LAYERS=Enchant_Arms,Enchant_Collar`. Each layer is its own mesh, so the game can light it, hide it or slice it. The two built in are examples, not final art.
 - **Horns, tails, extra ears:** separate parts with their own bones. See `Tools/brawler/body.py`.

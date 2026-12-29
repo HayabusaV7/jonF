@@ -20,7 +20,7 @@ def outfit():
     # trousers
     lc = lambda u: V(float((LO(u)+LI(u))/2*T),y(u),float((LF(u)+LB(u))/2*T)); lr = lambda u: float((LO(u)-LI(u))/2*T)
     us = ((.505,.008),(.440,.010),(.360,.013),(.290,.020),(.215,.022),(.140,.034),(.105,.030),(.086,.012)); lg = lambda P: path(P,[(lc(u)+V(.004,0,0),lr(u)+b) for u, b in us],.05)
-    pb = lambda P: sm(np.maximum(d_trunk(P)-.0120,y(.452)-Y_(P)),lg(P),.026); pa = lambda P: np.maximum(np.maximum(pb(P),np.maximum(Y_(P)-y(.5640),y(.082)-Y_(P))),.0030-absx(P)*(Y_(P) < y(.470))-(Y_(P) >= y(.470)))
+    pb = lambda P: sm(np.maximum(d_under(P)-.0120,y(.452)-Y_(P)),lg(P),.026); pa = lambda P: np.maximum(np.maximum(pb(P),np.maximum(Y_(P)-y(.5640),y(.082)-Y_(P))),.0030-absx(P)*(Y_(P) < y(.450))-(Y_(P) >= y(.450)))
     fly = lambda P: .0040*np.exp(-(X_(P)/.060)**2-((Y_(P)-y(.505))/.060)**2)*(Z_(P) > 0); pa0 = pa; pa = lambda P: np.where(Y_(P) < y(.5640)-.004,pa0(P)-fly(P),pa0(P))
     sm_part("Pants_D0",pa,(0,.11,-.20),(.25,1.00,.17),.0050,4600,"Pants",W=noarm,smooth=False)
     sm_part("Pants_Cuff",lambda P: np.maximum(np.maximum(pb(P)-.004,np.abs(Y_(P)-y(.094))-.016),.004-absx(P)),(0,.12,-.16),(.24,.20,.13),.0050,700,"Rib",W=noarm,smooth=False)

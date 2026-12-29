@@ -150,7 +150,14 @@ BC = V(BUST["x"],BUST["y"],BUST["z"])
 for s_, n in ((1,"L"),(-1,"R")): bone(f"Jiggle_Bust_{n}","Spine2",V(s_*.062,y(.745),.012),V(s_*(BC[0]+.004),BC[1]-.006,BC[2]+.070)); bone(f"Jiggle_Glute_{n}","Hips",V(s_*.076*SH["hips"],y(.525),-.030),V(s_*.080*SH["hips"],y(.512),-.140*SH["glutes"]))
 def ss(a, b, x): t = np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def only(n, v): w = np.zeros((len(v),len(B)),np.float32); w[:,BI[n]] = 1; return w
-def arm_mask(q): p = np.asarray(q,np.float32); return ss(-.010,.010,d_trunk(p)-d_arm(p)+.026*ss(-.02,.05,(p-J["Arm"])@d1))*ss(-.030,.042,(p-J["Arm"])@d1)*(q[:,1] > y(.4186))*(1-ss(.030,.062,q[:,2])*(q[:,0] < .19*SW))
+_IN = V(d1[1],-d1[0],0)                                    # across the arm, from its axis toward the ribs
+def arm_mask(q):
+    """1 on the arm, 0 on the trunk. Outside of the shoulder: a short blend. Under the arm: ribs, bust and everything a top covers stay 0 and the inner arm eases in over
+    about 5 cm, so no skin is dragged out into a wing. Past the armpit the arm is all arm, also close to a wide hip."""
+    p = np.asarray(q,np.float32); a = p-J["Arm"]; s = a@d1; f = d_trunk(p)-d_arm(p); t = ss(-.020,.020,a@_IN)*(1-ss(.150,.215,s))
+    out = ss(-.010,.010,f+.026*ss(-.02,.05,s))*(1-ss(.030,.062,q[:,2])*(q[:,0] < .19*SW)); return (out*(1-t)+ss(-.004,.046,f)*t)*ss(-.030,.042,s)*(q[:,1] > y(.4186))
+def d_under(P):                                          # what underwear bottoms are cut from: the body with the small gap between the legs bridged, so nothing shows
+    return sm(d_trunk(P),ell(P,V(0,y(.4960),-.008),V(.0360,.0600,.0700)),.024)
 def skin(v, noarm=False):
     v = np.asarray(v,float); n = len(v); w = np.zeros((n,len(B)),np.float32); ax, vy, z = np.abs(v[:,0]), v[:,1], v[:,2]; left = ss(-.018,.018,v[:,0]); q = np.stack([ax,vy,z],1); rem = np.ones(n)
     for (k, f), hw in zip((("Hips",.575),("Spine",.630),("Spine1",.690),("Spine2",.818),("Neck",.858)),(.030,.028,.028,.014,.012)): up = ss(y(f-hw),y(f+hw),vy); w[:,BI[k]] += rem*(1-up); rem = rem*up
@@ -160,10 +167,10 @@ def skin(v, noarm=False):
         w = w*(1-f)[:,None]; w[:,BI["Left"+k]] += f*left; w[:,BI["Right"+k]] += f*(1-left)
     am = np.zeros(n) if noarm else arm_mask(q); K_, An, To = J["Leg"], J["Foot"], J["ToeBase"]
     push("UpLeg", ss(y(.545),y(.462),vy-.25*np.clip(ax-.07,0,.1))*ss(0,.026,np.maximum(ax,ss(y(.490),y(.462),vy)*.026))*(1-am)); push("Leg", ss(K_[1]+.048,K_[1]-.044,vy)); push("Foot", ss(An[1]+.028,An[1]-.018,vy)); push("ToeBase", ss(To[2]-.022,To[2]+.014,z)*ss(.085,.055,vy))
-    gl = np.linalg.norm((q-V(.078*SH["hips"],y(.515),-.090*SH["glutes"]))/(V(.080,.075,.065)*SH["glutes"]),axis=1); gw = .65*ss(1.1,.35,gl)*(z < -.03); w = w*(1-gw)[:,None]; w[:,BI["Jiggle_Glute_L"]] += gw*left; w[:,BI["Jiggle_Glute_R"]] += gw*(1-left)
+    gl = np.linalg.norm((q-V(.078*SH["hips"],y(.515),-.090*SH["glutes"]))/(V(.080,.075,.065)*SH["glutes"]),axis=1); gw = .55*ss(1.30,.92,gl)*ss(-.030,-.060,z); w = w*(1-gw)[:,None]; w[:,BI["Jiggle_Glute_L"]] += gw*left; w[:,BI["Jiggle_Glute_R"]] += gw*(1-left)
     if not noarm:
         push("Shoulder", ss(.026,.090,ax)*ss(y(.755),y(.785),vy)*.7*(am < .99)); w = w*(1-am)[:,None]; w[:,BI["LeftArm"]] += am*left; w[:,BI["RightArm"]] += am*(1-left); push("ForeArm", ss(-.034,.034,(q-J["ForeArm"])@d2)*(am > 0)); push("Hand", ss(-.026,.018,(q-J["Hand"])@d2)*(am > 0))
-    d = np.linalg.norm((q-BC)/(V(.086,.092,.080)*(.35+.65*SH["bust"])),axis=1); bw = .95*ss(1.10,.40,d)*ss(.016,.060,z)*(1-am); l2 = ss(-.010,.010,v[:,0]); w = w*(1-bw)[:,None]; w[:,BI["Jiggle_Bust_L"]] += bw*l2; w[:,BI["Jiggle_Bust_R"]] += bw*(1-l2); return w
+    d = np.linalg.norm((q-BC)/(V(.086,.092,.080)*(.35+.65*SH["bust"])),axis=1); bw = .80*ss(1.22,.86,d)*ss(.016,.060,z)*(1-am); l2 = ss(-.010,.010,v[:,0]); w = w*(1-bw)[:,None]; w[:,BI["Jiggle_Bust_L"]] += bw*l2; w[:,BI["Jiggle_Bust_R"]] += bw*(1-l2); return w
 def skin_hand(v):
     v = np.asarray(v,float); n = len(v); w = np.zeros((n,len(B)),np.float32); p = np.concatenate([np.abs(v[:,:1]),v[:,1:]],1)-J["Hand"]; a, b = p@S.hx/HK, p@S.hz/HK; side = np.where(v[:,0] >= 0,0,1)
     idx = np.stack([np.abs(b-FING[f][0]*1.0) for f in FING],1).argmin(1); th = (b > .034+.12*np.maximum(0,.02-a))&(a < .092)&(a > -.005)

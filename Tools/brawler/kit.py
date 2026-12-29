@@ -59,7 +59,7 @@ def body_parts():
     patch("Eyelids",0,EY+.010*KS,.236*KS,.150*KS,.0014,"Lids",44,28)
     for s, m in (("L",1),("R",-1)): patch(f"Eye_{s}_Iris",EX*m,EY,.074*KS,.080*KS,.0007,"Iris")
     bra = lambda P: np.maximum(np.maximum(d_trunk(P)-.0034,-(d_trunk(P)+.005)),np.maximum(min(y(.6750),BUST_LOW+.002)-P[...,1],np.minimum(np.maximum(P[...,1]-np.where(P[...,2] > 0,y(.7255)+.60*np.minimum(absx(P),.064)-.62*np.maximum(absx(P)-.070,0),y(.716)),absx(P)-.17*max(1,SH["ribs"]*1.08)),np.maximum(np.maximum(P[...,1]-y(.850),y(.71)-P[...,1]),np.abs(absx(P)-.066)-.0070))))
-    brief = lambda P: np.maximum(np.maximum(d_trunk(P)-.0034,-(d_trunk(P)+.005)),np.maximum(P[...,1]-y(.548),y(.474)-.036*np.exp(-(P[...,0]/.022)**2)+np.maximum(0,absx(P)-.034)*.74-P[...,1]))
+    brief = lambda P: np.maximum(np.maximum(d_under(P)-.0034,-(d_under(P)+.005)),np.maximum(P[...,1]-y(.548),y(.474)-.036*np.exp(-(P[...,0]/.022)**2)+np.maximum(0,absx(P)-.034)*.74-P[...,1]))
     na = lambda v: skin(v,noarm=True); sm_part("Underwear_Top",bra,(0,BUST_LOW-.03,-.14),(.24,1.47,.24),.0036,8000,"Under",W=na,ol=.0012); sm_part("Underwear_Bottom",brief,(0,.76,-.19),(.20,.97,.12),.0036,6000,"Under",W=na,ol=.0012)
 def face_n(v, n):
     b = v-hp((0,1.690,-.03)); b[:,1] *= .55; b /= np.linalg.norm(b,axis=1,keepdims=True); w = (ss(-.02,.05,v[:,2])*.95)[:,None]; m = n*(1-w)+b*w; return m/np.linalg.norm(m,axis=1,keepdims=True)

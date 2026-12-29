@@ -14,6 +14,9 @@ Finish each stage and get the owner's approval before starting the next.
 | 7 The rest | Weapons and levels one at a time, dungeons, character maker | About 12 finished levels |
 | 8 Steam | Store page, content survey, builds, testing | Release |
 
+## Enemy ideas
+- **Slime:** the owner likes the full-body jello from the first soft-body test. Keep it as a slime enemy you can fight. The feel is saved as `SLIME` in `Tools/shared/jelly.py`, and `Tools/slicing/jelly_show.py` shows it. The design is not started.
+
 ## Hardest parts, tested early
 1. **Cut-anywhere slicing** together with separate clothing layers. Unreal has the mesh-cutting tools, but not a finished system for this.
 2. **Soft bodies, cloth and slicing at the same time** on an 8 GB card. Expect a limit on how many full-detail characters are on screen.

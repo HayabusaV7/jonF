@@ -5,6 +5,7 @@ Pick a body with the JONF_BODY environment variable, or in code with use():
   JONF_BODY=curvy:12     body type 'curvy', seed 12. The same seed always gives the same woman
   JONF_BODY=any:12       the seed also picks the body type
   JONF_BODY=her.json     dials saved in a file, such as {"type":"tall","seed":3,"bust":1.05}
+  JONF_SUPPORT=none      the same woman without a bra: see UNSUPPORTED
 Run this file to print a body's dials:  python body_shape.py curvy:12"""
 import json, os, random, sys
 #            default  min   max   random spread   what it does. 1.0 means "same as the base" unless a unit is given
@@ -38,6 +39,11 @@ TYPES = {
  "tall":     dict(height=1.85,heads=7.7,legs=1.09,shoulders=1.01,waist=.97,hips=.94,glutes=.92,bust=.70,bust_drop=.25,thighs=.88,calves=.92,arms=.90,point=1.08),
  "strong":   dict(height=1.86,heads=7.4,legs=1.03,shoulders=1.25,ribs=1.20,waist=1.28,hips=1.08,glutes=1.15,bust=1.02,bust_drop=.25,bust_spread=.6,thighs=1.27,calves=1.23,arms=1.52,muscle=1.0),
  "soft":     dict(height=1.62,heads=6.4,shoulders=1.09,ribs=1.20,waist=1.34,hips=1.22,glutes=1.22,bust=1.28,bust_drop=.75,bust_spread=.5,thighs=1.30,calves=1.22,arms=1.42,belly=1.0,full=1.04),
+ "slim":     dict(height=1.68,heads=7.2,legs=1.04,shoulders=.94,ribs=.93,waist=.92,hips=.96,glutes=.90,bust=.78,bust_drop=.30,thighs=.86,calves=.89,arms=.87,point=1.05),
+ "leggy":    dict(height=1.78,heads=7.6,legs=1.10,shoulders=.97,ribs=.94,waist=.92,hips=1.05,glutes=1.08,bust=1.16,bust_drop=.40,bust_top=.55,thighs=1.0,calves=.95,arms=.90,point=1.05),
+ "hourglass":dict(height=1.68,heads=6.8,legs=1.02,shoulders=1.03,ribs=.98,waist=.94,hips=1.17,glutes=1.26,bust=1.38,bust_drop=.70,bust_spread=.50,bust_top=.6,bust_out=1.06,thighs=1.28,calves=1.08,arms=1.0),
+ "pear":     dict(height=1.65,heads=6.9,shoulders=.94,ribs=.95,waist=1.02,hips=1.21,glutes=1.30,bust=.72,bust_drop=.30,thighs=1.36,calves=1.20,arms=.98),
+ "lean":     dict(height=1.74,heads=7.3,legs=1.06,shoulders=1.09,ribs=.99,waist=.98,hips=.93,glutes=.96,bust=.68,bust_drop=.15,bust_top=.5,thighs=.95,calves=1.02,arms=1.05,muscle=.60,point=1.03),
 }
 #   Dials that grow and shrink together, so a random woman looks like one person and not like mixed parts.
 BUILD = dict(ribs=.5,waist=1.0,hips=.8,glutes=.9,bust=.6,thighs=1.0,calves=.7,arms=.9)
@@ -75,7 +81,10 @@ def parse(s):
     if s.endswith(".json"): d = json.load(open(s)); return shape(d.pop("type","petite"),d.pop("seed",None),d.pop("spread",1.0),**d)
     k, _, n = s.partition(":"); return shape(k,int(n) if n else None)
 def use(s): os.environ["JONF_BODY"] = s                         # call before importing female_base
-def current(): return parse(os.environ.get("JONF_BODY",""))
+#   No bra or built-in support: hangs lower and is flatter on top, more so on bigger sizes. Set JONF_SUPPORT=none to use it. Always worn with an opaque suit or top.
+UNSUPPORTED = dict(bust_drop=.45,bust_top=-.30)
+def unsupported(d): k = min(max(d["bust"],.6),1.3); return dict(d,**{n:round(min(max(d[n]+a*k,DIALS[n][1]),DIALS[n][2]),4) for n, a in UNSUPPORTED.items()})
+def current(): d = parse(os.environ.get("JONF_BODY","")); return unsupported(d) if os.environ.get("JONF_SUPPORT") == "none" else d
 def layers(): return [n for n in os.environ.get("JONF_LAYERS","").split(",") if n]    # JONF_LAYERS=Enchant_Arms,Enchant_Collar
 def label(d): return "Female_Base" if d["type"] == "petite" and d["seed"] is None else "Female_"+d["type"].capitalize()+(f"_{d['seed']}" if d["seed"] is not None else "")
 if __name__ == "__main__": print(json.dumps(parse(sys.argv[1] if len(sys.argv) > 1 else ""),indent=1))

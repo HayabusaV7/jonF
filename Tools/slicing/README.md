@@ -10,7 +10,13 @@
 | `slice_show.py` | Builds `Blender/Slice_Test.blend`: layers off, joints apart, slices with physics |
 | `fall.py` | Drops cut pieces with physics |
 | `test_body.py` | Writes the plain test body in a sports top and shorts |
-| `jelly_show.py` | Soft-body test: jump, press, bump, stab, cut. Uses `Tools/shared/jelly.py` |
+| `suit_body.py` | Writes the test body in a plain, opaque leotard with no chest support |
+| `suit_figure.py` | Poses that body and applies gravity, arms, walls and floor to the soft parts. Holds the pose table |
+| `suit_stage.py` | Plain gray stage for it |
+| `pose_sheet.py` | Two picture sheets: five sizes, seven poses |
+| `squeeze_show.py` | Video test: arms up, leaning, arms pressing in, a flat wall |
+| `soft_show.py` | Soft-body test on a finished character, plain and textured: hops, foam ball, knife, cut |
+| `jelly_show.py` | The full jello body, kept for slime enemies |
 | `cut_look.py` | What cut faces look like: flesh, wood, metal, glass, stone, cloth |
 
 `Tools/shared/slice_ready.py` runs inside every character build and stops it if a part has a hole.

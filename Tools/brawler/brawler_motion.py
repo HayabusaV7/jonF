@@ -2,7 +2,7 @@
 import bpy, math, numpy as np
 FPS, SUB = 30, 8
 #            speed (Hz), damping (0 = bounces forever, 1 = none), furthest travel (m or radians)
-SPRING = {"Bust":(2.6,.18,.056),"Glute":(3.4,.32,.020),"Ear":(3.8,.22,.55),"Side":(2.0,.30,.70),"Back":(1.9,.32,.60),"Tail":(1.5,.30,.60),"Pony":(1.9,.30,.42),"Hang":(1.7,.34,.50)}
+SPRING = {"Bust":(3.0,.24,.034),"Glute":(4.0,.34,.013),"Ear":(3.8,.22,.55),"Side":(2.0,.30,.70),"Back":(1.9,.32,.60),"Tail":(1.5,.30,.60),"Pony":(1.9,.30,.42),"Hang":(1.7,.34,.50)}
 # round blockers that hair may not pass through: bone, center, radius
 BLOCK = (("Head",(0,.012,1.462),.112),("Neck",(0,.020,1.300),.062),("Spine2",(0,.012,1.180),.112),("Jiggle_Bust_L",(.061,-.068,1.130),.072),("Jiggle_Bust_R",(-.061,-.068,1.130),.072))
 R = lambda ax, a: (lambda k: np.eye(3)+math.sin(a)*k+(1-math.cos(a))*k@k)(np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]],float))
@@ -41,7 +41,9 @@ def simulate(rig, name, frames=None):
     kind = {i:next(k for k in SPRING if n.startswith("Jiggle_"+k)) for n, i in idx.items() if n.startswith("Jiggle_")}; n = len(bones); D = np.zeros((n,3,3)); P = np.zeros((n,3)); st = {}; out = []; frames = frames or range(-30,END+1); (ltw, lp, lh, lc), (rtw, rp, rh, rc) = POSE[name]; kz = H[idx["Neck"]][2]/1.2905; kz = 1. if abs(kz-1) < .01 else kz
     if name in OWN_SIZE: kz = 1.
     BL_ = [(b,tuple(np.array(c)*kz) if "Bust" not in b or kz == 1 else tuple(H[idx[b]]*.35+T[idx[b]]*.65),r*kz) for b, c, r in BLOCK]; ltw, rtw = tuple(np.array(ltw)*kz), tuple(np.array(rtw)*kz)
-    C_ = {b:np.array(c,float) for b, c, _ in BL_}
+    zs = H[idx["LeftArm"]][2]; BL_ += [("Spine2",(x*kz,.010*kz,zs-.045*kz),.118*kz) for x in (-.075,.075)]+[("Spine1",(x*kz,.012*kz,zs-.17*kz),.125*kz) for x in (-.04,.04)]          # upper back and ribs
+    for S in ("Left","Right"):                            # shoulders and arms, measured from her own bones
+        a, e, w = H[idx[S+"Arm"]], H[idx[S+"ForeArm"]], H[idx[S+"Hand"]]; BL_ += [(S+"Shoulder",tuple(a*.72+np.array([0,.012,a[2]*.28-.012])),.074*kz)]+[(S+"Arm",tuple(a+(e-a)*q),.066*kz) for q in (.05,.30,.55,.80)]+[(S+"ForeArm",tuple(e+(w-e)*q),.060*kz) for q in (.1,.5)]
     def pose(f, dt):
         z, x, yaw, lean, tw, air, arms = body_state(f % END if f >= 0 else f+END); loc = {}
         at = ATT*(1-ease(np.clip((f%END-52)/12,0,1))*(1-ease(np.clip((f%END-208)/20,0,1)))); hp = H[idx["Hips"]]+np.array([x+.040*at,-lean*.05,z+air-.004*at]); Dh = R(Z,yaw+.10*at)@R(X,lean*.55)@R(Y,-x*1.6-.095*at)
@@ -80,9 +82,11 @@ def simulate(rig, name, frames=None):
                     if a > lim: r = arc(rest,r) if False else (R(unit(np.cross(rest,r)),lim)@rest); v = v*.6
                     q = P[i]+unit(r)*np.linalg.norm(rest)
                     if kind[i] in ('Pony','Back','Side'):
-                        for bn, c, rad in BL_:
-                            j = idx[bn]; c = P[j]+D[j]@(np.array(c)-H[j]); g = np.linalg.norm(T[i]-(H[j]+(H[j]*0+C_[bn]-H[j]))) ; rr = min(rad,g*.98); o = q-c; l = np.linalg.norm(o)
+                        for bn, c0, rad in BL_*2:
+                            j = idx[bn]; c = P[j]+D[j]@(np.array(c0)-H[j]); g = np.linalg.norm(T[i]-np.array(c0)); rr = min(rad,g*.98); o = q-c; l = np.linalg.norm(o)
                             if l < rr: q = c+o*(rr/max(l,1e-6)); v = v-unit(o)*min(0,v@unit(o)); q = P[i]+unit(q-P[i])*np.linalg.norm(rest)
+                            o = (P[i]+q)/2-c; l = np.linalg.norm(o); rr = min(rad,np.linalg.norm((H[i]+T[i])/2-np.array(c0))*.98)       # and halfway along the strand
+                            if l < rr: q = q+unit(o)*(rr-l)*1.6; v = v-unit(o)*min(0,v@unit(o)); q = P[i]+unit(q-P[i])*np.linalg.norm(rest)
                     st[i][0], st[i][1] = q, v; D[i] = arc(rest,q-P[i])@base
     for f in frames:
         for k in range(SUB): pose(f-1+(k+1)/SUB,1/(FPS*SUB))

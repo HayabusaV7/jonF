@@ -40,3 +40,6 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: Bigger sizes need the top to reach lower. Tie its lower edge to BUST_LOW, never to a fixed height.
 - 2026-12-29: Jelly: spread a hit by distance along the skin, not through the air, or a poke in the stomach moves the arm.
 - 2026-12-29: Do not draw skin that is fully under cloth while she is whole. It flickers through in ripples. Keep it for cutting.
+- 2026-12-29: After changing the chest or hips, check the Jiggle bone weights. The new bust had quietly dropped them to 0.41, so nothing was soft.
+- 2026-12-29: Record people as type:seed, such as slim:12. any:12 changes whenever a body type is added.
+- 2026-12-29: Hair needs blockers for the shoulders, upper back and arms, checked halfway along each strand too.

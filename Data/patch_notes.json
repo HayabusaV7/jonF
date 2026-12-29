@@ -2,6 +2,43 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.12",
+      "date": "2026-12-29",
+      "title": "Realistic bodies, more shapes, and a slime idea",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "On people, only the chest and backside are soft now, and they move in a realistic way. The rest of the body stays firm.",
+          "for_ai": "Tools/shared/jelly.py HUMAN and human_softness(). Test: Tools/slicing/soft_show.py. Blender only, not in Clay yet."
+        },
+        {
+          "type": "added",
+          "text": "Skin presses in under a blade before it gives way.",
+          "for_ai": "Jelly.dent() and hit()."
+        },
+        {
+          "type": "added",
+          "text": "Soft areas react to gravity, crossed arms, raised arms, walls and floors.",
+          "for_ai": "Jelly.gravity, keep_volume, middle, press_limb, press_wall. Tests: pose_sheet.py, squeeze_show.py, suit_body.py."
+        },
+        {
+          "type": "added",
+          "text": "Five new body types: slim, leggy, hourglass, pear and lean.",
+          "for_ai": "TYPES in Tools/female/body_shape.py. JONF_SUPPORT=none gives the shape without a bra."
+        },
+        {
+          "type": "fixed",
+          "text": "Long hair no longer swings through shoulders and arms (a rare light touch is left). Underarms no longer stretch when the arms go out. Underwear covers fully on every body.",
+          "for_ai": "Arm and back blockers in brawler_motion.py, arm weights in female_base.py, d_under()."
+        },
+        {
+          "type": "added",
+          "text": "Saved the full jello body for a future slime enemy.",
+          "for_ai": "SLIME in jelly.py, Docs/ROADMAP.md. Not designed yet."
+        }
+      ]
+    },
+    {
       "version": "0.1.11",
       "date": "2026-12-29",
       "title": "New torso shapes and jelly physics",

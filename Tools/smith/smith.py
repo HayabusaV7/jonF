@@ -29,7 +29,7 @@ def outfit():
     sm_part("Shirt_Collar",shell(d_body,.0110,.003,lambda P: np.maximum(np.abs(Y_(P)-y(.8330))-.0125,absx(P)-.0470)),(0,1.39,-.09),(.07,1.47,.06),.0030,700,"Trim",W=noarm,smooth=False,ol=.0020)
     # trousers, tucked into the boots
     us = ((.505,.008),(.440,.012),(.360,.016),(.290,.020),(.235,.020),(.190,.012)); lg = lambda P: path(P,[(lc(u)+V(.003,0,0),lr(u)+b) for u, b in us],.05)
-    pb = lambda P: sm(np.maximum(d_trunk(P)-.0125,y(.452)-Y_(P)),lg(P),.026); pa = lambda P: np.maximum(np.maximum(pb(P),np.maximum(Y_(P)-y(.5640),y(.175)-Y_(P))),.0030-absx(P)*(Y_(P) < y(.470))-(Y_(P) >= y(.470))); sm_part("Pants_D0",pa,(0,.27,-.20),(.26,1.00,.17),.0050,4200,"Pants",W=noarm,smooth=False)
+    pb = lambda P: sm(np.maximum(d_under(P)-.0125,y(.452)-Y_(P)),lg(P),.026); pa = lambda P: np.maximum(np.maximum(pb(P),np.maximum(Y_(P)-y(.5640),y(.175)-Y_(P))),.0030-absx(P)*(Y_(P) < y(.470))-(Y_(P) >= y(.470))); sm_part("Pants_D0",pa,(0,.27,-.20),(.26,1.00,.17),.0050,4200,"Pants",W=noarm,smooth=False)
     for s, n in ((1,"L"),(-1,"R")):                             # iron knee plates
         k = J["Leg"]*[s,1,1]; f = float(on((abs(k[0]),k[1]+.004,.12),.0085,pb)[0][2]); W_ = (lambda n_: (lambda v: only(n_+"Leg",v)*.5+only(n_+"UpLeg",v)*.5))("Left" if s > 0 else "Right"); hard(f"Knee_{n}",*boxm((k[0],k[1]+.004,f),(.076,.092,.020),rx(-.05),.78),W_,"Iron"); hard(f"Knee_{n}_Ridge",*boxm((k[0],k[1]+.004,f+.012),(.022,.080,.012),rx(-.05),.7),W_,"Trim",.0014)
     # leather apron: a bib and a split skirt that follows the thighs
@@ -77,7 +77,7 @@ def head_extras():
     for s, n in ((1,"L"),(-1,"R")):                             # short horns that sweep back
         r = HR.at(s*47,40,-.010)[0]; K = [r,r+[s*.034,.034,.006],r+[s*.062,.066,-.016],r+[s*.070,.092,-.060],r+[s*.052,.128,-.096]]; R_ = (.0250,.0225,.0180,.0115,.0010); tv, tt, tu = tube([hq((*k,q,q)) for k, q in zip(K,R_)],7,11,side=(s,0,.4)); hard(f"Horn_{n}",tv,tt,tu*[1,2.6],HW,"Horn")
         c = np.array(K[1])*.4+np.array(K[2])*.6; e = np.array(K[2])-np.array(K[1]); e /= np.linalg.norm(e); hard(f"Horn_{n}_Ring",*tube([hq((*(c-e*.007),.0245,.0245)),hq((*(c+e*.007),.0230,.0230))],7,side=(s,0,.4)),HW,"Trim",.0016)
-    p = hp((.0905,1.6330,-.022)); hard("Earring_L",*tube([(*p,.0045,.0045),(*(p+V(.001,-.010,0)),.0075,.0075),(*(p+V(.002,-.026,0)),.0010,.0010)],5),HW,"Trim",.0012)
+    p = hp((.0808,1.6430,-.025)); hard("Earring_L",*tube([(*p,.0045,.0045),(*(p+V(.001,-.010,0)),.0075,.0075),(*(p+V(.002,-.026,0)),.0010,.0010)],5),HW,"Trim",.0012)
 def save(path_, dressed=True):
     PARTS.clear(); body_parts(); P = dict(LOOK)
     if dressed: outfit()

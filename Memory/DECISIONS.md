@@ -22,5 +22,7 @@
 | 2026-12-29 | Slicing tests use only models we make or the owner uploads | Owner asked. The three OpenGame characters are not part of the slicing work |
 | 2026-12-29 | Hair becomes a skill. The second new character is a horned guild smith | Owner sent four hair sheets and asked for a character different from the mouse. Design needs approval |
 | 2026-12-29 | Bust sizes and shapes come from three sheets, proportions only. The sheets are not saved in the repo or on the PC | Owner asked for shapes, sizes and variation, no explicit parts, no character designs |
-| 2026-12-29 | Flesh reacts like jello, a bit more than real | Owner asked. Waiting for feedback on the amount |
 | 2026-12-29 | Female models first, male base later | Owner: females are harder to get right |
+| 2026-12-29 | Two soft-body feels: HUMAN (chest and backside only, realistic) and SLIME (whole body, jello) | Owner: jello is for a slime enemy, not for people |
+| 2026-12-29 | Use agents: one builds, another checks | Owner: "Ensure we are using agents please" |
+| 2026-12-29 | Natural chest shape is shown in a thin opaque bodysuit with no support, not bare or censored | Claude's choice. Underwear is the last layer (SAFE-2). The owner can judge shape and droop through it |

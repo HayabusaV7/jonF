@@ -6,4 +6,4 @@ TOR = [(.668,.0529),(.6925,.0572),(.614,.0723),(.5625,.0955),(.528,.1033),(.505,
 X = np.linspace(0,.24,961); Z = np.linspace(-.17,.18,176)
 def span(f): p = np.stack(np.meshgrid(X,[f*T],Z,indexing="ij"),-1)[:,0].astype(np.float32); x = X[np.where((d_trunk(p) < 0).any(1))[0]]; return x.max()/T, x.min()/T
 e = [abs(span(f)[0]-w) for f, w in TOR]+[abs(a-b) for f, o, i in LEGS for a, b in zip(span(f),(o,i))]
-if __name__ == "__main__": print("average miss %.2f%% of height, worst %.2f%%" % (np.mean(e)*100,np.max(e)*100)); raise SystemExit(np.mean(e) > .005)
+if __name__ == "__main__": print("average miss %.2f%% of height, worst %.2f%%" % (np.mean(e)*100,np.max(e)*100)); raise SystemExit(int(np.mean(e) > .005))

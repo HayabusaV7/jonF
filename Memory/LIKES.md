@@ -24,6 +24,9 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: The 25-angle anime head sheet, as the standard for this chin "and all future chins".
 - 2026-12-29: The new chin ("so much better"). Wants all female chins similar to it.
 - 2026-12-29: Sent body sheets for the female base. She is a petite grown woman, not a young girl.
+- 2026-12-29: The full-body jello physics, for a slime enemy ("really cool").
+- 2026-12-29: Seeing tests twice, plain and textured, so he can judge the shape and the final look.
+- 2026-12-29: A good variety of women's bodies, slim ones included.
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.
@@ -33,3 +36,4 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: The first face on the version 2 girl. It needed to be more anime and to fit her body.
 - 2026-12-29: The version 2 orange-haired girl overall ("just doesn't look right").
 - 2026-12-29: The mouse woman's first chin. It pinched into a knob and looked masculine. Third chin complaint, so check the chin first on every woman.
+- 2026-12-29: Full-body jello on human characters. On people, only the chest and backside are soft, and more realistic.

@@ -23,7 +23,7 @@ Every model we make can be cut wherever the blade passes, not only at joints (CH
 3. `python test_anywhere.py 40 meshes.txt her.npz` makes random cuts. It must say `ok`. Use `/dev/null` for `meshes.txt` to test only the character.
 4. `python test_cut.py her.npz` checks single limbs.
 5. `python slice_show.py her.npz out.blend` builds the full test: layers off, joints apart, three slices with physics. Render it and watch it.
-6. For soft flesh, run `python test_body.py`, then `python jelly_show.py test_body.npz frames all cycles`. It shows dents, a bump, stabs and two cuts with wobbling pieces.
+6. For soft areas, run `python soft_show.py her.npz frames all cycles`. It shows hops, a foam ball, a knife and a cut, plain and textured. `squeeze_show.py` tests arms and walls. `jelly_show.py` is only for slimes.
 7. Check that every fallen piece touches the floor. Measure it, do not judge by eye.
 
 ## Using the cutter
