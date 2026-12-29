@@ -43,7 +43,7 @@ Open your sector's agent file and follow it as your role. Do the same with any s
 5. Run `python Tools/check_repo.py`, then commit with a message that says what changed.
 
 ## Where things are on the owner's PC
-- Repo: `E:\Game Dev\Jon F`
+- Repo: https://github.com/HayabusaV7/jonF (working copy of the files: `E:\Game Dev\Jon F`)
 - Unreal project: `E:\Game Dev\JonF\JonF.uproject` (Unreal 5.8)
 - Blender source: `E:\Game Dev\Jon F\Blender\Jon F.blend` (Blender 5.3)
 - PC: RTX 4060 Ti with 8 GB, 32 GB RAM. Keep Unreal data off the C: drive, which is nearly full.
