@@ -20,3 +20,4 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: The mouse-eared reference resembles Nazrin from Touhou. Take the energy and proportions only, never her colors, pendant or outfit.
 - 2026-12-29: Feminine chin: run the cheeks straight into one small point. A separate chin shape makes a knob. Check front, three-quarter and side in plain gray.
 - 2026-12-29: Always render the plain gray body before dressing it. It showed rippled legs, a hip shelf and stub feet that clothes had hidden. Underwear stays on in every check.
+- 2026-12-29: When the owner sends a drawing to follow, measure its outline and build from the numbers. Guessing took four tries on the chin.

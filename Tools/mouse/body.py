@@ -3,7 +3,7 @@ import importlib.util, sys, numpy as np, math
 import base_sculpt as S
 from base_sculpt import V, ell, cone, sm, smx, path, rx, rz, surface, grad, orient, d1, d2, FING
 J = S.J
-J.update({"Hips":V(0,.900,0),"Spine":V(0,.970,-.010),"Spine1":V(0,1.055,-.014),"Spine2":V(0,1.150,-.014),"Neck":V(0,1.300,-.012),"Head":V(0,1.362,.004),
+J.update({"Hips":V(0,.900,0),"Spine":V(0,.970,-.010),"Spine1":V(0,1.055,-.014),"Spine2":V(0,1.150,-.014),"Neck":V(0,1.300,-.012),"Head":V(0,1.377,.004),
  "UpLeg":V(.098,.860,0),"Leg":V(.120,.455,.008),"Foot":V(.136,.100,-.022),"ToeBase":V(.150,.028,.080),"Shoulder":V(.036,1.268,-.012),"Arm":V(.136,1.256,-.018)})
 J["ForeArm"] = J["Arm"]+d1*.212; J["Hand"] = J["ForeArm"]+d2*.200
 HK = 1.28                                              # bigger, simpler hands
@@ -50,7 +50,7 @@ def d_trunk(P):
     b = sm(b, cone(P, V(.074,1.244,.022), V(.080,1.148,.074), .026, .063), .060)
     b = sm(b, cone(P, V(.112,1.215,.000), V(.098,1.140,.055), .026, .050), .050)     # flows toward the arm
     d = sm(d, b, .030)
-    d = sm(d, cone(P, V(0,1.280,-.016), V(0,1.430,-.010), .0335, .0300), .032)
+    d = sm(d, cone(P, V(0,1.280,-.018), V(0,1.430,-.018), .0410, .0375), .032)
     d = sm(d, cone(P, V(.014,1.256,.038), V(.112,1.268,.006), .0060, .0066), .014)
     d = smx(d, -cone(P, V(0,1.045,.084), V(0,.965,.090), .009, .009), .024)
     d = smx(d, -ell(P, V(0,.945,.087), V(.0070,.0125,.014)), .009)
@@ -66,23 +66,18 @@ def d_hand(P):
     a, b, c = (J[f"HandThumb{i}"] for i in (1,2,3))
     return sm(d, path(P, [(H(.004,.010,-.004),.0215),(a,.0185),(b,.0145),(c,.0125),(c+(c-b)*.7,.0090)], .008), .010)
 
-HS, HC0, HC = 1.46, V(0,1.572,-.004), V(0,1.352,-.002)
+HS, HC0, HC = 1.46, V(0,1.572,-.004), V(0,1.367,-.002)
 S.HS, S.HC = HS, HC
 hp = lambda p: (V(*p)-HC0)*HS+HC                       # head space -> world
 uh = lambda q: (np.asarray(q)-HC)/HS+HC0               # world -> head space
+import pathlib; sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent/"shared"))
+from anime_head import Head
+CHIN = 1.580; HEAD = Head(CHIN, 1.815-CHIN, .0835)        # outline comes from the owner's reference sheet
 def _head(P):
-    d = ell(P, V(0,1.722,-.012), V(.0850,.0930,.0960))
-    d = sm(d, ell(P, V(0,1.672,.018), V(.0760,.0600,.0610)), .03)
-    c = V(0,1.5965,.0535)                                                           # chin: small, softly pointed
-    d = sm(d, cone(P, V(.0330,1.6560,.0260), c, .0405, .0062), .014)                # soft cheek running straight into the chin
-    d = sm(d, cone(P, V(.0480,1.6640,-.0060), c, .0290, .0062), .014)               # slim jaw line up to the ear
-    d = sm(d, cone(P, V(0,1.6085,.0400), V(0,1.6350,-.0060), .0085, .0260), .011)   # clean jaw underside, chin to throat
-    d = sm(d, ell(P, V(.0300,1.6400,.0380), V(.0270,.0220,.0240)), .022)            # cheek softness
-    d = smx(d, -ell(P, V(.0370,1.656,.1100), V(.036,.032,.0230)), .024)
-    d = sm(d, cone(P, V(0,1.644,.0740), V(0,1.6345,.0825), .0034, .0030), .018)
-    d = sm(d, cone(P, V(0,1.634,.0560), V(0,1.6060,.0540), .0175, .0085), .014)
-    d = sm(d, ell(P, V(0,1.6170,.0640), V(.0115,.0070,.0058)), .010)                # soft lips in profile
-    return sm(d, cone(P, V(0,1.500,-.012), V(0,1.622,-.014), .0205, .0205), .008)
+    d = smx(HEAD(P), -ell(P, V(.0380,1.672,.1115), V(.036,.032,.0230)), .026)      # shallow eye planes
+    d = sm(d, cone(P, V(0,1.6480,.0745), V(0,1.6395,.0855), .0034, .0027), .012)   # small nose
+    return sm(d, cone(P, V(0,1.480,-.020), V(0,1.612,-.020), .0265, .0265), .006)
+def d_scalp(P): Q = (P-HC)/HS+HC0; return sm(ell(Q, V(0,1.712,-.0135), V(.0880,.1050,.0985)), ell(Q, V(0,1.690,-.030), V(.0860,.0800,.0830)), .02)*HS   # smooth skull that hair sits on
 def d_head(P): return _head((P-HC)/HS+HC0)*HS
 
 # ------------------------------------------------------------------ bones

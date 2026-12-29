@@ -10,6 +10,7 @@ for o in bcol.objects:
     if o.type != "MESH": continue
     if "Outline" in o.modifiers: o.modifiers.remove(o.modifiers["Outline"])
     for i in range(len(o.data.materials)): o.data.materials[i] = clay2 if 'Underwear' in o.name else clay
+    if "custom_normal" in o.data.attributes: o.data.attributes.remove(o.data.attributes["custom_normal"])
     if "Iris" in o.name or "Eyelids" in o.name: o.hide_render = o.hide_viewport = True
 def sun(n, e, rot, a): l = bpy.data.lights.new(n,"SUN"); l.energy = e; l.angle = a; o = bpy.data.objects.new(n,l); o.rotation_euler = rot; sc.collection.objects.link(o); return o
 key = sun("L_Sun",3.3,(-mb.LIGHT).to_track_quat("-Z","Y").to_euler(),.02); c1 = sun("L_Clay_Key",3.2,(math.radians(48),0,math.radians(-40)),.12); c2 = sun("L_Clay_Fill",.8,(math.radians(65),0,math.radians(120)),.3)

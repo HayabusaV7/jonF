@@ -2,6 +2,23 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.5",
+      "date": "2026-12-29",
+      "title": "The chin, done right",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "The Brawler's head and chin now follow the owner's anime reference sheet: full cheeks, a neat jaw corner by the mouth and a small sharp chin.",
+          "for_ai": "Tools/shared/anime_head.py, used by Tools/mouse/body.py. Front outline within 0.4% of head height."
+        },
+        {
+          "type": "added",
+          "text": "Every future character will use the same head and chin standard.",
+          "for_ai": "Rule ART-9 and Docs/HEAD_GUIDE.md. SK_Girl, Thief and Ranger still have old heads."
+        }
+      ]
+    },
+    {
       "version": "0.1.4",
       "date": "2026-12-29",
       "title": "Brawler, softer and sharper",

@@ -19,6 +19,7 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 - **ART-5** Follow the owner's references, as written up in `Docs/ART_GUIDE.md`: early-2000s console anime, faceted hair, pixel-painted faces, dark outlines, smooth rounded bodies.
 - **ART-6** PBR materials with believable roughness, metallic and normal maps, plus subtle surface imperfections.
 - **ART-8** Women and men get detailed, sculpted bodies and tight, defined chins and jaws.
+- **ART-9** Every head, jaw and chin follows the owner's reference sheet, measured in `Docs/HEAD_GUIDE.md`. Build heads from `Tools/shared/anime_head.py`. Women's faces are soft with a small sharp chin.
 - **ART-7** Eyes have detailed irises and move to look at things.
 
 ## 3. Characters and creatures (CHR)

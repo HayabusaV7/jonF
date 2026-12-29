@@ -62,7 +62,7 @@ def body_parts():
     bra = lambda x,y,z: np.maximum(1.030-y,np.minimum(np.maximum(y-np.where(z>0,1.136+.55*np.minimum(x,.075),1.105),x-.190),np.maximum(np.maximum(y-1.262,1.10-y),np.abs(x-(.078-.20*np.clip(y-1.18,0,1)))-.0075))); sm_part("Underwear_Top",shell(d_trunk,.0036,.006,Rg(bra)),(0,1.01,-.16),(.20,1.29,.20),.0040,9000,"Under",ol=.0016,W=lambda v: skin(v,noarm=True))
 def face_n(v, n):
     b = v-hp((0,1.690,-.03)); b[:,1] *= .55; b /= np.linalg.norm(b,axis=1,keepdims=True); w = (ss(-.02,.05,v[:,2])*.95)[:,None]; m = n*(1-w)+b*w; return m/np.linalg.norm(m,axis=1,keepdims=True)
-EX, EY = .0385*HS, float(hp((0,1.6540,0))[1])
+EX, EY = .0385*HS, float(hp((0,1.6680,0))[1])
 def patch(name, cx, cy, w, h, lift, tex, nx=14, ny=12):
     gx, gy = np.meshgrid(np.linspace(cx-w/2,cx+w/2,nx+1),np.linspace(cy-h/2,cy+h/2,ny+1)); p = np.stack([np.abs(gx.ravel()),gy.ravel(),np.full(gx.size,.19)],-1).astype(np.float32)
     for _ in range(70): p[:,2] -= np.clip(d_head(p),-.004,.01)*.8
@@ -103,7 +103,7 @@ def side_w(s):
 def back_w(v): f = chain_w(["Jiggle_Back_1","Jiggle_Back_2"],[hp((0,1.690,-.100)),hp((0,1.590,-.110)),hp((0,1.480,-.110))],.7)(v); w = ss(hp((0,1.715,0))[1],hp((0,1.630,0))[1],np.asarray(v)[:,1])[:,None]; return only("Head",v)*(1-w)+f*w
 def cap(front=1.728):
     def hl(P): q = (P-HC)/HS+HC0; x,y,z = np.abs(q[...,0]),q[...,1],q[...,2]; return np.where(z > 0,front+.050*ss(0,.06,z)-.050*ss(.045,.080,x),front-.115*ss(0,-.06,z))-y
-    fn = lambda P: np.maximum(np.maximum(d_head(P)-.0200,-(d_head(P)+.004)),hl(P)); v, t = surface(fn,(0,1.36,-.22),(.18,1.80,.20),.0060,420); n = grad(d_head,v); t = orient(v,t,n)
+    fn = lambda P: np.maximum(np.maximum(d_scalp(P)-.0190,-(d_scalp(P)+.010)),hl(P)); v, t = surface(fn,(0,1.36,-.22),(.18,1.80,.20),.0060,420); n = grad(d_scalp,v); t = orient(v,t,n)
     uv = np.stack([np.arctan2(v[:,0],v[:,2]+.02)*.12,hp((0,1.83,0))[1]-v[:,1]],1); add("Hair_Cap",v,t,uv,HW(v),"Hair",.0030,False)
 def bangs(kind):
     B_ = {"part": [(-.079,1.625,.042,.021),(-.052,1.674,.088,.029),(-.016,1.702,.106,.021),(.022,1.654,.111,.031),(.067,1.640,.074,.027)],
@@ -111,6 +111,7 @@ def bangs(kind):
           "blunt":[(-.079,1.640,.044,.023),(-.047,1.688,.092,.028),(-.002,1.680,.111,.030),(.043,1.690,.094,.026),(.079,1.640,.044,.023)]}[kind]
     px = {"part":.018,"sweep":-.030,"blunt":0}[kind]
     for i, (x, y, z, w) in enumerate(B_):
+        y = y+.010
         x1 = px+(x-px)*.30; lock(f"Bang_{i+1:02d}",[(x1,1.832,.018,w*.75,.012),(px+(x-px)*.76,1.823,z*.62,w*1.10,.015),(px+(x-px)*1.02,1.782,z*.88,w*1.22,.015),(x*1.05,(y+1.778)/2,z*.96,w*1.0,.012),(x*.98+(.006 if x > px else -.006),y,z*.985,.001,.001)],rings=6)
 def sides(kind):
     for s, n in ((1,"L"),(-1,"R")):
@@ -123,6 +124,7 @@ def sides(kind):
             lock(f"Side_{n}_02",[(s*.056,1.828,-.010,.026,.014),(s*.102,1.766,.000,.032,.020),(s*.108,1.680,-.004,.030,.018),(s*.104,1.610,-.010,.001,.001)],W,6,(0,0,1))
         else:
             lock(f"Side_{n}_01",[(s*.050,1.826,.020,.020,.014),(s*.092,1.776,.040,.026,.018),(s*.100,1.690,.050,.022,.016),(s*.092,1.620,.060,.013,.010),(s*.084,1.572,.068,.001,.001)],W,7,(.3,0,1))
+            lock(f"Side_{n}_02",[(s*.056,1.828,-.006,.026,.012),(s*.098,1.768,.004,.034,.015),(s*.103,1.690,.000,.034,.014),(s*.100,1.640,-.006,.022,.010),(s*.098,1.596,.004,.001,.001)],W,7,(0,0,1))
 def back(kind):
     if kind == "wolf":
         for i, (x, y, w, dx) in enumerate(((-.082,1.545,.032,-.040),(-.044,1.490,.036,-.018),(0,1.450,.036,.006),(.044,1.490,.036,.020),(.082,1.545,.032,.042))): z = -.108+.45*abs(x); lock(f"Back_{i+1:02d}",[(x*.5,1.828,-.050,w*.8,.014),(x*1.05,1.770,z*.98,w*1.15,.022),(x*1.15,1.670,z*1.08,w*1.15,.024),(x*1.10,1.580,z*1.02,w*.85,.018),(x+dx,y,z*1.12,.001,.001)],back_w,8,(1,0,x*4))

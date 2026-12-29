@@ -1,0 +1,37 @@
+# Head and chin guide
+
+The owner's reference sheet sets the head, jaw and chin for **every** character, new and old (ART-9). The sheet is another artist's work (@bktb_trs), so it is not in this repo. The owner's copy is at `Blender/References/chin_reference.png` on the PC. We use its proportions only.
+
+## Use this, do not eyeball it
+`Tools/shared/anime_head.py` holds the measured outline. `Head(chin_y, H, z0, point, full)` returns the head shape for any size.
+
+| Setting | Use |
+|---|---|
+| `point` | 1 is the sheet. Go up to about 1.3 for a sharper chin, down to about 0.8 for a softer one |
+| `full` | 1 is the sheet. Stay between 0.95 and 1.08 |
+
+Men and rougher characters start from the same shape. Widen the jaw a little with `full` and a lower `point`; do not invent a new chin.
+
+## The shape, as fractions of head height above the chin tip
+| Height | Half-width | What it is |
+|---|---|---|
+| 0 | 0 | Chin tip, small and slightly rounded |
+| .05 | .13 | Chin opens quickly |
+| .16 | .27 | **Corner of the jaw, level with the mouth.** Above it the cheeks stay full |
+| .31 | .32 | Cheek |
+| .45 | .35 | Eye line on the sheet |
+| .56 to .67 | .37 | Widest point |
+
+- Mouth at .18, nose tip at .26. Eyes at .45 on the sheet; big-eyed characters may lower them to about .37.
+- Side view: the forehead is furthest forward, then a dip at the eyes, a small nose, soft lips, and a chin set slightly behind the lips. The jaw underside runs back almost flat, then turns up to the ear.
+- The neck is about a third of the head's width or more. A thinner neck makes a lollipop.
+
+## Common mistakes
+- Cheeks that cut in a straight line from the eyes to the chin. They must stay full down to the mouth.
+- A chin built as its own ball or knob.
+- Too little room between the eyes and the chin. It makes adults look like children.
+
+## Check before showing the owner
+1. Render the plain head at the sheet's 25 angles: `python Tools/mouse/head_angles.py paint`.
+2. Compare front, three-quarter, side, from below and from above.
+3. The front outline should stay within 1% of head height of the table, unless `point` or `full` was changed on purpose.

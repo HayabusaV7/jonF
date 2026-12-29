@@ -11,9 +11,9 @@ def skin_c(X, Y):
     for m, s in ((g2(A-.080,Y-1.043,.070,.009),.75),(g2(X,Y-1.160,.0055,.055),.8),(g2(X,Y-1.000,.0045,.040),.45),(g2(A-(.100-(.92-Y)*.6),Y-.880,.007,.040),.45),(g2(A-.066,Y-(1.250+.08*np.maximum(A-.05,0)),.040,.0030),.35)): c = mixc(c,SD,(m > .45)*s)
     for m, s in ((g2(A-.092,Y-1.185,.020,.012),.75),(g2(A-.135,Y-.700,.013,.060),.65),(g2(A-.138,Y-.350,.008,.045),.5)): c = mixc(c,LT,(m > .5)*s)
     c = mixc(c,rgb("a8553f"),(g2(X,Y-.945,.0050,.0095) > .4)*.9); c = mixc(c,BL,g2(A-.120,Y-.460,.034,.028)*.5); c = mixc(c,BL,g2(A-.150,Y-1.255,.028,.026)*.45); c = mixc(c,BL,(g2(A-.42,Y-.84,.06,.05))*.35)
-    c[(Y > 1.352+.35*A)&(A < .05)] = rgb("d98f70")
+    c[(Y > 1.345+.35*A)&(A < .031)] = rgb("d98f70")
     return c
-w_, up_, lo_ = .0285, .0185, .0155; hx_ = lambda X: X/HS; hy_ = lambda Y: (Y-HC[1])/HS+HC0[1]; ex0, ey0 = EX/HS, 1.6540
+w_, up_, lo_ = .0285, .0185, .0155; hx_ = lambda X: X/HS; hy_ = lambda Y: (Y-HC[1])/HS+HC0[1]; ex0, ey0 = EX/HS, 1.6680
 def lids(x, y, droop):
     ex = np.abs(x)-ex0; ey = y-ey0-.16*ex; u = np.clip(ex/w_,-1,1); t = up_*np.clip(1-np.abs((u+.05)/1.05)**2.6,0,1)**.75; b = -lo_*np.clip(1-np.abs((u-.06)/1.06)**2.3,0,1)**.75
     return ex, ey, np.minimum(t,up_*(1-droop)+.05*ex), b
@@ -21,19 +21,19 @@ def make_face(P):
     dr, mouth, acc = P["droop"], P["mouth"], rgb(P["lash"])
     def face(X, Y):
         x, y = hx_(X), hy_(Y); c = full(X,SK); A = np.abs(x); sh = rgb("dc9878")
-        c[y > 1.6935+.004*np.abs(((x/.030)%2)-1)*2-.10*A] = sh; c[(A > .076)&(y > 1.640)] = sh
-        c = mixc(c,BL,np.minimum(g2(A-.047,y-1.6270,.0150,.0062)*.75,1)); c[(np.abs(((x-y*.6)/.0052)%1-.5) < .16)&(g2(A-.047,y-1.6275,.0100,.0050) > .42)] = rgb("d9604f")
-        f = noise(x/.0060,y/.0060,4); c[(f > .80)&(noise(x/.0030,y/.0030,9) > .70)&(A < .060)&(A > .008)&(np.abs(y-1.634) < .0095)] = rgb("c9805e")
-        c[(np.abs(x-.0008) < .0017)&(np.abs(y-1.6335) < .0010)] = rgb("cc7c62"); c[(np.abs(x+.0010) < .0016)&(np.abs(y-1.6375) < .0016)] = LT
+        c[y > 1.7030+.004*np.abs(((x/.030)%2)-1)*2-.10*A] = sh; c[(A > .076)&(y > 1.640)] = sh
+        c = mixc(c,BL,np.minimum(g2(A-.047,y-1.6400,.0150,.0062)*.75,1)); c[(np.abs(((x-y*.6)/.0052)%1-.5) < .16)&(g2(A-.047,y-1.6405,.0100,.0050) > .42)] = rgb("d9604f")
+        f = noise(x/.0060,y/.0060,4); c[(f > .80)&(noise(x/.0030,y/.0030,9) > .70)&(A < .060)&(A > .008)&(np.abs(y-1.6465) < .0090)] = rgb("c9805e")
+        c[(np.abs(x-.0008) < .0017)&(np.abs(y-1.6372) < .0010)] = rgb("cc7c62"); c[(np.abs(x+.0010) < .0016)&(np.abs(y-1.6425) < .0016)] = LT
         ex, ey, t, b = lids(x,y,dr); ins = (np.abs(ex) < w_)&(ey < t)&(ey > b); c[ins] = rgb("fffaf4"); c[ins&(ey > t-.0050)] = rgb("cdbfe0")
-        mx = x-.0008; my = 1.6165
+        mx = x-.0008; my = 1.6200
         if mouth == "grin":
             hw = .0138; q = np.clip(1-(mx/hw)**2,0,1); ml = y-my-16*mx**2-.08*mx*(mx > 0); up = ml < .0022*q**.4; lo = ml > -.0074*q**.6; m = (np.abs(mx) < hw)&up&lo; edge = (np.abs(mx) < hw+.0012)&(ml < .0022*q**.4+.0015)&(ml > -.0074*q**.6-.0015)
             lip = (np.abs(mx) < hw+.0004)&(((ml > .0022*q**.4+.0010)&(ml < .0022*q**.4+.0040*q**.7-.0011*np.exp(-(mx/.0026)**2)))|((ml < -.0074*q**.6-.0010)&(ml > -.0074*q**.6-.0044*q**.8))); c[lip] = rgb("d9584f"); c[lip&(ml < 0)&(np.abs(mx+.001) < .0034)&(ml < -.0100)] = rgb("f59a88"); c[edge] = rgb("6e1f28"); c[m] = rgb("fffdf6"); c[m&(np.abs(ml+.0028) < .0005)] = rgb("d8cad2"); c = c
         else:
             k = 26 if mouth == "smirk" else 0; hw = .0125; ml = y-my-np.where(mx > 0,k*mx**2,4*mx**2); q = np.clip(1-(mx/hw)**2,0,1)
             c[(np.abs(mx) < hw*.82)&(ml > 0)&(ml < .0042*q**.8-.0013*np.exp(-(mx/.003)**2))] = rgb("b8434a"); c[(np.abs(mx) < hw*.76)&(ml < 0)&(ml > -.0058*q**.7)] = rgb("d9605e"); c[(np.abs(mx+.002) < .0040)&(np.abs(ml+.0032) < .0009)] = rgb("ffb3a4"); c[(np.abs(mx) < hw)&(np.abs(ml) < .0010)] = rgb("5e1a24")
-        c[np.hypot(x-.0215,y-1.6225) < .0013] = rgb("5a2a22"); return c
+        c[np.hypot(x-.0215,y-1.6270) < .0013] = rgb("5a2a22"); return c
     def lid(X, Y):
         x, y = hx_(X), hy_(Y); c = face(X,Y); ex, ey, t, b = lids(x,y,dr); a = np.zeros(X.shape); u = ex/w_; ink = rgb("1d0f1c"); a[(np.abs(ex) < w_+.004)&(((ey >= t)&(ey < t+.018))|((ey <= b)&(ey > b-.012)))] = 1
         m = (np.abs(ex) < w_)&(ey >= t)&(ey < t+.0105); c[m] = mixc(c,acc,full(X,1.)[...,0]*.75)[m]

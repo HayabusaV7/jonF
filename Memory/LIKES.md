@@ -21,6 +21,7 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: The Brawler look of the mouse woman ("love the brawler design").
 - 2026-12-29: Feminine characters that look feminine: soft face, sharp chin.
 - 2026-12-29: Wants a plain, untextured body view so clothes cannot hide a bad body.
+- 2026-12-29: The 25-angle anime head sheet, as the standard for this chin "and all future chins".
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.
