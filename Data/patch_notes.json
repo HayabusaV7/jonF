@@ -2,6 +2,28 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.8",
+      "date": "2026-12-29",
+      "title": "The Brawler, rebuilt",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Rebuilt the Brawler on the new petite female base, fully textured, with every garment refitted.",
+          "for_ai": "Tools/brawler, Blender/Brawler.blend. 92 separate parts, about 111,000 triangles. Not in Clay yet."
+        },
+        {
+          "type": "fixed",
+          "text": "Her tail now grows out of her back, her straps go over her shoulders, and nothing shows through her trousers when she crouches.",
+          "for_ai": "See body.py, kit.py and brawler.py in Tools/brawler."
+        },
+        {
+          "type": "fixed",
+          "text": "Smoothed a dent low on the back of the female base.",
+          "for_ai": "d_trunk in Tools/female/female_base.py. Blender/Female_Base.blend still shows the old dent until it is rebuilt."
+        }
+      ]
+    },
+    {
       "version": "0.1.7",
       "date": "2026-12-29",
       "title": "A proper female base",

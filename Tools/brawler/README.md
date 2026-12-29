@@ -1,0 +1,19 @@
+# Brawler (SK_Mouse_Brawler)
+
+The tavern brawler mouse woman, built on the shared female base in `Tools/female`.
+
+| File | What it does |
+|---|---|
+| `body.py` | Loads the female base. Adds ear, hair and tail bones, and keeps the trouser front with the hips |
+| `kit.py` | Head, hair, ears, tail and underwear builders, fitted to this body |
+| `paint.py` | Pixel textures for skin, face, hair and cloth |
+| `brawler.py` | Her outfit. Run it to write `brawler.npz` |
+| `brawler_motion.py` | Pose, hops, spin and spring physics |
+| `brawler_render.py` | Builds `Blender/Brawler.blend`, then renders the stills and the physics clip |
+
+`Tools/mouse/mouse_blender.py` turns `brawler.npz` into labeled, skinned meshes.
+
+1. `python brawler.py`
+2. `blender -b --factory-startup -P brawler_render.py -- <this folder> <blend to write> <output folder>`
+
+Every garment is a separate mesh. To change the outfit, edit `outfit()` in `brawler.py`.

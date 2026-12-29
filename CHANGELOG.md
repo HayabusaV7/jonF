@@ -2,6 +2,24 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.8: The Brawler, rebuilt
+_2026-12-29_
+
+**Changed**
+
+- Rebuilt the Brawler on the new petite female base, fully textured, with every garment refitted.
+
+**Fixed**
+
+- Her tail now grows out of her back, her straps go over her shoulders, and nothing shows through her trousers when she crouches.
+- Smoothed a dent low on the back of the female base.
+
+**Notes for AI models**
+
+- Tools/brawler, Blender/Brawler.blend. 92 separate parts, about 111,000 triangles. Not in Clay yet.
+- See body.py, kit.py and brawler.py in Tools/brawler.
+- d_trunk in Tools/female/female_base.py. Blender/Female_Base.blend still shows the old dent until it is rebuilt.
+
 ## 0.1.7: A proper female base
 _2026-12-29_
 

@@ -24,3 +24,7 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: Approved chin is now on all four women. Hair caps need a smooth scalp shape; offsetting the measured head makes a flat hat.
 - 2026-12-29: Build limbs and torso as stacked measured cross-sections. Fade one part out where the next takes over, or joins get ledges.
 - 2026-12-29: The mouse women are about 5 heads tall and the orange-haired adventurer about 7. Move them onto the new base once the owner approves it.
+- 2026-12-29: The Brawler is on the new base (`Tools/brawler`). Thief, Ranger and the orange-haired adventurer are not yet.
+- 2026-12-29: When cloth shows skin or underwear in a crouch, give every layer the same bone weights there. Changing only the cloth moves the hole.
+- 2026-12-29: Front-projected skin paint also lands on the back. Give back-facing triangles their own half of the texture.
+- 2026-12-29: Check where straps, tails and boots end. Close-ups found straps that stopped mid-chest and toes through the soles.
