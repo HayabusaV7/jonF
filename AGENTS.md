@@ -8,7 +8,7 @@ Applies to Claude, Astra, Superbot and any other model. Full rules: `Docs/RULEBO
 3. Check `Data/assets.csv`. If `locked_by` names another model, do not edit that asset. Otherwise put your name there first, and clear it when you finish.
 
 ## Rules nobody may break
-1. **One art style.** Low-poly hands, feet and hard shapes; smooth, rounded, detailed bodies. Follow `Docs/ART_GUIDE.md`. (ART-1 to ART-5) Every head and chin follows `Docs/HEAD_GUIDE.md`. (ART-9)
+1. **One art style.** Low-poly hands, feet and hard shapes; smooth, rounded, detailed bodies. Follow `Docs/ART_GUIDE.md`. (ART-1 to ART-5) Every head and chin follows `Docs/HEAD_GUIDE.md`. (ART-9) Every woman starts from the base in `Docs/BODY_GUIDE.md`. (ART-10)
 2. **Everything comes apart.** Body, flesh, bones, hair, clothing, armor, weapon parts, and building pieces are separate, labeled meshes. Never merge clothing or armor into a body, or furniture into a building. (CHR-1, WPN-6, WLD-3)
 3. **Everything is labeled** with the names in `Docs/PIPELINE.md`. No `Cube.001`. (PRP-1)
 4. **Nothing floats, clips, phases or jitters.** Every object touches a floor, wall, ceiling or another prop. (WLD-4, PHY-6)

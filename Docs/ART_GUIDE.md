@@ -9,6 +9,7 @@ Written from the six references the owner sent on 2026-12-28. The images are oth
 |---|---|
 | **Hair** | Big faceted chunks with sharp, pointed ends. A few large shapes, not strands. Painted highlight bands |
 | **Head and chin** | Follow `Docs/HEAD_GUIDE.md` for every character. No exceptions without the owner |
+| **Female body** | Start from the base in `Docs/BODY_GUIDE.md` |
 | **Face** | Simple, flat planes with a small nose and mouth. The expression comes from the eyes and brows |
 | **Eyes** | Large and high-contrast, with heavy dark lashes and a detailed iris. The strongest detail on the character |
 | **Textures** | Hand-painted and low resolution, with visible pixels on eyes, lashes, blush, trim and fabric prints |

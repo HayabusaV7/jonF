@@ -20,6 +20,7 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 - **ART-6** PBR materials with believable roughness, metallic and normal maps, plus subtle surface imperfections.
 - **ART-8** Women and men get detailed, sculpted bodies and tight, defined chins and jaws.
 - **ART-9** Every head, jaw and chin follows the owner's reference sheet, measured in `Docs/HEAD_GUIDE.md`. Build heads from `Tools/shared/anime_head.py`. All female chins match: soft full cheeks and a small sharp chin. `Tools/shared/check_chin.py` must pass.
+- **ART-10** Every woman starts from the female base body in `Docs/BODY_GUIDE.md`: a petite grown woman, 6.5 heads tall, never under 6. `Tools/female/check_body.py` must pass.
 - **ART-7** Eyes have detailed irises and move to look at things.
 
 ## 3. Characters and creatures (CHR)

@@ -2,6 +2,19 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.7: A proper female base
+_2026-12-29_
+
+**Added**
+
+- Built one base body for every woman in the game, measured from the owner's anime body sheets.
+- Added five balanced standing poses.
+
+**Notes for AI models**
+
+- Tools/female, Docs/BODY_GUIDE.md, rule ART-10, Blender/Female_Base.blend. Rigged, 17 separate parts. Not yet used by any character.
+- STANCES in Tools/female/female_blender.py.
+
 ## 0.1.6: One family of faces
 _2026-12-29_
 

@@ -2,6 +2,23 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.7",
+      "date": "2026-12-29",
+      "title": "A proper female base",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Built one base body for every woman in the game, measured from the owner's anime body sheets.",
+          "for_ai": "Tools/female, Docs/BODY_GUIDE.md, rule ART-10, Blender/Female_Base.blend. Rigged, 17 separate parts. Not yet used by any character."
+        },
+        {
+          "type": "added",
+          "text": "Added five balanced standing poses.",
+          "for_ai": "STANCES in Tools/female/female_blender.py."
+        }
+      ]
+    },
+    {
       "version": "0.1.6",
       "date": "2026-12-29",
       "title": "One family of faces",

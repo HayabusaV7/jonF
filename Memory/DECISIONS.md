@@ -15,3 +15,4 @@
 | 2026-12-29 | OpenGame characters are used for townsfolk and test animations only | Their clothes are fused to the body, which breaks CHR-1, and the files may not be shared |
 | 2026-12-29 | Added the 28 `blender-*` skills to `Skills/` | Owner approved. MIT license; code scanned before adding |
 | 2026-12-29 | One measured head shape for every character, in `Docs/HEAD_GUIDE.md` (ART-9) | Owner sent a reference sheet for this chin and all future chins |
+| 2026-12-29 | One measured female base body, 6.5 heads tall, petite adult (ART-10) | Owner sent body sheets and asked for chin-level quality. Shape needs approval |

@@ -7,12 +7,12 @@ description: Builds characters, creatures, hair, clothing and armor in separate 
 
 Builds characters, creatures, hair, clothing and armor in separate layers with damage states, body physics and slicing. Use for anything worn or alive.
 
-**Rules you own:** ART-1 to ART-9, CHR-1 to CHR-8, PHY-1, PHY-2, SAFE-1 to SAFE-3. Full text in `Docs/RULEBOOK.md`.
+**Rules you own:** ART-1 to ART-10, CHR-1 to CHR-8, PHY-1, PHY-2, SAFE-1 to SAFE-3. Full text in `Docs/RULEBOOK.md`.
 
 **Read first:** `AGENTS.md`, `Memory/LIKES.md`, `Memory/DECISIONS.md`, `Memory/characters.md`.
 
 ## How to work
-1. Read `Docs/ART_GUIDE.md` and `Docs/HEAD_GUIDE.md`. Block out the silhouette first and get it approved.
+1. Read `Docs/ART_GUIDE.md` `Docs/HEAD_GUIDE.md` and, for women, `Docs/BODY_GUIDE.md`. Block out the silhouette first and get it approved.
 2. Build in the layers listed in `Docs/PIPELINE.md`, all on one shared skeleton.
 3. Keep every mesh closed so it can be sliced. Give cut faces their own material slot.
 4. Give each clothing and armor item a fit shape for the body, a hair mask and states D0 to D2.

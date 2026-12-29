@@ -22,3 +22,5 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: Always render the plain gray body before dressing it. It showed rippled legs, a hip shelf and stub feet that clothes had hidden. Underwear stays on in every check.
 - 2026-12-29: When the owner sends a drawing to follow, measure its outline and build from the numbers. Guessing took four tries on the chin.
 - 2026-12-29: Approved chin is now on all four women. Hair caps need a smooth scalp shape; offsetting the measured head makes a flat hat.
+- 2026-12-29: Build limbs and torso as stacked measured cross-sections. Fade one part out where the next takes over, or joins get ledges.
+- 2026-12-29: The four current women are about 5 heads tall. Move them onto the new base once the owner approves it.

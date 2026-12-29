@@ -4,7 +4,7 @@ import subprocess, sys
 from pathlib import Path
 TOOLS = Path(__file__).resolve().parent.parent
 #        folder, module that holds _head() and CHIN, who uses it
-HEADS = [("mouse","body","Thief, Brawler, Ranger"),("girl","sculpt","Orange-haired adventurer")]
+HEADS = [("mouse","body","Thief, Brawler, Ranger"),("girl","sculpt","Orange-haired adventurer"),("female","female_base","Female base body")]
 LIMIT = 1.0                                             # percent of head height, average, chin tip to eye line
 CODE = """
 import sys; sys.path[:0] = [%r, %r]
