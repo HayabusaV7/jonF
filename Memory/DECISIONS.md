@@ -13,3 +13,4 @@
 | 2026-12-29 | Clay Engine first, Unreal kept as a backup | Owner asked to use Clay for the cel-shaded look. Final choice after the test room |
 | 2026-12-29 | Clay project lives in `E:\Game Dev\Jon F\Clay` | Owner did not pick; safest option, easy to move |
 | 2026-12-29 | OpenGame characters are used for townsfolk and test animations only | Their clothes are fused to the body, which breaks CHR-1, and the files may not be shared |
+| 2026-12-29 | Added the 28 `blender-*` skills to `Skills/` | Owner approved. MIT license; code scanned before adding |

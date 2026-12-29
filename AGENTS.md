@@ -33,7 +33,7 @@ Applies to Claude, Astra, Superbot and any other model. Full rules: `Docs/RULEBO
 | Dev menu, tools, UI | `Agents/devtools.md` | `Memory/devtools.md` |
 | Testing | `Agents/qa.md` | `Memory/qa.md` |
 
-Open your sector's agent file and follow it as your role. Do the same with any skill in `Skills/*/SKILL.md` that fits the task. They are plain Markdown, so every model can use them.
+Open your sector's agent file and follow it as your role. Do the same with any skill in `Skills/*/SKILL.md` that fits the task. They are plain Markdown, so every model can use them. For Blender work, start with `Skills/blender-core/SKILL.md`. `Skills/README.md` says where the Blender skills came from and how to run them.
 
 ## When you finish
 1. Add a patch note, then run `python Tools/build_changelog.py`.

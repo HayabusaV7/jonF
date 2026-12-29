@@ -2,6 +2,17 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.2: Better Blender tools
+_2026-12-29_
+
+**Added**
+
+- Added 28 Blender skills that help build, rig, animate and check models.
+
+**Notes for AI models**
+
+- Skills/blender-*, from EL4CTEO/blender-skills commit d26a132, MIT. Read Skills/README.md first.
+
 ## 0.1.1: A new face
 _2026-12-29_
 

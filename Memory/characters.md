@@ -13,3 +13,4 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: Anime face that still reads adult: tight V chin, eyes wider than tall with lifted outer corners, heavy lashes, visible brows, real lips. Round eyes, full cheeks and a tiny mouth read too young.
 - 2026-12-29: Check the face from the side. Fill nose to chin with one straight shape or the mouth sinks in.
 - 2026-12-29: Judge skin match in the game, not in Blender. The face material needs its own tint in `toon.ts`.
+- 2026-12-29: `qa_check` found tiny bad triangles on SK_Girl's vest (221) and head (2), and hands made of separate triangles. Fix these before finger poses and damage states.

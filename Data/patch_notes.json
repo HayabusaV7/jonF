@@ -2,6 +2,18 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.2",
+      "date": "2026-12-29",
+      "title": "Better Blender tools",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Added 28 Blender skills that help build, rig, animate and check models.",
+          "for_ai": "Skills/blender-*, from EL4CTEO/blender-skills commit d26a132, MIT. Read Skills/README.md first."
+        }
+      ]
+    },
+    {
       "version": "0.1.1",
       "date": "2026-12-29",
       "title": "A new face",
