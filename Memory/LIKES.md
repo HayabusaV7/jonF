@@ -17,6 +17,7 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: Sleek sci-fi pistol.
 - 2026-12-29: Medieval alien planet with guilds and taverns.
 - 2026-12-29: The version 2 girl's body ("a lot better").
+- 2026-12-29: The mouse-eared girl reference as the direction for character design, heavily stylized, with a full bust to test physics.
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.
@@ -24,3 +25,4 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-28: Weapons that are one solid stick.
 - 2026-12-29: The first style-test girl. Her body lacked detail and her chin was too wide.
 - 2026-12-29: The first face on the version 2 girl. It needed to be more anime and to fit her body.
+- 2026-12-29: The version 2 orange-haired girl overall ("just doesn't look right").

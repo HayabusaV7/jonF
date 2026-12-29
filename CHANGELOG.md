@@ -2,6 +2,19 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.3: The mouse woman
+_2026-12-29_
+
+**Added**
+
+- New character concept: a mouse woman with big round ears, in three looks: Thief, Brawler and Ranger.
+- First body-physics test, with springs on bust, hips, ears, hair and tail.
+
+**Notes for AI models**
+
+- Tools/mouse, Blender/Mouse_Concepts.blend. One shared body, SK_Mouse_* parts. Owner has not picked a look yet.
+- SPRING and BLOCK in Tools/mouse/mouse_motion.py. Baked in Blender only; not in Clay yet. Ranger braid clips the chest during jumps.
+
 ## 0.1.2: Better Blender tools
 _2026-12-29_
 
