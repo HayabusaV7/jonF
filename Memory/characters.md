@@ -28,3 +28,8 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: When cloth shows skin or underwear in a crouch, give every layer the same bone weights there. Changing only the cloth moves the hole.
 - 2026-12-29: Front-projected skin paint also lands on the back. Give back-facing triangles their own half of the texture.
 - 2026-12-29: Check where straps, tails and boots end. Close-ups found straps that stopped mid-chest and toes through the soles.
+- 2026-12-29: New bodies come from dials and seeds in `Tools/female/body_shape.py`. Save the seed, not the mesh.
+- 2026-12-29: Random dials need one shared "build" value, or the parts look like they belong to different people.
+- 2026-12-29: Never use fixed sizes in an outfit. Fixed sleeve and choker sizes were the only things that broke on the strong body.
+- 2026-12-29: Slicing: treat all skin cut from one body as one surface, or the pieces tear along part borders.
+- 2026-12-29: Blender's box collision ignores where the mesh sits. Use a convex hull for the floor, and measure that pieces touch it.

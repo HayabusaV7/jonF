@@ -7,7 +7,7 @@ g2 = lambda dx, dy, a, b: np.exp(-(dx/a)**2-(dy/b)**2)
 SK, SD, BL, LT = rgb("f2bd97"), rgb("d98a6c"), rgb("ec7f6c"), rgb("ffe0c0")
 full = lambda X, c: np.ones(X.shape+(3,))*c
 def skin_c(X, Y):                                         # painted light and shade for the female base
-    bk = X > .62; X = np.where(bk,X-1.24,X); c = full(X,SK); A = np.abs(X); u = Y/T                # right half of the picture is her back
+    bk = X > .62; X = np.where(bk,X-1.24,X); c = full(X,SK); A = np.abs(X); u = U(Y)               # right half of the picture is her back
     for m, s in ((g2(X,u-.742,.0050,.026),.7),(g2(X,u-.640,.0038,.022),.45),(g2(A-.052,u-(.806+.03*np.maximum(A-.05,0)),.036,.0016),.35),(g2(A-(.088-(.556-u)*1.0),u-.535,.006,.022),.40)): c = mixc(c,SD,(m > .45)*s)
     for m, s in ((g2(A-.078,u-.752,.016,.006),.7),(g2(A-.120,u-.420,.010,.034),.55),(g2(A-.108,u-.215,.007,.026),.5)): c = mixc(c,LT,(m > .5)*s)
     c = mixc(c,rgb("a8553f"),(g2(X,u-.6062,.0040,.0046) > .4)*.9); c = mixc(c,BL,g2(A-.092,u-.290,.028,.015)*.5); c = mixc(c,BL,g2(A-.140,u-.795,.024,.014)*.45); c = mixc(c,BL,g2(A-.47,Y-.90,.05,.05)*.35)
@@ -62,7 +62,8 @@ def fur_c(b, e): return lambda X, Y: mixc(full(X,rgb(b)),rgb(e),(noise(X/.006,Y/
 def earin(X, Y):
     r = np.hypot(X,Y)/.095; c = mixc(full(X,rgb("f08f86")),rgb("c95f66"),np.clip(1.1-r*1.3,0,1)); c = mixc(c,rgb("ffc3ae"),((r > .72)&(noise(X/.006,Y/.006,1) > .35))*.8); c[(Y < -.035-.010*np.abs(((X/.014)%2)-1)*2)] = rgb("ffe9b0"); return c
 flatc = lambda b, l: (lambda X, Y: np.where((noise(X/.005,Y/.005,7) > .92)[...,None],rgb(l),rgb(b)))
-BIG, TILE, FR = (2.48,1.62,-.62,-.05), (.128,.128,0,0), (.240,.340,-.120,1.410)
+UP = float(CHIN_Y-(1-1/6.5)*T)                          # how far longer or shorter legs move the head
+BIG, TILE, FR = (2.48,1.62+max(UP,0),-.62,-.05), (.128,.128,0,0), (.240,.340,-.120,1.410+UP)
 BASE = {"Skin":(skin_c,BIG,.0050),"Under":(cloth("efe6d8","ffffff","cbbfae"),TILE,.005),"EarIn":(earin,(.24,.24,-.12,-.12),.0055),"Brass":(flatc("e5a93a","ffe79a"),TILE,.005),"Steel":(cloth("a9b6c9","dfe8f5","8795ad"),TILE,.005),"Wrap":(cloth("e9dcc2","fff6df","bfae8f"),TILE,.005)}
 def spec(P):
     f, l, i = make_face(P); S_ = dict(BASE); S_.update({"Face":(f,FR,.0020),"Lids":(l,FR,.0020),"Iris":(i,FR,.0020),"Hair":(hair_c(P["hair"]),(.192,.640,0,0),.0050),"Fur":(fur_c(*P["fur"]),TILE,.005)}); S_.update(P["tex"]); return S_

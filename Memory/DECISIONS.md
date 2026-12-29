@@ -16,3 +16,5 @@
 | 2026-12-29 | Added the 28 `blender-*` skills to `Skills/` | Owner approved. MIT license; code scanned before adding |
 | 2026-12-29 | One measured head shape for every character, in `Docs/HEAD_GUIDE.md` (ART-9) | Owner sent a reference sheet for this chin and all future chins |
 | 2026-12-29 | One measured female base body, 6.5 heads tall, petite adult (ART-10) | Owner sent body sheets and asked for chin-level quality. Shape needs approval |
+| 2026-12-29 | The base body is a skill with body types, dials and seeded random bodies | Owner asked for a body skill with room for upgrades and different character styles |
+| 2026-12-29 | Cut faces are clean cartoon rings with no blood, for now | Claude's choice for the first test. The owner has not ruled on blood yet |

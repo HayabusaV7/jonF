@@ -38,14 +38,15 @@ def outfit():
         one(f"Boot_{n}_Toe",lambda P: np.maximum(np.minimum(ft(P)-.0050,d_leg(P)-.0120),np.maximum(a[2]+.098-Z_(P),.026-Y_(P))),s,(.03,0,.05),(.24,.11,.21),.0042,200,"Toe",W=W_,smooth=False); one(f"Boot_{n}_Strap",lambda P: np.maximum(sm(ft(P),lg2(P),.035)-.0085,np.abs(Y_(P)-.108-.14*Z_(P))-.0110),s,(.02,.06,-.10),(.24,.16,.14),.0042,320,"Strap",W=W_,smooth=False)
         # hand wraps, jacket sleeves
         one(f"Wrap_{n}_D0",lambda P: np.maximum(np.maximum(gl(P)-.0042,-(gl(P)+.003)),np.maximum(al(P)-.052,-.075-al(P))),s,(.28,.80,-.09),(.60,1.10,.11),.0036,1000,"Wrap",W=glove_w,smooth=False,ol=.0018)
-        ar = lambda P: path(P,[(A0*.64+F0*.36,.052),(F0*.96+A0*.04+V(.003,0,0),.062),(F0*.45+HD*.55,.064),(F0*.12+HD*.88,.046)],.03)
+        AX = .036*((AR-1)*.95+.06*MU) if (AR != 1 or MU) else 0          # sleeves grow with the arms
+        ar = lambda P: path(P,[(A0*.64+F0*.36,.052+AX),(F0*.96+A0*.04+V(.003,0,0),.062+AX*.9),(F0*.45+HD*.55,.064+AX*.6),(F0*.12+HD*.88,.046+AX*.3)],.03)
         one(f"Jacket_Sleeve_{n}_D0",lambda P: np.maximum(np.maximum(ar(P),-(d_arm(P)-.003)),.070-al2(P)),s,(.12,.95,-.12),(.52,1.36,.12),.0050,1100,"Jacket",W=skin_arm,smooth=False); one(f"Jacket_Cuff_{n}",lambda P: np.maximum(np.maximum(d_arm(P)-.021,-(d_arm(P)-.001)),np.abs(al(P)+.030)-.018),s,(.28,.90,-.10),(.52,1.12,.10),.0042,460,"Rib",W=skin_arm,smooth=False)
         one(f"Jacket_Collar_{n}",lambda P: np.maximum(np.maximum(ar(P)-.0085,-(d_arm(P)-.003)),np.abs(al2(P)-.076)-.0150),s,(.10,1.15,-.12),(.36,1.42,.12),.0044,420,"Rib",W=skin_arm,smooth=False)
     # jacket back, hanging off the shoulders
     jb = lambda P: d_trunk(P)-.024; sm_part("Jacket_D0",lambda P: np.maximum(np.maximum(jb(P),-(jb(P)+.011)),np.maximum(np.maximum(y(.640)-Y_(P),Y_(P)-(y(.752)-.03*np.clip(-Z_(P)*8,0,1))),Z_(P)-.012)),(0,1.07,-.18),(.24,1.33,.05),.0048,2200,"Jacket",W=noarm,smooth=False)
     sm_part("Jacket_Hem",lambda P: np.maximum(np.maximum(jb(P)-.005,-(jb(P)+.013)),np.maximum(np.abs(Y_(P)-y(.640))-.0180,Z_(P)-.014)),(0,1.06,-.18),(.24,1.14,.05),.0046,700,"Rib",W=noarm,smooth=False)
     # choker
-    sm_part("Choker",shell(d_body,.0055,.003,lambda P: np.abs(Y_(P)-y(.8330))-.0095),(0,1.40,-.08),(.07,1.46,.05),.0028,600,"Strap",smooth=False,W=noarm,ol=.0018); p, ax = on((0,y(.8285),.05),.0085); hard("Choker_Charm",*tube([(*(p-ax[:,2]*.003),.0130,.0130),(*(p+ax[:,2]*.003),.0130,.0130)],8,side=ax[:,0]),at_(p),"Brass",.0014); hard("Choker_Charm_Mark",*boxm(p+ax[:,2]*.0034,(.0078,.0078,.003),ax@np.array([[.707,-.707,0],[.707,.707,0],[0,0,1]])),at_(p),"Strap",0)
+    sm_part("Choker",shell(d_body,.0055,.003,lambda P: np.maximum(np.abs(Y_(P)-y(.8330))-.0095,absx(P)-.0440)),(0,1.40,-.08),(.07,1.46,.05),.0028,600,"Strap",smooth=False,W=noarm,ol=.0018); p, ax = on((0,y(.8285),.05),.0085); hard("Choker_Charm",*tube([(*(p-ax[:,2]*.003),.0130,.0130),(*(p+ax[:,2]*.003),.0130,.0130)],8,side=ax[:,0]),at_(p),"Brass",.0014); hard("Choker_Charm_Mark",*boxm(p+ax[:,2]*.0034,(.0078,.0078,.003),ax@np.array([[.707,-.707,0],[.707,.707,0],[0,0,1]])),at_(p),"Strap",0)
 def save(path_, dressed=True):
     PARTS.clear(); body_parts(); P = dict(LOOK)
     if dressed: outfit()

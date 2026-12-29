@@ -28,7 +28,8 @@ Every woman starts from one base body, measured from the owner's reference sheet
 The legs start under the hips, come in at the knees, then curve out at the calves. From the side, the ribs lean back, the lower back curves in and the backside curves out.
 
 ## Making different women
-- Change height, bust size (`BUST`), muscle, skin, face, hair and outfit.
+- Turn the dials in `Tools/female/body_shape.py`: six body types, 16 dials and a seeded randomizer. The `female-body` skill explains how.
+- Then change skin, face, hair and outfit.
 - **Never go under 6 heads tall,** and always keep an adult waist, hips, bust and face. About 5 heads tall reads as a teenager, and that is not allowed in this game (SAFE-1).
 - Build the head from `Docs/HEAD_GUIDE.md`.
 - Underwear is always the last layer, also in plain gray checks.
@@ -39,6 +40,9 @@ The legs start under the hips, come in at the knees, then curve out at the calve
 | `Tools/female/female_base.py` | Shape, skeleton and weights |
 | `Tools/female/export_base.py` | Writes the separate labeled parts |
 | `Tools/female/female_blender.py` | Builds her in Blender and holds the five balance stances |
+| `Tools/female/body_shape.py` | Body types, dials, randomizer and extra layers |
+| `Tools/female/check_shapes.py` | Rolls random women of every type and checks them |
+| `Tools/female/lineup.py` | Renders a plain gray line-up |
 | `Tools/female/check_body.py` | Compares her outline with the sheets. Must average under 0.5% of height |
 | `Blender/Female_Base.blend` | Finished base and stances, on the owner's PC |
 

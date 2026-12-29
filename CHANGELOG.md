@@ -2,6 +2,28 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.9: Body types and slicing
+_2026-12-29_
+
+**Added**
+
+- Added six body types for women and a randomizer. The same seed always gives the same woman.
+- Clothes now follow the body. The Brawler's outfit was tested on petite, curvy, tall and strong.
+- Added a slot for glowing marks and other skin layers, ready for enchantments.
+- First slicing test: outfits come off in layers, limbs detach, and a blade can cut through anywhere.
+
+**Fixed**
+
+- Bra straps now go over the shoulders, and underwear covers fully on every body.
+
+**Notes for AI models**
+
+- Tools/female/body_shape.py and Skills/female-body. Set JONF_BODY, for example curvy:12. Default output is still the approved base.
+- fit() in female_base.py, sm_part in Tools/brawler/kit.py.
+- LAYERS in body_shape.py, JONF_LAYERS. Two examples included.
+- Tools/slicing and Skills/slice-and-detach. Blender prototype only, not in Clay.
+- export_base.py and kit.py. Female_Base.blend and Brawler.blend on the PC still have the older straps until they are rebuilt.
+
 ## 0.1.8: The Brawler, rebuilt
 _2026-12-29_
 

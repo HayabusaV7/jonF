@@ -1,0 +1,74 @@
+"""Body types and the randomizer for Jon F women. Every dial at its default gives the approved base body exactly.
+
+Pick a body with the JONF_BODY environment variable, or in code with use():
+  JONF_BODY=curvy        a body type as designed
+  JONF_BODY=curvy:12     body type 'curvy', seed 12. The same seed always gives the same woman
+  JONF_BODY=any:12       the seed also picks the body type
+  JONF_BODY=her.json     dials saved in a file, such as {"type":"tall","seed":3,"bust":1.05}
+Run this file to print a body's dials:  python body_shape.py curvy:12"""
+import json, os, random, sys
+#            default  min   max   random spread   what it does. 1.0 means "same as the base" unless a unit is given
+DIALS = {
+ "height":   (1.57, 1.5, 1.95, 0.04, "finished height in meters"),
+ "heads":    (6.5, 6.0, 8.0, 0.16, "how many heads tall. Lower is more stylized"),
+ "legs":     (1.0, 0.95, 1.1, 0.018, "leg length"),
+ "shoulders":(1.0, 0.92, 1.3, 0.034, "shoulder width"),
+ "ribs":     (1.0, 0.92, 1.26, 0.03, "rib cage width and depth"),
+ "waist":    (1.0, 0.92, 1.42, 0.042, "waist width and depth"),
+ "hips":     (1.0, 0.92, 1.26, 0.036, "hip width"),
+ "glutes":   (1.0, 0.84, 1.35, 0.065, "backside size"),
+ "bust":     (1.0, 0.78, 1.28, 0.08, "bust size"),
+ "thighs":   (1.0, 0.85, 1.36, 0.045, "thigh thickness"),
+ "calves":   (1.0, 0.88, 1.3, 0.035, "calf thickness"),
+ "arms":     (1.0, 0.86, 1.65, 0.05, "arm thickness"),
+ "belly":    (0.0, 0.0, 1.0, 0.1, "softness at the front of the stomach"),
+ "muscle":   (0.0, 0.0, 1.0, 0.1, "how clearly muscles show"),
+ "point":    (1.0,  1.0,  1.15, .030, "chin sharpness, inside the approved range"),
+ "full":     (1.0,  .97,  1.04, .012, "cheek fullness, inside the approved range"),
+}
+#   Body types only list what differs from the base. Add a type by adding a line.
+TYPES = {
+ "petite":   {},
+ "athletic": dict(height=1.70,heads=7.0,legs=1.04,shoulders=1.10,ribs=1.04,waist=1.09,hips=.95,glutes=1.02,bust=.80,thighs=1.05,calves=1.09,arms=1.20,muscle=.70),
+ "curvy":    dict(height=1.64,heads=6.6,shoulders=1.01,ribs=1.05,waist=1.08,hips=1.17,glutes=1.25,bust=1.20,thighs=1.19,calves=1.08,arms=1.10,belly=.30,full=1.02),
+ "tall":     dict(height=1.85,heads=7.7,legs=1.09,shoulders=1.01,waist=.97,hips=.94,glutes=.92,bust=.82,thighs=.88,calves=.92,arms=.90,point=1.08),
+ "strong":   dict(height=1.86,heads=7.4,legs=1.03,shoulders=1.25,ribs=1.20,waist=1.28,hips=1.08,glutes=1.15,bust=.98,thighs=1.27,calves=1.23,arms=1.52,muscle=1.0),
+ "soft":     dict(height=1.62,heads=6.4,shoulders=1.09,ribs=1.20,waist=1.34,hips=1.22,glutes=1.22,bust=1.22,thighs=1.30,calves=1.22,arms=1.42,belly=1.0,full=1.04),
+}
+#   Dials that grow and shrink together, so a random woman looks like one person and not like mixed parts.
+BUILD = dict(ribs=.5,waist=1.0,hips=.8,glutes=.9,bust=.6,thighs=1.0,calves=.7,arms=.9)
+#   Extra layers on top of the skin. Each one is its own mesh, so it can be hidden, swapped, lit or sliced alone.
+#   A layer is: function(b, P) -> negative inside the painted region. b is the female_base module, P the points.
+def _arm_marks(b, P):                                    # three glowing rings around each forearm, for spells and enchantments
+    q = P-b.J["ForeArm"]; t = q@b.d2; r = b.np.sqrt(b.np.maximum((q**2).sum(-1)-t**2,0))        # r keeps the rings on the arm, away from the hips
+    return b.np.maximum(b.np.minimum.reduce([abs(t-c)-w for c, w in ((.060,.0085),(.092,.0050),(.116,.0050))]),r-.070)
+def _collar_mark(b, P): return b.np.maximum(abs(P[...,1]-b.y(.835))-.0060,P[...,0]-.045)
+LAYERS = {"Enchant_Arms":(_arm_marks,"Glow"),"Enchant_Collar":(_collar_mark,"Glow")}
+def clean(d):
+    """Keep every dial inside its safe range, then keep the figure clearly adult (SAFE-1): waist narrower than hips and ribs."""
+    o = {k: float(min(max(d.get(k,v[0]),v[1]),v[2])) for k, v in DIALS.items()}
+    o["waist"] = min(o["waist"],o["hips"]*1.20,(o["ribs"]+o["shoulders"])/2*1.09); o["hips"] = max(o["hips"],o["shoulders"]*.86); return {k: round(v,4) for k, v in o.items()}
+def shape(kind="petite", seed=None, spread=1.0, **own):
+    """kind: a body type or 'any'. seed: None for the type as designed. spread: 0 = no randomness, 1 = normal, 2 = wild. own: dials you set by hand, which always win."""
+    r = random.Random(f"jonf-body-{kind}-{seed}")
+    if kind == "any": kind = r.choice(sorted(TYPES)) if seed is not None else "petite"
+    if kind not in TYPES: raise SystemExit(f"Unknown body type '{kind}'. Use one of: {', '.join(TYPES)}")
+    bad = set(own)-set(DIALS)
+    if bad: raise SystemExit(f"Unknown dials: {', '.join(sorted(bad))}")
+    d = {k: TYPES[kind].get(k,v[0]) for k, v in DIALS.items()}
+    if seed is not None:
+        build = max(-2,min(2,r.gauss(0,1)))                     # slim to full, shared by the whole body
+        for k, v in DIALS.items(): d[k] += spread*v[3]*(BUILD.get(k,0)*build+max(-2,min(2,r.gauss(0,1)))*(.75 if k in BUILD else 1))
+    for k, a in own.items():
+        if not DIALS[k][1] <= a <= DIALS[k][2]: raise SystemExit(f"{k}={a} is outside {DIALS[k][1]} to {DIALS[k][2]}")
+        d[k] = a
+    o = clean(d); return dict(type=kind,seed=seed,**o)
+def parse(s):
+    if not s: return shape()
+    if s.endswith(".json"): d = json.load(open(s)); return shape(d.pop("type","petite"),d.pop("seed",None),d.pop("spread",1.0),**d)
+    k, _, n = s.partition(":"); return shape(k,int(n) if n else None)
+def use(s): os.environ["JONF_BODY"] = s                         # call before importing female_base
+def current(): return parse(os.environ.get("JONF_BODY",""))
+def layers(): return [n for n in os.environ.get("JONF_LAYERS","").split(",") if n]    # JONF_LAYERS=Enchant_Arms,Enchant_Collar
+def label(d): return "Female_Base" if d["type"] == "petite" and d["seed"] is None else "Female_"+d["type"].capitalize()+(f"_{d['seed']}" if d["seed"] is not None else "")
+if __name__ == "__main__": print(json.dumps(parse(sys.argv[1] if len(sys.argv) > 1 else ""),indent=1))

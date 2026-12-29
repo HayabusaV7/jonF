@@ -8,6 +8,7 @@ fuv = lambda v: np.stack([v[:,0],v[:,1]],1)
 def head_uv(v):
     u = fuv(v); w = v[:,2] < hp((0,0,.004))[2]; u[w,0] = np.sign(v[w,0]+1e-6)*.092*HS; u[w,1] = hp((0,1.600,0))[1]; return u
 def sm_part(name, fn, lo, hi, res, tris, tex, W=None, sided=False, ol=.0030, smooth=True, uv=None, nfix=None):
+    lo, hi = fit(lo,hi) if lo[1] < 1.44 else (lo,hi)              # clothes follow whatever body is loaded
     v, t = surface(fn, lo, hi, res, tris, sided); n = grad(fn, v, sided); t = orient(v, t, n)
     add(name, v, t, (uv or fuv)(v), skin(v) if W is None else W(v), tex, ol, smooth, nfix(v, n) if nfix else None)
 absx = lambda P: np.abs(P[...,0])
@@ -54,12 +55,12 @@ def body_parts():
     for k, m in reg.items(): u, i = np.unique(t[m],return_inverse=True); tt = i.reshape(-1,3); vv = v[u]; fz = np.cross(vv[tt[:,1]]-vv[tt[:,0]],vv[tt[:,2]]-vv[tt[:,0]])[:,2]; uvl = fuv(vv)[tt.reshape(-1)]; uvl[np.repeat(fz < 0,3),0] += 1.24; add(k+"_Flesh",vv,tt,uvl,W_[u],"Skin",.0024,n=n[u])
     v, t = solid(d_hand,(.18,.70,-.10),(.60,1.02,.12),.0030,2400); n = grad(d_hand,v); t = orient(v,t,n)
     for s, m in (("L",1),("R",-1)): tt = t[v[t].mean(1)[:,0]*m > 0]; u, i = np.unique(tt,return_inverse=True); add(f"Hand_{s}_Flesh",v[u],i.reshape(-1,3),fuv(v[u]),skin_hand(v[u]),"Skin",.0018,n=n[u])
-    sm_part("Head_Flesh",d_head,(0,1.38,-.17),(.12,1.75,.12),.0028,11000,"Face",W=lambda v: only("Head",v),nfix=face_n,uv=head_uv,ol=.0024)
+    sm_part("Head_Flesh",d_head,(0,1.38,-.17*max(1,SH["ribs"]*1.08)),(.12,1.75,.12),.0028,11000,"Face",W=lambda v: only("Head",v),nfix=face_n,uv=head_uv,ol=.0024)
     patch("Eyelids",0,EY+.010*KS,.236*KS,.150*KS,.0014,"Lids",44,28)
     for s, m in (("L",1),("R",-1)): patch(f"Eye_{s}_Iris",EX*m,EY,.074*KS,.080*KS,.0007,"Iris")
-    bra = lambda P: np.maximum(np.maximum(d_trunk(P)-.0034,-(d_trunk(P)+.005)),np.maximum(y(.6750)-P[...,1],np.minimum(np.maximum(P[...,1]-np.where(P[...,2] > 0,y(.7255)+.60*np.minimum(absx(P),.064)-.62*np.maximum(absx(P)-.070,0),y(.716)),absx(P)-.17),np.maximum(np.maximum(P[...,1]-y(.812),y(.71)-P[...,1]),np.abs(absx(P)-.066)-.0070))))
-    brief = lambda P: np.maximum(np.maximum(d_trunk(P)-.0034,-(d_trunk(P)+.005)),np.maximum(P[...,1]-y(.548),y(.474)+np.maximum(0,absx(P)-.034)*.74-P[...,1]))
-    na = lambda v: skin(v,noarm=True); sm_part("Underwear_Top",bra,(0,1.14,-.14),(.19,1.43,.20),.0036,8000,"Under",W=na,ol=.0012); sm_part("Underwear_Bottom",brief,(0,.78,-.19),(.20,.97,.12),.0036,6000,"Under",W=na,ol=.0012)
+    bra = lambda P: np.maximum(np.maximum(d_trunk(P)-.0034,-(d_trunk(P)+.005)),np.maximum(y(.6750)-P[...,1],np.minimum(np.maximum(P[...,1]-np.where(P[...,2] > 0,y(.7255)+.60*np.minimum(absx(P),.064)-.62*np.maximum(absx(P)-.070,0),y(.716)),absx(P)-.17*max(1,SH["ribs"]*1.08)),np.maximum(np.maximum(P[...,1]-y(.850),y(.71)-P[...,1]),np.abs(absx(P)-.066)-.0070))))
+    brief = lambda P: np.maximum(np.maximum(d_trunk(P)-.0034,-(d_trunk(P)+.005)),np.maximum(P[...,1]-y(.548),y(.474)-.036*np.exp(-(P[...,0]/.022)**2)+np.maximum(0,absx(P)-.034)*.74-P[...,1]))
+    na = lambda v: skin(v,noarm=True); sm_part("Underwear_Top",bra,(0,1.14,-.14),(.19,1.47,.20),.0036,8000,"Under",W=na,ol=.0012); sm_part("Underwear_Bottom",brief,(0,.76,-.19),(.20,.97,.12),.0036,6000,"Under",W=na,ol=.0012)
 def face_n(v, n):
     b = v-hp((0,1.690,-.03)); b[:,1] *= .55; b /= np.linalg.norm(b,axis=1,keepdims=True); w = (ss(-.02,.05,v[:,2])*.95)[:,None]; m = n*(1-w)+b*w; return m/np.linalg.norm(m,axis=1,keepdims=True)
 EX, EY = .0385*HS, float(hp((0,1.6680,0))[1])

@@ -2,6 +2,38 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.9",
+      "date": "2026-12-29",
+      "title": "Body types and slicing",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Added six body types for women and a randomizer. The same seed always gives the same woman.",
+          "for_ai": "Tools/female/body_shape.py and Skills/female-body. Set JONF_BODY, for example curvy:12. Default output is still the approved base."
+        },
+        {
+          "type": "added",
+          "text": "Clothes now follow the body. The Brawler's outfit was tested on petite, curvy, tall and strong.",
+          "for_ai": "fit() in female_base.py, sm_part in Tools/brawler/kit.py."
+        },
+        {
+          "type": "added",
+          "text": "Added a slot for glowing marks and other skin layers, ready for enchantments.",
+          "for_ai": "LAYERS in body_shape.py, JONF_LAYERS. Two examples included."
+        },
+        {
+          "type": "added",
+          "text": "First slicing test: outfits come off in layers, limbs detach, and a blade can cut through anywhere.",
+          "for_ai": "Tools/slicing and Skills/slice-and-detach. Blender prototype only, not in Clay."
+        },
+        {
+          "type": "fixed",
+          "text": "Bra straps now go over the shoulders, and underwear covers fully on every body.",
+          "for_ai": "export_base.py and kit.py. Female_Base.blend and Brawler.blend on the PC still have the older straps until they are rebuilt."
+        }
+      ]
+    },
+    {
       "version": "0.1.8",
       "date": "2026-12-29",
       "title": "The Brawler, rebuilt",
