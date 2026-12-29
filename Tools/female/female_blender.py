@@ -15,7 +15,7 @@ def build(npz, scene, x=0.0, tag="", pose=None):
         bpy.ops.object.mode_set(mode="OBJECT")
     mats = {"Clay":clay("M_Clay",(.52,.49,.47)),"Under":clay("M_Clay_Underwear",(.115,.135,.175)),"Glow":clay("M_Enchant_Glow",(.10,.75,1.0))}; e = mats["Glow"].node_tree.nodes["Principled BSDF"]; e.inputs["Emission Color"].default_value = (.10,.75,1.0,1); e.inputs["Emission Strength"].default_value = 2.5; names = [b[0] for b in M["bones"]]
     for i, p in enumerate(M["parts"]):
-        v, t = D[f"{i}_v"], D[f"{i}_t"]; me = bpy.data.meshes.new(f"{pre}_{p['name']}"); me.from_pydata(v.tolist(),[],t.tolist()); me.polygons.foreach_set("use_smooth",[True]*len(t)); me.materials.append(mats[p["mat"]]); ob = bpy.data.objects.new(me.name,me); col.objects.link(ob); ob.parent = rig; wi, ww = D[f"{i}_wi"], D[f"{i}_ww"]
+        v, t = D[f"{i}_v"], D[f"{i}_t"]; me = bpy.data.meshes.new(f"{pre}_{p['name']}"); me.from_pydata(v.tolist(),[],t.tolist()); me.polygons.foreach_set("use_smooth",[True]*len(t)); me.materials.append(mats[p["mat"]]); ob = bpy.data.objects.new(me.name,me); col.objects.link(ob); ob.parent = rig; ob["slice_inside"] = p.get("inside","unchecked"); wi, ww = D[f"{i}_wi"], D[f"{i}_ww"]
         for b in np.unique(wi[ww > 1e-4]):
             g = ob.vertex_groups.new(name=names[b]); q = np.round(np.where(wi == b,ww,0).sum(1),3)
             for val in np.unique(q[q > 0]): g.add(np.where(q == val)[0].tolist(),float(val),"REPLACE")

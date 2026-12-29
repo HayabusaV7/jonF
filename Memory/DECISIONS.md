@@ -18,3 +18,6 @@
 | 2026-12-29 | One measured female base body, 6.5 heads tall, petite adult (ART-10) | Owner sent body sheets and asked for chin-level quality. Shape needs approval |
 | 2026-12-29 | The base body is a skill with body types, dials and seeded random bodies | Owner asked for a body skill with room for upgrades and different character styles |
 | 2026-12-29 | Cut faces are clean cartoon rings with no blood, for now | Claude's choice for the first test. The owner has not ruled on blood yet |
+| 2026-12-29 | Every model we make can be sliced anywhere, and the check is built into each build | Owner: "anything can be sliced. Not just specific parts" and "ensure all models have that built into them" |
+| 2026-12-29 | Slicing tests use only models we make or the owner uploads | Owner asked. The three OpenGame characters are not part of the slicing work |
+| 2026-12-29 | Hair becomes a skill. The second new character is a horned guild smith | Owner sent four hair sheets and asked for a character different from the mouse. Design needs approval |

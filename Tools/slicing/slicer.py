@@ -1,8 +1,9 @@
-"""Cuts a posed character along any plane. Plain numpy, no Blender, so the same steps can be ported to the game engine.
+"""Cuts any model along any plane: people, creatures, weapons, furniture, buildings. Plain numpy, no Blender, so the same steps can be ported to the game engine.
 A part is a dict: name, v (n,3), t (m,3), uv (m,3,2), w (n,bones) weights, n (n,3) normals or None, plus anything else you want carried along.
 Steps: 1 split every triangle the plane crosses, 2 find which chunks came loose, 3 close every hole, 4 hand each chunk to physics."""
-import numpy as np
-SURFACES = lambda name: ("Body" if name.endswith("_Flesh") and name.split("_")[0] in ("Torso","Neck","Arm","Leg") else name)     # these flesh parts were cut from one skin, so they close as one
+import math, re, numpy as np
+_BODY = re.compile(r"(^|_)(Torso|Neck|Arm|Leg)(_\w+)?_Flesh$")
+SURFACES = lambda name: "Body" if _BODY.search(name) else name     # these flesh parts were cut from one skin, so they close as one
 surf = lambda p: p.get("surf") or SURFACES(p["name"])      # a cap remembers which skin it closed, so a chunk can be cut again
 FAILED = []                                              # holes that could not be closed, for the tests
 class Dsu:
@@ -31,13 +32,14 @@ def split(p, co, no):
         if p.get(k_) is not None: q[k_] = np.concatenate([p[k_],mix(p[k_][:,None])[:,0]])
     a, b = n+inv[:len(x)], n+inv[len(x):]; g = lambda i: (d[T[:,0]]/(d[T[:,0]]-d[T[:,i]]))[:,None]; ua, ub = U[:,0]*(1-g(1))+U[:,1]*g(1), U[:,0]*(1-g(2))+U[:,2]*g(2); keep = (c == 0)|(c == 3); S = s[T[:,0]]
     q["t"] = np.concatenate([t[keep],np.stack([T[:,0],a,b],1),np.stack([a,T[:,1],T[:,2]],1),np.stack([a,T[:,2],b],1)]); q["uv"] = np.concatenate([uv[keep],np.stack([U[:,0],ua,ub],1),np.stack([ua,U[:,1],U[:,2]],1),np.stack([ua,U[:,2],ub],1)])
-    q["side"] = np.concatenate([s[t[keep][:,0]],S,~S,~S]); q["rim"] = np.stack([a,b],1); return q
+    q["side"] = np.concatenate([s[t[keep][:,0]],S,~S,~S]); q["rim"] = np.where(S[:,None],np.stack([a,b],1),np.stack([b,a],1)); return q      # every segment runs the same way round
 def basis(no): a = np.eye(3)[np.abs(no).argmin()]; x = np.cross(no,a); x /= np.linalg.norm(x); return x, np.cross(no,x)
 def inside(pts, A, B):
-    """Even-odd test: which 2D points are inside the closed loops made of segments A to B."""
-    o = np.zeros(len(pts),bool)
-    for i in range(0,len(A),256): a, b = A[i:i+256], B[i:i+256]; y = pts[:,1:2]; m = (a[None,:,1] > y) != (b[None,:,1] > y); X = a[None,:,0]+(y-a[None,:,1])*(b[None,:,0]-a[None,:,0])/np.where(b[None,:,1] == a[None,:,1],1e-12,b[None,:,1]-a[None,:,1]); o ^= ((m&(X > pts[:,0:1])).sum(1)%2).astype(bool)
-    return o
+    """Which 2D points are inside the outline made of segments A to B. Counts how often the outline winds around each point, so small gaps, overlaps and doubled surfaces do not matter."""
+    o = np.zeros(len(pts))
+    for i in range(0,len(A),64):
+        a, b = A[i:i+64][None]-pts[:,None], B[i:i+64][None]-pts[:,None]; o += np.arctan2(a[...,0]*b[...,1]-a[...,1]*b[...,0],a[...,0]*b[...,0]+a[...,1]*b[...,1]).sum(1)
+    return np.abs(o) > math.pi
 def edge_dist(pts, A, B):
     o = np.full(len(pts),9.); ab = B-A; l = np.maximum((ab**2).sum(1),1e-14)
     for i in range(0,len(A),256): a, d = A[i:i+256], ab[i:i+256]; h = np.clip(((pts[:,None]-a)*d).sum(2)/l[i:i+256],0,1); o = np.minimum(o,np.linalg.norm(pts[:,None]-a-h[...,None]*d,axis=2).min(1))
@@ -45,15 +47,21 @@ def edge_dist(pts, A, B):
 def cap(seg, co, no, cdt, step=.0045):
     """Fills the hole. seg: (k,2,3) rim segments. cdt: a constrained triangulator (Blender: mathutils.geometry.delaunay_2d_cdt).
     Returns points, triangles facing +no, and each point's distance to the skin, used to paint skin, flesh and bone rings."""
-    x, y = basis(no); P2 = np.stack([(seg-co)@x,(seg-co)@y],-1); q = np.round(P2.reshape(-1,2)/2e-6).astype(np.int64); u, first, inv = np.unique(q,axis=0,return_index=True,return_inverse=True); inv = inv.reshape(-1); pts = P2.reshape(-1,2)[first]; e = inv.reshape(-1,2); e = e[e[:,0] != e[:,1]]
+    x, y = basis(no); P2 = np.stack([(seg-co)@x,(seg-co)@y],-1); q = np.round(P2.reshape(-1,2)/2e-6).astype(np.int64); _, first, inv = np.unique(q,axis=0,return_index=True,return_inverse=True); e = inv.reshape(-1,2); e = e[e[:,0] != e[:,1]]; pts = P2.reshape(-1,2)[first]
     if len(e) < 3: return None
-    A, B = pts[e[:,0]], pts[e[:,1]]; lo, hi = pts.min(0), pts.max(0)
-    if step and min(hi-lo) > step*3: gx, gy = np.meshgrid(np.arange(lo[0]+step/2,hi[0],step),np.arange(lo[1]+step/2,hi[1],step)); g = np.stack([gx.ravel(),gy.ravel()],1); g = g[inside(g,A,B)]; g = g[edge_dist(g,A,B) > step*.45] if len(g) else g
-    else: g = np.zeros((0,2))
-    vs, _, fs, *_ = cdt(np.concatenate([pts,g]).tolist(),e.tolist(),[],0,1e-7); vs = np.array([tuple(a) for a in vs]); fs = np.array([f for f in fs if len(f) == 3],int).reshape(-1,3)
+    A, B = pts[e[:,0]], pts[e[:,1]]; lo, hi = pts.min(0), pts.max(0); mid, size = (lo+hi)/2, float(max(hi-lo))
+    if step is None: step = max(.0045,size/36)
+    g = np.zeros((0,2))
+    if step and min(hi-lo) > step*3:
+        gx, gy = np.meshgrid(np.arange(lo[0]+step/2,hi[0],step),np.arange(lo[1]+step/2,hi[1],step)); g = np.stack([gx.ravel(),gy.ravel()],1); g = g[inside(g,A,B)]
+        if len(g): g = g[edge_dist(g,A,B) > step*.45]
+    true = np.concatenate([pts,g])                       # the triangulator works in single precision, so give it numbers around 1
+    near = ((true-mid)/size*2+np.random.default_rng(7).uniform(-3e-6,3e-6,true.shape)).astype(np.float32)      # a hair of noise keeps points along a straight edge, which would otherwise leave a crack
+    vs, _, fs, orig, *_ = cdt(near.tolist(),e.tolist(),[],0,1e-9); fs = np.array([f for f in fs if len(f) == 3],int).reshape(-1,3)
     if len(fs) == 0: return None
-    fs = fs[inside(vs[fs].mean(1),A,B)]; a = vs[fs]; ar = (a[:,1,0]-a[:,0,0])*(a[:,2,1]-a[:,0,1])-(a[:,1,1]-a[:,0,1])*(a[:,2,0]-a[:,0,0]); fs = fs[np.abs(ar) > 1e-12]; ar = ar[np.abs(ar) > 1e-12]; fs[ar < 0] = fs[ar < 0][:,::-1]
-    return co+vs[:,:1]*x+vs[:,1:]*y, fs, edge_dist(vs,A,B)
+    flat = np.array([tuple(a) for a in vs],float); V = np.array([true[o[0]] if len(o) else f*size/2+mid for o, f in zip(orig,flat)])
+    NA, NB = near[e[:,0]].astype(float), near[e[:,1]].astype(float); fs = fs[inside(flat[fs].mean(1),NA,NB)]; a = flat[fs]; ar = (a[:,1,0]-a[:,0,0])*(a[:,2,1]-a[:,0,1])-(a[:,1,1]-a[:,0,1])*(a[:,2,0]-a[:,0,0]); fs[ar < 0] = fs[ar < 0][:,::-1]
+    return co+V[:,:1]*x+V[:,1:]*y, fs, edge_dist(V,A,B)
 def bones_hit(segs, co, no):
     """Where the plane crosses the skeleton: (point, radius) for every bone it goes through."""
     o = []
@@ -61,8 +69,8 @@ def bones_hit(segs, co, no):
         da, db = (a-co)@no, (b-co)@no
         if (da > 0) != (db > 0): o.append((a+(b-a)*da/(da-db),r/max(abs((b-a)@no)/max(np.linalg.norm(b-a),1e-9),.45)))
     return o
-def cut(parts, co, no, skeleton, cdt, only=None):
-    """parts: the whole character, posed. only: bone numbers, to take off just one limb. Without it, everything the plane touches is cut.
+def cut(parts, co, no, skeleton, cdt, only=None, touch=.012, parents=None):
+    """parts: the whole character, posed. only: bone numbers, to take off just one limb. touch: how close two pieces must be to count as joined, for models without a shared skin. parents: parent bone numbers. Without it, everything the plane touches is cut.
     Returns chunks, biggest first. Each is a list of parts; caps are parts too, named <Part>_Cut."""
     co, no = np.asarray(co,float), np.asarray(no,float)/np.linalg.norm(no); Q = [split(p,co,no) for p in parts]; nodes = []; where = []
     for i, p in enumerate(Q):                            # chunks of each part, on each side
@@ -87,6 +95,7 @@ def cut(parts, co, no, skeleton, cdt, only=None):
     D = Dsu(len(nodes)); side = lambda k: nodes[k][2]
     for a, b in pairs:
         if side(a) == side(b): D.join(a,b)
+    if not body: return _finish(Q,nodes,where,D,side,touching(Q,nodes,where,side,touch,parents),skeleton,co,no,cdt)
     big = [k for k in body if len(where[k]) > 25] or body
     for s_ in (False,True):                              # a side without body skin, such as a cut through the head, is held together by its largest skin piece
         c_ = [k for k in range(len(nodes)) if side(k) == s_]
@@ -105,6 +114,35 @@ def cut(parts, co, no, skeleton, cdt, only=None):
             wf = Q[nodes[f][0]]["w"][where[f]].sum(0); d = np.sqrt(((P[:,None]-Vf[None,::3])**2).sum(2)).min(1).mean()-.05*float(np.minimum(W/W.sum(),wf/wf.sum()).sum())
             if best is None or d < best[0]: best = (d,f)
         if best: D.join(best[1],k)
+    return _finish(Q,nodes,where,D,side,(),skeleton,co,no,cdt)
+def surface_points(v, t, gap):
+    """Points spread over the triangles, no further apart than the gap."""
+    a = v[t]; n = np.ceil(np.max([np.linalg.norm(a[:,1]-a[:,0],axis=1),np.linalg.norm(a[:,2]-a[:,1],axis=1),np.linalg.norm(a[:,0]-a[:,2],axis=1)],axis=0)/gap).astype(int); n = np.clip(n,1,160); o = [v]; ix = [np.arange(len(v))]
+    for k in np.unique(n[n > 1]): i, j = np.meshgrid(np.arange(k+1),np.arange(k+1),indexing="ij"); m = i+j <= k; w = np.stack([i[m],j[m],k-i[m]-j[m]],1)/k; q = np.where(n == k)[0]; o.append(np.einsum("wc,qcx->qwx",w,a[q]).reshape(-1,3)); ix.append(np.repeat(t[q,0],len(w)))
+    return np.concatenate(o), np.concatenate(ix)
+def touching(Q, nodes, where, side, touch, parents):
+    """Pairs of chunks that touch, for models without a shared skin. On a skeleton, only neighboring bones may touch, so a hand resting on a hip stays separate."""
+    P = []; N = []; W = []; near = None
+    if parents is not None:
+        n = len(parents); A = np.eye(n,dtype=bool)
+        for c, p in enumerate(parents):
+            if p >= 0: A[c,p] = A[p,c] = True
+        near = (A.astype(int)@A.astype(int)) > 0
+    for k, (i,_,_) in enumerate(nodes):
+        p = Q[i]; m = p["chunk"] == k; x, ix = surface_points(p["v"],p["t"][m],touch*.8); x = x if len(p["t"][m]) and len(x) == len(ix) else x
+        use = np.zeros(len(p["v"]),bool); use[where[k]] = True; keep = use[ix]; P.append(x[keep]); N.append(np.full(keep.sum(),k)); W.append(p["w"][ix[keep]].argmax(1) if near is not None else np.zeros(keep.sum(),int))
+    P, N, W = np.concatenate(P), np.concatenate(N), np.concatenate(W); out = set()
+    for off in (0,.5):
+        q = np.floor(P/touch+off).astype(np.int64); q -= q.min(0); s = q.max(0)+1; key = q[:,0]*s[1]*s[2]+q[:,1]*s[2]+q[:,2]; row = np.unique(np.stack([key,N,W],1),axis=0); st = np.flatnonzero(np.r_[True,np.diff(row[:,0]) > 0,True])
+        many = np.flatnonzero(np.diff(st) > 1)
+        for c in many:
+            g = row[st[c]:st[c+1]]
+            for a in range(len(g)):
+                for b in range(a+1,len(g)):
+                    if g[a,1] != g[b,1] and side(g[a,1]) == side(g[b,1]) and (near is None or near[g[a,2],g[b,2]]): out.add((int(g[a,1]),int(g[b,1])))
+    return out
+def _finish(Q, nodes, where, D, side, pairs, skeleton, co, no, cdt):
+    for a, b in pairs: D.join(a,b)
     root = np.array([D.find(k) for k in range(len(nodes))]); out = {}; hits = bones_hit(skeleton,co,no)
     for i, p in enumerate(Q):
         r = root[p["chunk"]] if len(p["t"]) else p["chunk"]
@@ -115,9 +153,9 @@ def cut(parts, co, no, skeleton, cdt, only=None):
         T = p["t"]; n_x = len(p["rim"]); lone = np.arange(len(T)-3*n_x,len(T)-2*n_x); other = lone+n_x; ga, gb = root[p["chunk"][lone]], root[p["chunk"][other]]; ok = ga != gb
         for j in np.where(ok)[0]: rims.setdefault((surf(p),int(ga[j]),int(gb[j])) if p["side"][lone[j]] else (surf(p),int(gb[j]),int(ga[j])),[]).append((i,p["v"][p["rim"][j]]))
     for (name,f,back), L in rims.items():
-        seg = np.array([a[1] for a in L]); src = Q[L[0][0]]; c = cap(seg,co,no,cdt,.0045 if name in ("Body",) or name.endswith("_Flesh") else 0)
+        seg = np.array([a[1] for a in L]); src = Q[L[0][0]]; c = cap(seg,co,no,cdt,.0045 if name in ("Body",) or name.endswith("_Flesh") else None if src.get("inner") else 0)
         if c is None: FAILED.append((name,len(seg))); continue
-        P, t, depth = c; bone = np.min([np.linalg.norm(P-h,axis=1)-r for h, r in hits],axis=0) if hits else np.full(len(P),9.); is_f = name == "Body" or name.endswith("_Flesh"); base = dict(src,name=name.replace("_Flesh","")+"_Cut",w=np.repeat(src["w"][:1],len(P),0),cap="flesh" if is_f else "cloth",depth=depth,bone=bone,src=src.get("src",src["name"]),surf=name,side=None,rim=None,chunk=None)
+        P, t, depth = c; bone = np.min([np.linalg.norm(P-h,axis=1)-r for h, r in hits],axis=0) if hits else np.full(len(P),9.); is_f = name == "Body" or name.endswith("_Flesh"); base = dict(src,name=name.replace("_Flesh","")+"_Cut",w=np.repeat(src["w"][:1],len(P),0),cap="flesh" if is_f else src.get("inner") or "cloth",depth=depth,bone=bone,src=src.get("src",src["name"]),surf=name,side=None,rim=None,chunk=None)
         for g, tt, nn in ((f,t[:,::-1],-no),(back,t,no)): out[g].append(dict(base,v=P.copy(),t=tt.copy(),n=np.repeat(nn[None],len(P),0),uv=np.tile(src["uv"][0].mean(0),(len(t),3,1))))
     return sorted(out.values(),key=lambda c: -sum(len(p["t"]) for p in c))
 def detach(parts, head, tail, skeleton, cdt, only, fracs=(.45,.52,.60,.68,.38)):

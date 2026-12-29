@@ -3,6 +3,7 @@ python slice_show.py <character.npz> <out.blend> [cycles]      needs bpy, numpy;
 import bpy, sys, os, math, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H,os.path.join(H,"..","mouse"),os.path.join(H,"..","brawler")]
 import mouse_blender as mb, brawler_motion as mm, slicer as S, character as C
+from cut_look import cap_mat
 from mathutils import Matrix, Vector, Quaternion
 from mathutils.geometry import delaunay_2d_cdt as cdt
 npz, blend = sys.argv[1:3]; EEVEE = "cycles" not in sys.argv
@@ -10,22 +11,9 @@ bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.nam
 rig, col = mb.build(npz,sc,0,EEVEE); mm.apply(rig,"Brawler"); sc.frame_set(20); bpy.context.view_layer.update(); D, M = C.load(npz); P, SK, NAMES = C.posed(D,M,rig); pre = f"SK_Mouse_{M['name']}_"
 MATS = {p["name"]:bpy.data.objects[pre+p["name"]].data.materials[0] for p in M["parts"]}; OL = mb.outline_mat(); JP = {b.name:(np.array(rig.matrix_world@b.head),np.array(rig.matrix_world@b.tail)) for b in rig.pose.bones}
 for o in list(col.objects): bpy.data.objects.remove(o)
-def cap_mat():
-    """Cut face in flat cartoon rings: skin, flesh, core, bone. No blood."""
-    m = bpy.data.materials.new("M_Cut_Flesh"); m.use_nodes = True; t = m.node_tree; N = t.nodes; N.clear(); L = t.links.new; o, e = N.new("ShaderNodeOutputMaterial"), N.new("ShaderNodeEmission"); L(e.outputs[0],o.inputs[0]); col = None
-    for attr, stops in (("cut_depth",((0,"f0b48f"),(.0034,"fbe0c4"),(.0060,"d9525c"),(.0190,"c0404f"))),("cut_bone",((0,"f8eed8"),(.5,"f8eed8"),(.503,"7d2436"),(.5055,"000000")))):
-        a = N.new("ShaderNodeAttribute"); a.attribute_name = attr; r = N.new("ShaderNodeValToRGB"); r.color_ramp.interpolation = "CONSTANT"; E = r.color_ramp.elements; f = a.outputs["Fac"]
-        if attr == "cut_bone": q = N.new("ShaderNodeMath"); q.inputs[1].default_value = .5; L(f,q.inputs[0]); f = q.outputs[0]
-        else: q = N.new("ShaderNodeMath"); q.operation = "MULTIPLY"; q.inputs[1].default_value = 10; L(f,q.inputs[0]); f = q.outputs[0]; stops = tuple((p*10,h) for p, h in stops)
-        E[0].position, E[0].color = stops[0][0], (*mb.lin(stops[0][1]),1); E[1].position, E[1].color = stops[1][0], (*mb.lin(stops[1][1]),1)
-        for p, h in stops[2:]: E.new(p).color = (*mb.lin(h),1)
-        L(f,r.inputs[0])
-        if col is None: col = r.outputs[0]
-        else: g = N.new("ShaderNodeMath"); g.operation = "LESS_THAN"; g.inputs[1].default_value = .5055; L(f,g.inputs[0]); x = N.new("ShaderNodeMix"); x.data_type = "RGBA"; L(g.outputs[0],x.inputs[0]); L(col,x.inputs[6]); L(r.outputs[0],x.inputs[7]); col = x.outputs[2]
-    L(col,e.inputs[0]); return m
 CUT = cap_mat()
 def mesh(p, tag, parent, origin):
-    me = bpy.data.meshes.new(f"{pre}{p['name']}{tag}"); v = (p["v"]-origin).astype(np.float32); t = p["t"].astype(np.int32); me.vertices.add(len(v)); me.vertices.foreach_set("co",v.ravel()); me.loops.add(len(t)*3); me.loops.foreach_set("vertex_index",t.ravel()); me.polygons.add(len(t)); me.polygons.foreach_set("loop_start",np.arange(len(t),dtype=np.int32)*3)
+    me = bpy.data.meshes.new(f"{pre}{p['name']}{tag}"); v = (p["v"]-origin+(p["n"]*.0003 if p.get("cap") and p["cap"] != "flesh" else 0)).astype(np.float32); t = p["t"].astype(np.int32); me.vertices.add(len(v)); me.vertices.foreach_set("co",v.ravel()); me.loops.add(len(t)*3); me.loops.foreach_set("vertex_index",t.ravel()); me.polygons.add(len(t)); me.polygons.foreach_set("loop_start",np.arange(len(t),dtype=np.int32)*3)
     capped = p.get("cap"); me.polygons.foreach_set("use_smooth",np.full(len(t),bool(p["smooth"]) and not capped)); me.uv_layers.new(name="UVMap").uv.foreach_set("vector",p["uv"].astype(np.float32).ravel()); me.update(calc_edges=True)
     if p["n"] is not None and not capped: me.normals_split_custom_set_from_vertices(p["n"].tolist())
     if capped == "flesh":

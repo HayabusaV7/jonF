@@ -5,7 +5,7 @@ description: Build one Jon F character or creature in swappable, breakable, slic
 
 # Build character
 
-1. Read `Docs/ART_GUIDE.md` and `Docs/HEAD_GUIDE.md`. Build the head with the `head-and-chin` skill. Start women with the `female-body` skill. Confirm the character is an original adult design (SAFE-1, SAFE-3).
+1. Read `Docs/ART_GUIDE.md` and `Docs/HEAD_GUIDE.md`. Build the head with the `head-and-chin` skill and the hair with the `hair` skill. Start women with the `female-body` skill. Confirm the character is an original adult design (SAFE-1, SAFE-3).
 2. Block out the silhouette and get approval.
 3. Build layers 0 to 5 from `Docs/PIPELINE.md` on the shared skeleton. Keep the subdivision modifier live.
 4. Weight and test extreme poses: arms up, deep crouch, twist, sitting.

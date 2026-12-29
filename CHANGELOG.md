@@ -2,6 +2,28 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.10: The smith, layered hair, and cut anything
+_2026-12-29_
+
+**Added**
+
+- Added the guild smith: a tall, strong enchanter with small horns, glowing marks and a hammer.
+- Added a hair builder with four styles, buns, tails and braids.
+- A model that cannot be sliced now stops its own build.
+
+**Changed**
+
+- Slicing now works on everything we make, anywhere and at any angle, not only on characters.
+- Skin tone can now be set for any character.
+
+**Notes for AI models**
+
+- Tools/smith, Blender/Smith.blend. 156 separate parts, about 132,000 triangles. Not in Clay yet.
+- Tools/shared/hair.py, Docs/HAIR_GUIDE.md, Skills/hair, rule ART-11.
+- Tools/slicing/test_anywhere.py. Tested on our characters, the pistol and the tavern pieces. Still a Blender prototype.
+- Tools/shared/slice_ready.py, called by the brawler, smith and female base builds. Weapons and level pieces are checked with test_anywhere.py.
+- tone() in Tools/brawler/paint.py.
+
 ## 0.1.9: Body types and slicing
 _2026-12-29_
 

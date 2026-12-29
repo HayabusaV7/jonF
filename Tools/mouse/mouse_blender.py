@@ -16,7 +16,7 @@ def toon_mat(name, img, kind, eevee, mask=False):
         df = N.new("ShaderNodeBsdfDiffuse"); sr = N.new("ShaderNodeShaderToRGB"); L(df.outputs[0],sr.inputs[0]); src = sr.outputs[0]; e = (.10,.40)
     else:
         ge = N.new("ShaderNodeNewGeometry"); dp = N.new("ShaderNodeVectorMath"); dp.operation = "DOT_PRODUCT"; dp.inputs[1].default_value = LIGHT; L(ge.outputs["Normal"],dp.inputs[0]); src = dp.outputs["Value"]; e = (-.35,.12) if kind != "face" else (-.6,-.25)
-    r = N.new("ShaderNodeValToRGB"); r.color_ramp.interpolation = "CONSTANT"; E = r.color_ramp.elements; sh = {"skin":("b98a9e","dcb0b4"),"face":("dcb0b4","f1d6d2"),"metal":("6d5f86","b9b0cc"),"hair":("b9767a","e0b0a0")}.get(kind,("6f5f8c","a596b8"))
+    r = N.new("ShaderNodeValToRGB"); r.color_ramp.interpolation = "CONSTANT"; E = r.color_ramp.elements; sh = {"skin":("b98a9e","dcb0b4"),"face":("dcb0b4","f1d6d2"),"metal":("6d5f86","b9b0cc"),"hair":("b9767a","e0b0a0"),"glow":("ffffff","ffffff")}.get(kind,("6f5f8c","a596b8"))
     E[0].color = (*lin(sh[0]),1); E[1].position = max(e[0],0.0); E[1].color = (*lin(sh[1]),1); q = E.new(max(e[1],.001)); q.color = (1,1,1,1)
     if e[0] < 0:   # ramps start at zero, so shift the value up
         ad = N.new("ShaderNodeMath"); ad.operation = "MULTIPLY_ADD"; ad.inputs[1].default_value = .5; ad.inputs[2].default_value = .5; L(src,ad.inputs[0]); src = ad.outputs[0]; E[1].position = e[0]*.5+.5; E[2].position = e[1]*.5+.5
@@ -26,7 +26,7 @@ def toon_mat(name, img, kind, eevee, mask=False):
     else: L(em.outputs[0],o.inputs[0])
     return m
 def build(npz, scene, x=0.0, eevee=True):
-    D = np.load(npz); M = json.loads(bytes(D["meta"]).decode()); V = M["name"]; pre = f"SK_Mouse_{V}"; col = bpy.data.collections.new(pre); scene.collection.children.link(col)
+    D = np.load(npz); M = json.loads(bytes(D["meta"]).decode()); V = M["name"]; pre = M.get("label",f"SK_Mouse_{V}"); col = bpy.data.collections.new(pre); scene.collection.children.link(col)
     ad = bpy.data.armatures.new(pre+"_Rig"); rig = bpy.data.objects.new(pre+"_Rig",ad); col.objects.link(rig); rig.location.x = x; ad.display_type = "STICK"; rig.show_in_front = True
     bpy.context.window.scene = scene if bpy.context.window else scene; vl = scene.view_layers[0]; vl.objects.active = rig
     with bpy.context.temp_override(scene=scene,view_layer=vl,active_object=rig,object=rig,selected_objects=[rig]):
@@ -38,13 +38,13 @@ def build(npz, scene, x=0.0, eevee=True):
     mats = {}
     for k in M["tex"]:
         A = D["T_"+k]; h, w = A.shape[:2]; im = bpy.data.images.new(f"T_Mouse_{V}_{k}",w,h,alpha=True); px = np.ones((h,w,4),np.float32); px[...,:A.shape[2]] = A[::-1]/255.; im.pixels.foreach_set(px.ravel()); im.pack(); im.alpha_mode = "CHANNEL_PACKED"
-        mats[k] = toon_mat(f"M_Mouse_{V}_{k}",im,"face" if k in ("Face","Lids","Iris") else "hair" if k == "Hair" else "skin" if k in ("Skin","EarIn") else "metal" if k in ("Brass","Steel","Plate","Glow") else "cloth",eevee,k in M["mask"])
+        mats[k] = toon_mat(f"M_Mouse_{V}_{k}",im,"face" if k in ("Face","Lids","Iris") else "hair" if k.startswith("Hair") else "skin" if k in ("Skin","EarIn") else "glow" if k == "Glow" else "metal" if k in ("Brass","Steel","Plate") else "cloth",eevee,k in M["mask"])
     ol = outline_mat(); names = [b[0] for b in M["bones"]]
     for i, p in enumerate(M["parts"]):
         v, t, uv = D[f"{i}_v"], D[f"{i}_t"], D[f"{i}_uv"]; me = bpy.data.meshes.new(f"{pre}_{p['name']}"); me.vertices.add(len(v)); me.vertices.foreach_set("co",v.ravel()); me.loops.add(len(t)*3); me.loops.foreach_set("vertex_index",t.ravel()); me.polygons.add(len(t)); me.polygons.foreach_set("loop_start",np.arange(len(t),dtype=np.int32)*3)
         me.polygons.foreach_set("use_smooth",np.full(len(t),p["smooth"])); u = me.uv_layers.new(name="UVMap"); u.uv.foreach_set("vector",uv.ravel()); me.update(calc_edges=True)
         if f"{i}_n" in D: me.normals_split_custom_set_from_vertices(D[f"{i}_n"].tolist())
-        me.materials.append(mats[p["tex"]]); me.materials.append(ol); ob = bpy.data.objects.new(me.name,me); col.objects.link(ob); ob.parent = rig; wi, ww = D[f"{i}_wi"], D[f"{i}_ww"]
+        me.materials.append(mats[p["tex"]]); me.materials.append(ol); ob = bpy.data.objects.new(me.name,me); col.objects.link(ob); ob.parent = rig; ob["slice_inside"] = p.get("inside","unchecked"); wi, ww = D[f"{i}_wi"], D[f"{i}_ww"]
         for b in np.unique(wi[ww > 1e-4]):
             g = ob.vertex_groups.new(name=names[b]); W = np.where(wi == b,ww,0).sum(1); q = np.round(W,3)
             for val in np.unique(q[q > 0]): g.add(np.where(q == val)[0].tolist(),float(val),"REPLACE")

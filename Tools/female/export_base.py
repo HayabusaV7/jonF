@@ -1,7 +1,7 @@
 """Writes a woman's body as separate labeled parts with skeleton weights, scaled to her finished height.
 With no settings it writes the approved base, female_base.npz. Set JONF_BODY for other bodies, see body_shape.py."""
 from female_base import *
-import json, os
+import json, os, slice_ready
 PARTS = []
 def add(name, v, t, w, mat, n=None, smooth=True): PARTS.append((name,v,t,w,mat,n,smooth))
 def mesh(fn, lo, hi, res, tris): v, t = solid(fn,lo,hi,res,tris); n = grad(fn,v); return v, orient(v,t,n), n
@@ -25,6 +25,7 @@ for n_ in body_shape.layers():
     import female_base as fb; f_, m_ = body_shape.LAYERS[n_]; g_ = lambda P: np.maximum(np.maximum(d_body(P)-.0022,-(d_body(P)+.0030)),f_(fb,np.concatenate([np.abs(P[...,:1]),P[...,1:]],-1)))
     v, t, n = mesh(g_,(0,.80,-.14),(.46,1.50,.16),.0030,5000); add(n_,v,t,skin(v),m_,n)
 z = lambda a: np.stack([a[:,0],-a[:,2],a[:,1]],1).astype(np.float32); arr = {}; meta = {"name":body_shape.label(SH),"shape":SH,"height":SH["height"],"heads":HEADS,"bones":[[n_,p,(z(a[None])[0]*PETITE).tolist(),(z(b[None])[0]*PETITE).tolist()] for n_,p,a,b in B],"parts":[]}
+cut_ = slice_ready.stamp([(p[0],p[1],p[2]) for p in PARTS])
 for i, (name,v,t,w,mat,n,smooth) in enumerate(PARTS):
-    k = np.argsort(-w,1)[:,:4]; ww = np.take_along_axis(w,k,1); ww /= np.maximum(ww.sum(1,keepdims=True),1e-9); arr.update({f"{i}_v":z(v)*PETITE,f"{i}_t":t.astype(np.int32),f"{i}_wi":k.astype(np.int16),f"{i}_ww":ww.astype(np.float32),f"{i}_n":z(n)}); meta["parts"].append({"name":name,"mat":mat})
+    k = np.argsort(-w,1)[:,:4]; ww = np.take_along_axis(w,k,1); ww /= np.maximum(ww.sum(1,keepdims=True),1e-9); arr.update({f"{i}_v":z(v)*PETITE,f"{i}_t":t.astype(np.int32),f"{i}_wi":k.astype(np.int16),f"{i}_ww":ww.astype(np.float32),f"{i}_n":z(n)}); meta["parts"].append({"name":name,"mat":mat,"inside":cut_[name]})
 arr["meta"] = np.frombuffer(json.dumps(meta).encode(),np.uint8); OUT = meta["name"].lower()+".npz"; np.savez_compressed(OUT,**arr); print(OUT,len(PARTS),"parts",sum(len(p[2]) for p in PARTS),"tris",os.path.getsize(OUT)//1024,"KB")

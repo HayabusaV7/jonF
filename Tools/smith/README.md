@@ -1,0 +1,11 @@
+# Guild smith (SK_Smith)
+
+A tall, strong enchanter with small horns. Original design, adult. She uses the `strong` body type, seed 5, with the dials in `smith.json`.
+
+| File | What it does |
+|---|---|
+| `smith.json` | Her body dials |
+| `body.py` | Loads that body and adds hair bones |
+| `smith.py` | Outfit, horns, hair and colors. Run it to write `smith.npz` |
+
+Face, skin and underwear come from `Tools/brawler/kit.py` and `paint.py`. Hair comes from `Tools/shared/hair.py`. Render with `Tools/shared/character_render.py`.

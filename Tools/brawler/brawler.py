@@ -1,6 +1,6 @@
 """The Brawler's outfit, cut for the shared female base. Every piece is separate and removable."""
 from paint import *
-import json, os
+import json, os, slice_ready
 A0, F0, HD = J["Arm"], J["ForeArm"], J["Hand"]; al = lambda P: (np.stack([absx(P),Y_(P),Z_(P)],-1)-HD)@d2; al2 = lambda P: (np.stack([absx(P),Y_(P),Z_(P)],-1)-A0)@d1
 noarm = lambda v: skin(v,noarm=True); gl = lambda P: sm(d_arm(P),d_hand(P),.012)
 def glove_w(v): q = np.concatenate([np.abs(v[:,:1]),v[:,1:]],1); w = ss(-.055,-.036,(q-HD)@d2)[:,None]; return skin(v)*(1-w)+skin_hand(v)*w
@@ -52,10 +52,11 @@ def save(path_, dressed=True):
     if dressed: outfit()
     cap(); bangs("sweep"); sides("short"); back("up"); crown(); pony(); ears(notch=True,rings_=3); tail(); S_ = spec(P); used = {p["tex"] for p in PARTS}; tex = {k: np.asarray(image(S_[k])) for k in used}; k_ = PETITE; z = lambda a: None if a is None else np.stack([a[:,0],-a[:,2],a[:,1]],1).astype(np.float32); arr = {}
     meta = {"name":P["name"],"parts":[],"bones":[[n,par,(z(a[None])[0]*k_).tolist(),(z(b[None])[0]*k_).tolist()] for n,par,a,b in B],"tex":sorted(used),"mask":["Lids","Iris"]}
+    cut_ = slice_ready.stamp([(p["name"],p["v"],p["t"]) for p in PARTS])
     for i, p in enumerate(PARTS):
         w, h, x0, y0 = S_[p["tex"]][1]; idx = np.argsort(-p["W"],1)[:,:4]; ww = np.take_along_axis(p["W"],idx,1); ww = ww/np.maximum(ww.sum(1,keepdims=True),1e-9); arr.update({f"{i}_v":z(p["v"])*k_,f"{i}_t":p["t"].astype(np.int32),f"{i}_uv":np.stack([(p["uv"][:,0]-x0)/w,(p["uv"][:,1]-y0)/h],1).astype(np.float32),f"{i}_wi":idx.astype(np.int16),f"{i}_ww":ww.astype(np.float32)})
         if p["n"] is not None: arr[f"{i}_n"] = z(p["n"])
-        meta["parts"].append({"name":p["name"],"tex":p["tex"],"ol":p["ol"]*k_,"smooth":p["smooth"]})
+        meta["parts"].append({"name":p["name"],"tex":p["tex"],"ol":p["ol"]*k_,"smooth":p["smooth"],"inside":cut_[p["name"]]})
     for k, a in tex.items(): arr["T_"+k] = a
     arr["meta"] = np.frombuffer(json.dumps(meta).encode(),np.uint8); np.savez_compressed(path_,**arr); print(len(PARTS),"parts",sum(len(p["t"]) for p in PARTS),"tris",os.path.getsize(path_)//1024,"KB")
 if __name__ == "__main__": save("brawler.npz")

@@ -1,27 +1,29 @@
 ---
 name: slice-and-detach
-description: Test or build slicing, limb removal and removable clothing on a Jon F character. Use when adding a character to combat, changing body parts or outfits, or porting the cutter to the game.
+description: Make and test any Jon F model so a blade can cut it anywhere - people, clothing, weapons, furniture, buildings. Use for every new model, when changing body parts or outfits, or when porting the cutter to the game.
 ---
 
 # Slice and detach
 
-Any character can be cut wherever the blade passes (CHR-3), lose a limb, or lose clothing layer by layer (CHR-2). The tools are in `Tools/slicing`.
+Every model we make can be cut wherever the blade passes, not only at joints (CHR-3). A character can also lose a limb, or lose clothing layer by layer (CHR-2). The tools are in `Tools/slicing`.
 
 ## Never
 - Merge clothes or gear into the body. A merged part cannot come off or cut cleanly.
 - Remove underwear. It is the last layer (SAFE-2).
 - Add realistic gore. Cut faces are flat cartoon rings: skin, flesh, bone.
 
-## A character is ready when
+## A model is ready when
 - Every part has a name ending that says what it is. Skin parts end in `_Flesh`.
 - Every part is a closed shape with thickness. Open sheets leave holes.
 - Skin parts cut from one body share exact border points.
 
 ## Steps
 1. Build her `.npz`, for example with `Tools/brawler/brawler.py`.
-2. `python test_cut.py her.npz` makes six cuts. Every piece must show 0 open edges.
-3. `python slice_show.py her.npz out.blend` builds the full test: layers off, joints apart, three slices with physics. Render it and watch it.
-4. Check that every fallen piece touches the floor. Measure it, do not judge by eye.
+2. The build calls `slice_ready.stamp()`. It stops if a part has a hole and notes what each part looks like inside. Add that call to every new build script.
+3. `python test_anywhere.py 40 meshes.txt her.npz` makes random cuts. It must say `ok`. Use `/dev/null` for `meshes.txt` to test only the character.
+4. `python test_cut.py her.npz` checks single limbs.
+5. `python slice_show.py her.npz out.blend` builds the full test: layers off, joints apart, three slices with physics. Render it and watch it.
+6. Check that every fallen piece touches the floor. Measure it, do not judge by eye.
 
 ## Using the cutter
 - `cut(parts, point, direction, ...)` cuts everything the plane touches.

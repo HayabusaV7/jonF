@@ -21,6 +21,7 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 - **ART-8** Women and men get detailed, sculpted bodies and tight, defined chins and jaws.
 - **ART-9** Every head, jaw and chin follows the owner's reference sheet, measured in `Docs/HEAD_GUIDE.md`. Build heads from `Tools/shared/anime_head.py`. All female chins match: soft full cheeks and a small sharp chin. `Tools/shared/check_chin.py` must pass.
 - **ART-10** Every woman starts from the female base body in `Docs/BODY_GUIDE.md`: a petite grown woman, 6.5 heads tall. Other body types and random bodies come from its dials in `Tools/female/body_shape.py`, never under 6 heads. `Tools/female/check_body.py` and `check_shapes.py` must pass.
+- **ART-11** Hair is built in layered clumps, as measured in `Docs/HAIR_GUIDE.md`, with `Tools/shared/hair.py`. Every clump is separate.
 - **ART-7** Eyes have detailed irises and move to look at things.
 
 ## 3. Characters and creatures (CHR)
@@ -28,7 +29,7 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 - **CHR-9** The main character, placeholder name Jon F, has a Duke Nukem style attitude: cocky, crude one-liners, does not care. Original voice, lines and look.
 - **CHR-1** Every character has removable parts: flesh, bones, hair, clothing, armor. Clothing and armor are never built into the body.
 - **CHR-2** Clothing and armor break in visible damage states that reveal the layer underneath: armor, then shirt, then underwear (a bra on women).
-- **CHR-3** Any enemy can be split wherever the blade passes, in the spirit of Afro Samurai (the feel only). Body, armor and clothing all slice cleanly. *How: freeze the pose, copy it to a dynamic mesh, cut it, cap it with a flesh-and-bone material, hand the pieces to physics. Needs a prototype first.*
+- **CHR-3** Everything we make can be sliced wherever the blade passes, at any angle: people, creatures, clothing, weapons, furniture and buildings. Never only at joints or set points. In the spirit of Afro Samurai (the feel only). Every build runs `Tools/shared/slice_ready.py`, and every new model must pass `Tools/slicing/test_anywhere.py`. *How: freeze the pose, copy it to a dynamic mesh, cut it, cap it with a flesh-and-bone material, hand the pieces to physics. Needs a prototype first.*
 - **CHR-4** Bodies react to what they wear. A chest plate squeezes the chest; a helmet changes how hair falls. *How: each item carries a fit shape for the body and a mask for hair.*
 - **CHR-5** Bodies react to the world. Hands resting on a box sit on its surface.
 - **CHR-6** Muscles squash and stretch dynamically.

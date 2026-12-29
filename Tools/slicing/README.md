@@ -3,8 +3,12 @@
 | File | What it does |
 |---|---|
 | `slicer.py` | The cutter. Plain numpy, no Blender, so the steps can be ported to the game |
-| `character.py` | Loads a character `.npz` and poses it |
-| `test_cut.py` | Six cuts on any character. Fails if a piece is left open |
-| `slice_show.py` | Builds `Blender/Slice_Test.blend`: layers off, joints apart, three slices with physics |
+| `models.py`, `people.py`, `character.py` | Load level pieces, `.glb` files and our own characters |
+| `test_anywhere.py` | Random cuts, any place and any angle, through every model |
+| `test_cut.py` | Six set cuts on one character, including single limbs |
+| `cut_sheet.py` | One picture of many models cut at random |
+| `slice_show.py` | Builds `Blender/Slice_Test.blend`: layers off, joints apart, slices with physics |
+| `cut_look.py` | What cut faces look like: flesh, wood, metal, glass, stone, cloth |
 
-How to use it: `Skills/slice-and-detach/SKILL.md`.
+`Tools/shared/slice_ready.py` runs inside every character build and stops it if a part has a hole.
+Level pieces and weapons are built in the game's code. Print them with `clay test tests/export_meshes.ts > meshes.txt`, then pass that file to `test_anywhere.py`.

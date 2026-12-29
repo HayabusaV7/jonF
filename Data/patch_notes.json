@@ -2,6 +2,38 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.10",
+      "date": "2026-12-29",
+      "title": "The smith, layered hair, and cut anything",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Added the guild smith: a tall, strong enchanter with small horns, glowing marks and a hammer.",
+          "for_ai": "Tools/smith, Blender/Smith.blend. 156 separate parts, about 132,000 triangles. Not in Clay yet."
+        },
+        {
+          "type": "added",
+          "text": "Added a hair builder with four styles, buns, tails and braids.",
+          "for_ai": "Tools/shared/hair.py, Docs/HAIR_GUIDE.md, Skills/hair, rule ART-11."
+        },
+        {
+          "type": "changed",
+          "text": "Slicing now works on everything we make, anywhere and at any angle, not only on characters.",
+          "for_ai": "Tools/slicing/test_anywhere.py. Tested on our characters, the pistol and the tavern pieces. Still a Blender prototype."
+        },
+        {
+          "type": "added",
+          "text": "A model that cannot be sliced now stops its own build.",
+          "for_ai": "Tools/shared/slice_ready.py, called by the brawler, smith and female base builds. Weapons and level pieces are checked with test_anywhere.py."
+        },
+        {
+          "type": "changed",
+          "text": "Skin tone can now be set for any character.",
+          "for_ai": "tone() in Tools/brawler/paint.py."
+        }
+      ]
+    },
+    {
       "version": "0.1.9",
       "date": "2026-12-29",
       "title": "Body types and slicing",

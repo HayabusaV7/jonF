@@ -33,3 +33,6 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: Never use fixed sizes in an outfit. Fixed sleeve and choker sizes were the only things that broke on the strong body.
 - 2026-12-29: Slicing: treat all skin cut from one body as one surface, or the pieces tear along part borders.
 - 2026-12-29: Blender's box collision ignores where the mesh sits. Use a convex hull for the floor, and measure that pieces touch it.
+- 2026-12-29: Hair reads best as groups in order: cap, nape, back, sides, crown, bangs, then a few loose strands. More than ten loose strands looks like straw.
+- 2026-12-29: The orange-haired adventurer's top, underwear and vest trim have small holes of their own. Fix them when she moves to the new base.
+- 2026-12-29: Test slicing with random cuts, not chosen ones. Chosen cuts passed while flat-sided props still had hairline cracks.

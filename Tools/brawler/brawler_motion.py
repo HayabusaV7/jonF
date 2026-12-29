@@ -1,8 +1,8 @@
-"""Body-physics test for the mouse woman: idle, two hops, a twist. Springs drive bust, glutes, ears, hair and tail. Tune SPRING and re-run."""
+"""Body-physics test for any woman on the shared base: idle, two hops, a twist. Springs drive bust, glutes, ears, hair and tail. Tune SPRING and re-run."""
 import bpy, math, numpy as np
 FPS, SUB = 30, 8
 #            speed (Hz), damping (0 = bounces forever, 1 = none), furthest travel (m or radians)
-SPRING = {"Bust":(2.6,.18,.056),"Glute":(3.4,.32,.020),"Ear":(3.8,.22,.55),"Side":(2.0,.30,.70),"Back":(1.9,.32,.60),"Tail":(1.5,.30,.60),"Pony":(1.9,.30,.42)}
+SPRING = {"Bust":(2.6,.18,.056),"Glute":(3.4,.32,.020),"Ear":(3.8,.22,.55),"Side":(2.0,.30,.70),"Back":(1.9,.32,.60),"Tail":(1.5,.30,.60),"Pony":(1.9,.30,.42),"Hang":(1.7,.34,.50)}
 # round blockers that hair may not pass through: bone, center, radius
 BLOCK = (("Head",(0,.012,1.462),.112),("Neck",(0,.020,1.300),.062),("Spine2",(0,.012,1.180),.112),("Jiggle_Bust_L",(.061,-.068,1.130),.072),("Jiggle_Bust_R",(-.061,-.068,1.130),.072))
 R = lambda ax, a: (lambda k: np.eye(3)+math.sin(a)*k+(1-math.cos(a))*k@k)(np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]],float))
@@ -33,10 +33,14 @@ def body_state(f):   # hips up/down, sideways, turn, lean, spine turn, height of
 POSE = {      # wrist target, elbow direction, hand direction, finger curl; left then right (x is mirrored for right)
  "Thief":(((.212,-.050,.945),(1,.55,.1),(-.35,-.75,-.55),.45),((.330,-.120,.935),(.6,.8,-.1),(.25,-.55,-.8),.30)),
  "Brawler":(((.158,-.030,.905),(1,.55,.15),(-.35,-.70,-.60),1.25),((.262,-.170,1.135),(.8,.35,-.9),(-.10,-.25,1.),1.35)),
+ "Smith":(((.215,-.035,1.045),(1,.55,.15),(-.40,-.62,-.62),1.15),((.372,-.030,.960),(.7,.9,-.1),(.02,-.30,-1.),.70)),
  "Ranger":(((.318,-.045,.915),(.5,1.,0),(.12,-.25,-1.),.35),((.236,-.050,.945),(1,.55,.1),(-.35,-.75,-.55),.45))}
 def simulate(rig, name, frames=None):
     bones = [b for b in rig.data.bones]; idx = {b.name:i for i, b in enumerate(bones)}; par = [idx[b.parent.name] if b.parent else -1 for b in bones]; H = np.array([b.head_local for b in bones],float); T = np.array([b.tail_local for b in bones],float); REST = np.array([b.matrix_local.to_3x3() for b in bones],float)
-    kind = {i:next(k for k in SPRING if n.startswith("Jiggle_"+k)) for n, i in idx.items() if n.startswith("Jiggle_")}; n = len(bones); D = np.zeros((n,3,3)); P = np.zeros((n,3)); st = {}; out = []; frames = frames or range(-30,END+1); (ltw, lp, lh, lc), (rtw, rp, rh, rc) = POSE[name]
+    kind = {i:next(k for k in SPRING if n.startswith("Jiggle_"+k)) for n, i in idx.items() if n.startswith("Jiggle_")}; n = len(bones); D = np.zeros((n,3,3)); P = np.zeros((n,3)); st = {}; out = []; frames = frames or range(-30,END+1); (ltw, lp, lh, lc), (rtw, rp, rh, rc) = POSE[name]; kz = H[idx["Neck"]][2]/1.2905; kz = 1. if abs(kz-1) < .01 else kz
+    if name in OWN_SIZE: kz = 1.
+    BL_ = [(b,tuple(np.array(c)*kz) if "Bust" not in b or kz == 1 else tuple(H[idx[b]]*.35+T[idx[b]]*.65),r*kz) for b, c, r in BLOCK]; ltw, rtw = tuple(np.array(ltw)*kz), tuple(np.array(rtw)*kz)
+    C_ = {b:np.array(c,float) for b, c, _ in BL_}
     def pose(f, dt):
         z, x, yaw, lean, tw, air, arms = body_state(f % END if f >= 0 else f+END); loc = {}
         at = ATT*(1-ease(np.clip((f%END-52)/12,0,1))*(1-ease(np.clip((f%END-208)/20,0,1)))); hp = H[idx["Hips"]]+np.array([x+.040*at,-lean*.05,z+air-.004*at]); Dh = R(Z,yaw+.10*at)@R(X,lean*.55)@R(Y,-x*1.6-.095*at)
@@ -75,8 +79,8 @@ def simulate(rig, name, frames=None):
                     if a > lim: r = arc(rest,r) if False else (R(unit(np.cross(rest,r)),lim)@rest); v = v*.6
                     q = P[i]+unit(r)*np.linalg.norm(rest)
                     if kind[i] in ('Pony','Back','Side'):
-                        for bn, c, rad in BLOCK:
-                            j = idx[bn]; c = P[j]+D[j]@(np.array(c)-H[j]); g = np.linalg.norm(T[i]-(H[j]+(np.array(c)*0+BC[bn]-H[j]))) ; rr = min(rad,g*.98); o = q-c; l = np.linalg.norm(o)
+                        for bn, c, rad in BL_:
+                            j = idx[bn]; c = P[j]+D[j]@(np.array(c)-H[j]); g = np.linalg.norm(T[i]-(H[j]+(H[j]*0+C_[bn]-H[j]))) ; rr = min(rad,g*.98); o = q-c; l = np.linalg.norm(o)
                             if l < rr: q = c+o*(rr/max(l,1e-6)); v = v-unit(o)*min(0,v@unit(o)); q = P[i]+unit(q-P[i])*np.linalg.norm(rest)
                     st[i][0], st[i][1] = q, v; D[i] = arc(rest,q-P[i])@base
     for f in frames:
@@ -88,11 +92,12 @@ def simulate(rig, name, frames=None):
         if f >= 0: out.append((f,rot,loc))
     return bones, out
 CURL = 1.0
+OWN_SIZE = ("Smith",)                                      # poses already written for that character's own height
 ATT = 1.0                                                # hip-out attitude while idle, 0 to 1
 BC = {b:np.array(c,float) for b, c, _ in BLOCK}
 def apply(rig, name, frames=None, only_last=False):
     from mathutils import Matrix
-    bones, out = simulate(rig,name,frames); act = bpy.data.actions.new(f"AN_Mouse_{name}_PhysicsTest"); rig.animation_data_create(); rig.animation_data.action = act; pbs = [rig.pose.bones[b.name] for b in bones]; prev = {}
+    bones, out = simulate(rig,name,frames); act = bpy.data.actions.new(f"AN_{name}_PhysicsTest"); rig.animation_data_create(); rig.animation_data.action = act; pbs = [rig.pose.bones[b.name] for b in bones]; prev = {}
     if only_last: out = out[-1:]
     for f, rot, loc in out:
         for i, pb in enumerate(pbs):
