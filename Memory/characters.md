@@ -23,4 +23,4 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: When the owner sends a drawing to follow, measure its outline and build from the numbers. Guessing took four tries on the chin.
 - 2026-12-29: Approved chin is now on all four women. Hair caps need a smooth scalp shape; offsetting the measured head makes a flat hat.
 - 2026-12-29: Build limbs and torso as stacked measured cross-sections. Fade one part out where the next takes over, or joins get ledges.
-- 2026-12-29: The four current women are about 5 heads tall. Move them onto the new base once the owner approves it.
+- 2026-12-29: The mouse women are about 5 heads tall and the orange-haired adventurer about 7. Move them onto the new base once the owner approves it.
