@@ -16,9 +16,11 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: Cel-shaded anime look.
 - 2026-12-29: Sleek sci-fi pistol.
 - 2026-12-29: Medieval alien planet with guilds and taverns.
+- 2026-12-29: The version 2 girl's body ("a lot better").
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.
 - 2026-12-28: Clothing built into the body, and furniture built into buildings.
 - 2026-12-28: Weapons that are one solid stick.
 - 2026-12-29: The first style-test girl. Her body lacked detail and her chin was too wide.
+- 2026-12-29: The first face on the version 2 girl. It needed to be more anime and to fit her body.

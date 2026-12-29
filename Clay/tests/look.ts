@@ -15,7 +15,7 @@ export default async function test(page: Page): Promise<void> {
     face(0.6, 4.7, -1.2, 1.35, -1); await page.step(6); await page.screenshot({ path: "1_room.png" });
     testing.hide(true);
     face(-0.95, 2.15, -1.35, 1.42, 1.0); await page.step(8); await page.screenshot({ path: "2_girl.png" });
-    face(-0.90, 1.80, -1.35, 1.60, 1.0); await page.step(8); await page.screenshot({ path: "2b_face.png" });
+    face(-1.05, 1.62, -1.12, 1.50, 1.0); await page.step(8); await page.screenshot({ path: "2b_face.png" });
     face(-0.3, 3.7, -1.35, 0.95, 1.0); await page.step(8); await page.screenshot({ path: "2c_full.png" });
     testing.hide(false);
     const t = targets[1].center; face(3.2, -0.6, t.x, t.y, t.z); await page.step(12); await page.screenshot({ path: "3_red.png" });

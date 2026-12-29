@@ -39,7 +39,7 @@ export function celShade(root: Object3D, brighten = 1): void {
         if (source instanceof MeshStandardMaterial) {
             const isFace = name.includes("Head_Flesh") || name.includes("Eye");
             const next = new MeshToonMaterial({ map: source.map, gradientMap: isFace ? RAMP_FACE : RAMP });
-            if (isFace) next.color.setRGB(0.95, 0.90, 0.90); else next.color.setScalar(brighten);
+            if (isFace) next.color.setRGB(0.95, 0.87, 1.36); else next.color.setScalar(brighten);
             if (name.includes("Eye")) {
                 next.alphaTest = 0.5;
                 object.castShadow = false;

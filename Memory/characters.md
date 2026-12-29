@@ -10,3 +10,6 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: Ease face normals toward a ball shape, or cel shading makes ugly nose and cheek shadows.
 - 2026-12-29: A resting A-pose on standard joint directions lets her play any OpenGame clip directly.
 - 2026-12-29: Not done on SK_Girl: finger poses, face shapes for speech, D1 and D2 damage states, slicing.
+- 2026-12-29: Anime face that still reads adult: tight V chin, eyes wider than tall with lifted outer corners, heavy lashes, visible brows, real lips. Round eyes, full cheeks and a tiny mouth read too young.
+- 2026-12-29: Check the face from the side. Fill nose to chin with one straight shape or the mouth sinks in.
+- 2026-12-29: Judge skin match in the game, not in Blender. The face material needs its own tint in `toon.ts`.

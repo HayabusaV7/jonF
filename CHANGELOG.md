@@ -2,6 +2,24 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.1: A new face
+_2026-12-29_
+
+**Changed**
+
+- The adventurer has a new anime face: larger green eyes, sharper lashes and brows, a tight pointed chin, a small nose and a smirk.
+- Her bangs part to show her brows, her hair shine is smoother, and her goggles are smaller.
+
+**Fixed**
+
+- Her face now matches the skin tone of her body.
+
+**Notes for AI models**
+
+- Tools/girl/sculpt.py _head(), and lids(), face_c(), lid_rgba(), iris_rgba() in paint_export.py. Blender scene SK_Girl_v3; v2 is kept. Needs owner approval.
+- bangs list and goggles in Tools/girl/build.py.
+- Face tint in celShade(), Clay/src/core/toon.ts.
+
 ## 0.1.0: Welcome to the tavern
 _2026-12-29_
 

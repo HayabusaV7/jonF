@@ -2,6 +2,28 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.1",
+      "date": "2026-12-29",
+      "title": "A new face",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "The adventurer has a new anime face: larger green eyes, sharper lashes and brows, a tight pointed chin, a small nose and a smirk.",
+          "for_ai": "Tools/girl/sculpt.py _head(), and lids(), face_c(), lid_rgba(), iris_rgba() in paint_export.py. Blender scene SK_Girl_v3; v2 is kept. Needs owner approval."
+        },
+        {
+          "type": "changed",
+          "text": "Her bangs part to show her brows, her hair shine is smoother, and her goggles are smaller.",
+          "for_ai": "bangs list and goggles in Tools/girl/build.py."
+        },
+        {
+          "type": "fixed",
+          "text": "Her face now matches the skin tone of her body.",
+          "for_ai": "Face tint in celShade(), Clay/src/core/toon.ts."
+        }
+      ]
+    },
+    {
       "version": "0.1.0",
       "date": "2026-12-29",
       "title": "Welcome to the tavern",
