@@ -20,6 +20,8 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 - **ART-7** Eyes have detailed irises and move to look at things.
 
 ## 3. Characters and creatures (CHR)
+- **CHR-0** The game is first person. The player sees their own arms, weapon and body, and the full character in mirrors, cutscenes and the character maker.
+- **CHR-9** The main character, placeholder name Jon F, has a Duke Nukem style attitude: cocky, crude one-liners, does not care. Original voice, lines and look.
 - **CHR-1** Every character has removable parts: flesh, bones, hair, clothing, armor. Clothing and armor are never built into the body.
 - **CHR-2** Clothing and armor break in visible damage states that reveal the layer underneath: armor, then shirt, then underwear (a bra on women).
 - **CHR-3** Any enemy can be split wherever the blade passes, in the spirit of Afro Samurai (the feel only). Body, armor and clothing all slice cleanly. *How: freeze the pose, copy it to a dynamic mesh, cut it, cap it with a flesh-and-bone material, hand the pieces to physics. Needs a prototype first.*
@@ -38,7 +40,7 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 - **PHY-6** No phasing or jittering objects.
 
 ## 5. Weapons and combat (WPN)
-- **WPN-1** Build weapons one at a time, with good design and polished animation, before starting the next.
+- **WPN-1** Build weapons one at a time, with good design and polished animation, before starting the next. **The pistol is first.**
 - **WPN-2** Aiming should feel like Halo CE (the feel only).
 - **WPN-3** When the reticle is red, aim assist and aim magnetism increase. Smooth, but not too strong.
 - **WPN-4** A sword with a lunge that locks on, as in Halo CE.

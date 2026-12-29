@@ -2,6 +2,23 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.0.2",
+      "date": "2026-12-28",
+      "title": "First look at the style",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Built the first style-test character, shown with strong and subtle pixels.",
+          "for_ai": "Scene StyleTest_Girl in Blender/Jon F.blend, rebuilt by Tools/build_style_test.py. Style test only: unrigged, no damage states, body flesh is one mesh, no back view check. Not a final character."
+        },
+        {
+          "type": "changed",
+          "text": "Jon F is now a first-person game, and the first weapon will be a pistol.",
+          "for_ai": "CHR-0, CHR-9, WPN-1 and Memory/DECISIONS.md."
+        }
+      ]
+    },
+    {
       "version": "0.0.1",
       "date": "2026-12-28",
       "title": "The groundwork",

@@ -1,1 +1,2 @@
 label,sector,description,parts,support,source_file,unreal_path,made_with,ai_made,status,locked_by,notes
+SK_Girl_StyleTest,characters,Style-test woman for comparing pixel strength,body; head; hands; hair; top; vest; shorts; boots; belt; holster; goggles,floor,Blender/Jon F.blend scene StyleTest_Girl,,"Claude, Blender script",yes,style test,,Needs owner approval on look

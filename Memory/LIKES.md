@@ -11,6 +11,8 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-28: Weapons with moving parts.
 - 2026-12-28: Tight, smaller levels with platforming.
 - 2026-12-28: Light rays through mist, blue haze in the distance, rippling reflections.
+- 2026-12-28: Strong, visible pixels.
+- 2026-12-28: A cocky hero with Duke Nukem's attitude.
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.

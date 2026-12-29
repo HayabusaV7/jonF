@@ -37,5 +37,7 @@ Written from the six references the owner sent on 2026-12-28. The images are oth
 - **No real logos.** One reference has band logos on its shirts. Invent our own graphics.
 
 ## Still to decide with the owner
-1. How visible should the pixels be: strong, as in the mouse-eared reference, or subtle, as in the helmet reference?
-2. Outlines on everything, or characters only?
+- Outlines on everything, or characters only?
+
+## Decided
+- **Pixels are strong to start** (owner, 2026-12-28).
