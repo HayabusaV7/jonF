@@ -28,6 +28,7 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | `JfLayers` | Which clothes still hold after a cut, and which come loose. Same rules as `Tools/slicing/layers.py` |
 | `JfDrape` | Soft cloth for cut clothes. Same rules as `Tools/slicing/drape.py` |
 | `JfGarment`, `JfWear.cpp` | A cut garment on her, on a piece of her or on the floor, and the code that hangs it there |
+| `JfShape` | Everything a slash needs, worked out in the background: the cut, the clothes and the finished shapes |
 | `JfBlood` | The blood setting and a small cartoon splash |
 | `JfPlayer` | First-person sword and foam ball, on-screen help, and the self-test |
 

@@ -280,89 +280,118 @@ void AJfFighter::Dent(const FVector& At, const FVector& Push, float Radius)
 }
 bool AJfFighter::Trace(const FVector& From, const FVector& Dir, FJfHit& Out) const
 {
-	auto Test = [&](const FJfMesh& M, const FTransform& T)
-	{
-		const FVector O = T.InverseTransformPosition(From), R = T.InverseTransformVectorNoScale(Dir);
-		bool bHit = false;
-		for (int32 t = 0; t < M.Slot.Num(); ++t)
-		{
-			if (M.Slot[t] == 7) continue;
-			const int32 a = M.Tri[t * 3], b = M.Tri[t * 3 + 1], c = M.Tri[t * 3 + 2];
-			const FVector A(M.Pos[a]), E1 = FVector(M.Pos[b]) - A, E2 = FVector(M.Pos[c]) - A, H = R ^ E2;
-			const double Det = E1 | H;
-			if (FMath::Abs(Det) < 1e-9) continue;
-			const double F = 1 / Det;
-			const FVector S = O - A;
-			const double u = F * (S | H);
-			if (u < 0 || u > 1) continue;
-			const FVector Q = S ^ E1;
-			const double v = F * (R | Q);
-			if (v < 0 || u + v > 1) continue;
-			const double d = F * (E2 | Q);
-			if (d > 1 && (Out.Distance <= 0 || d < Out.Distance))
-			{
-				Out.Distance = d;
-				Out.At = From + Dir * d;
-				FVector N = T.TransformVectorNoScale((E1 ^ E2).GetSafeNormal());
-				Out.Normal = (N | Dir) > 0 ? -N : N;
-				Out.Soft = FMath::Max3(M.UV1[a].Y, M.UV1[b].Y, M.UV1[c].Y);
-				bHit = true;
-			}
-		}
-		return bHit;
-	};
 	if (bWhole)
 	{
-		if (!Info) return false;
 		FJfMesh M;
 		int32 W;
-		return JfCutter::ReadPose(Body, *Info, M, W) && Test(M, Body->GetComponentTransform());
+		return Info && JfCutter::ReadPose(Body, *Info, M, W) && JfShape::Trace(M, Body->GetComponentTransform(), From, Dir, Out);
 	}
 	bool b = false;
 	for (AJfPiece* P : Pieces)
-		if (IsValid(P)) b |= Test(P->Mesh, P->GetActorTransform());
+		if (IsValid(P)) b |= JfShape::Trace(P->Shape->Mesh, P->GetActorTransform(), From, Dir, Out);
 	return b;
 }
-/** One slash at a whole character, worked out in the background. Everything in here is plain data, so no other thread touches an actor. */
+/** One slash, worked out in the background, with a job for everything the blade may touch. Jobs hold plain data, so no other thread touches an actor.
+ */
 struct FJfPlan
 {
-	FVector Eye, RayA, RayB, E, A, B, N = FVector::UpVector;
+	struct FTask
+	{
+		TSharedPtr<FJfJob> Job;
+		TWeakObjectPtr<AJfPiece> Piece;
+		TWeakObjectPtr<AJfGarment> Garment;
+		TFuture<void> Done;
+	};
+	FVector Eye, RayA, RayB;
 	float Reach = 0;
-	bool bHeavy = false, bCut = false;
-	FTransform T;
-	TSharedPtr<FJfInfo> Info;
-	const FJfSewn* Sewn = nullptr;
-	int32 Welds = 0;
-	FJfMesh M;
-	TArray<FJfBone> Bones;
-	TArray<FJfChunk> Chunks;
-	TArray<FJfIsle> Isles;
-	double PoseMs = 0, CutMs = 0, JudgeMs = 0;
-	TFuture<void> Done;
+	bool bHeavy = false;
+	double ReadyMs = 0;
+	TArray<FTask> Tasks;
 	bool Is(const FVector& InEye, const FVector& InA, const FVector& InB, float InReach, bool bInHeavy) const
 	{
 		return bHeavy == bInHeavy && Reach == InReach && Eye.Equals(InEye) && RayA.Equals(InA) && RayB.Equals(InB);
 	}
-	void Work()
-	{
-		const double T0 = FPlatformTime::Seconds();
-		FJfWear Cloth;
-		bCut = Sewn && JfCutter::Cut(M, {}, Bones, *Info, E, A, B, Reach, bHeavy, Welds, Chunks, Cloth, N);
-		const double T1 = FPlatformTime::Seconds();
-		if (bCut) JfLayers::Judge(*Info, *Sewn, Cloth, Bones, Isles);
-		CutMs = (T1 - T0) * 1000;
-		JudgeMs = (FPlatformTime::Seconds() - T1) * 1000;
-	}
 };
 bool AJfFighter::IsReady() const
 {
-	return !Plan || Plan->Done.IsReady();
+	if (Plan)
+		for (const FJfPlan::FTask& K : Plan->Tasks)
+			if (!K.Done.IsReady()) return false;
+	return true;
 }
 void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& RayB, float Reach, bool bHeavy)
 {
-	Plan.Reset(); // one that is still at work keeps its own data alive and is then forgotten
+	Plan.Reset(); // jobs that are still at work keep their own data alive and are then forgotten
 	Body->bPauseAnims = false;
-	if (!Info || !bWhole) return;
+	if (!Info) return;
+	const double T0 = FPlatformTime::Seconds();
+	Plan = MakeShared<FJfPlan>();
+	Plan->Eye = Eye;
+	Plan->RayA = RayA;
+	Plan->RayB = RayB;
+	Plan->Reach = Reach;
+	Plan->bHeavy = bHeavy;
+	const TSharedPtr<const TSet<int32>> Gone = MakeShared<TSet<int32>>(Displaced);
+	const FJfSewn* Sewn = JfCutter::Sewn(Body);
+	const FVector Way = (RayA ^ RayB).GetSafeNormal();
+	auto Begin = [&](FJfJob::EKind Kind, const FTransform& T, bool bThrough)
+	{
+		TSharedPtr<FJfJob> J = MakeShared<FJfJob>();
+		J->Kind = Kind;
+		J->Who = Who;
+		J->Info = Info;
+		J->Sewn = Sewn;
+		J->T = T;
+		J->Eye = Eye;
+		J->RayA = RayA;
+		J->RayB = RayB;
+		J->Reach = Reach;
+		J->bHeavy = bThrough;
+		J->Gone = Gone;
+		return J;
+	};
+	auto Start = [&](const TSharedPtr<FJfJob>& J, AJfPiece* P, AJfGarment* G)
+	{
+		J->Welds = Welds;
+		FJfPlan::FTask K;
+		K.Job = J;
+		K.Piece = P;
+		K.Garment = G;
+		K.Done = Async(EAsyncExecution::ThreadPool, [J] { J->Work(); });
+		Plan->Tasks.Add(MoveTemp(K));
+	};
+	auto Meets = [&](const FBoxSphereBounds& B) // can the flat fan of the blade touch this box
+	{
+		const FVector D = B.Origin - Eye, X = B.BoxExtent + FVector(4);
+		return FMath::Abs(D | Way) <= X.X * FMath::Abs(Way.X) + X.Y * FMath::Abs(Way.Y) + X.Z * FMath::Abs(Way.Z) &&
+			   D.Size() <= Reach + B.SphereRadius + 4;
+	};
+	for (AJfGarment* G : Wear) // what lies on the floor can be cut again
+		if (IsValid(G) && G->Loose() && Meets(G->Cloth->Bounds))
+		{
+			const TSharedPtr<FJfJob> J = Begin(FJfJob::EKind::Floor, G->Space(), true);
+			G->Current(J->T, J->More.AddDefaulted_GetRef());
+			Start(J, nullptr, G);
+		}
+	if (!bWhole)
+	{
+		for (AJfPiece* P : Pieces)
+		{
+			if (!IsValid(P)) continue;
+			bool bMeets = Meets(P->Skin->Bounds);
+			for (AJfGarment* G : Wear)
+				if (!bMeets && IsValid(G) && G->Piece == P) bMeets = Meets(G->Cloth->Bounds);
+			if (!bMeets) continue;
+			const TSharedPtr<FJfJob> J = Begin(FJfJob::EKind::Piece, P->GetActorTransform(), bHeavy);
+			J->Shape = P->Shape;
+			J->Bones = P->Bones;
+			for (AJfGarment* G : Wear)
+				if (IsValid(G) && G->Piece == P) G->Current(J->T, J->More.AddDefaulted_GetRef());
+			Start(J, P, nullptr);
+		}
+		Plan->ReadyMs = (FPlatformTime::Seconds() - T0) * 1000;
+		return;
+	}
 	// a quick look first: does the blade come anywhere near her
 	const FVector Low = GetActorLocation() - FVector(0, 0, 80), High = GetActorLocation() + FVector(0, 0, 125);
 	bool bNear = false;
@@ -374,16 +403,17 @@ void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& R
 		bNear = FVector::Dist(P, Q) < 62;
 	}
 	if (!bNear) return;
-	const double T0 = FPlatformTime::Seconds();
 	DriveArms(); // so the shape keys belong to the very pose that is cut
-	TSharedPtr<FJfPlan> P = MakeShared<FJfPlan>();
-	int32 Fresh = 0;
-	if (!JfCutter::ReadPose(Body, *Info, P->M, Fresh)) return;
-	Welds = FMath::Max(Welds, Fresh);
-	FullSize = P->M.Slot.Num();
-	Undress(P->M); // clothes that were cut before hang differently now
 	const FTransform T = Body->GetComponentTransform();
-	TArray<FJfBone> Bones;
+	const TSharedPtr<FJfJob> J = Begin(FJfJob::EKind::Whole, T, bHeavy);
+	int32 Fresh = 0;
+	if (!JfCutter::ReadPose(Body, *Info, J->Pose, Fresh)) return;
+	Welds = FMath::Max(Welds, Fresh);
+	FullSize = J->Pose.Slot.Num();
+	J->Sewn = JfCutter::Sewn(Body); // the first pose makes it
+	J->Taken = Taken;
+	for (AJfGarment* G : Wear)
+		if (IsValid(G) && G->OnBody()) G->Current(T, J->More.AddDefaulted_GetRef());
 	for (auto& K : Info->Bones)
 		for (const TCHAR* S : {TEXT(""), TEXT("Left"), TEXT("Right")})
 		{
@@ -405,158 +435,133 @@ void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& R
 					const int32 Nk = Body->GetBoneIndex(TEXT("Neck"));
 					if (Nk != INDEX_NONE)
 					{
-						Bones.Add({P0, T.InverseTransformPosition(Body->GetBoneLocation(TEXT("Neck"))), K.Value, Bn});
+						J->Bones.Add({P0, T.InverseTransformPosition(Body->GetBoneLocation(TEXT("Neck"))), K.Value, Bn});
 						continue;
 					}
 				}
-				Bones.Add({P0, P1, K.Value, Bn});
+				J->Bones.Add({P0, P1, K.Value, Bn});
 			}
 		}
-	P->Eye = Eye;
-	P->RayA = RayA;
-	P->RayB = RayB;
-	P->E = T.InverseTransformPosition(Eye);
-	P->A = T.InverseTransformVectorNoScale(RayA);
-	P->B = T.InverseTransformVectorNoScale(RayB);
-	P->Reach = Reach;
-	P->bHeavy = bHeavy;
-	P->T = T;
-	P->Info = Info;
-	P->Sewn = JfCutter::Sewn(Body);
-	P->Welds = Welds;
-	P->Bones = MoveTemp(Bones);
-	P->PoseMs = (FPlatformTime::Seconds() - T0) * 1000;
 	Body->bPauseAnims = ClipLeft > 0; // a hop holds still for a blink, or she would jump back to where the cut was worked out
-	Plan = P;
-	P->Done = Async(EAsyncExecution::ThreadPool, [P] { P->Work(); });
+	Start(J, nullptr, nullptr);
+	Plan->ReadyMs = (FPlatformTime::Seconds() - T0) * 1000;
 }
 bool AJfFighter::Slash(const FVector& Eye, const FVector& RayA, const FVector& RayB, const FVector& Swipe, float Reach, bool bHeavy)
 {
 	if (!Info) return false;
 	const double T0 = FPlatformTime::Seconds();
+	if (!Plan || !Plan->Is(Eye, RayA, RayB, Reach, bHeavy)) Ready(Eye, RayA, RayB, Reach, bHeavy);
+	const TSharedPtr<FJfPlan> Now = MoveTemp(Plan);
+	Plan.Reset();
+	Body->bPauseAnims = false;
+	if (!Now) return false;
 	bool bAny = false;
-	FVector N;
-	TArray<AJfGarment*> OnFloor;
-	for (AJfGarment* G : Wear)
-		if (IsValid(G) && G->Loose()) OnFloor.Add(G);
-	auto Local = [&](const FTransform& T, FVector& E, FVector& A, FVector& B)
+	double Waited = 0, Slow = 0;
+	for (FJfPlan::FTask& K : Now->Tasks)
 	{
-		E = T.InverseTransformPosition(Eye);
-		A = T.InverseTransformVectorNoScale(RayA);
-		B = T.InverseTransformVectorNoScale(RayB);
-	};
-	if (bWhole)
-	{
-		if (!Plan || !Plan->Is(Eye, RayA, RayB, Reach, bHeavy)) Ready(Eye, RayA, RayB, Reach, bHeavy);
-		const TSharedPtr<FJfPlan> Now = MoveTemp(Plan);
-		Plan.Reset();
-		Body->bPauseAnims = false;
-		if (!Now) return CutLoose(Eye, RayA, RayB, Reach, Swipe, OnFloor);
-		Now->Done.Wait();
 		const double T1 = FPlatformTime::Seconds();
-		const FTransform T = Now->T;
-		const FVector E = Now->E;
-		const TArray<FJfBone>& Bones = Now->Bones;
-		TArray<FJfChunk>& Ch = Now->Chunks;
-		TArray<FJfIsle>& Isles = Now->Isles;
-		const bool bCut = Now->bCut;
-		N = Now->N;
-		Welds = FMath::Max(Welds, Now->Welds);
-		if (bCut) Note(Isles);
-		UE_LOG(LogTemp, Display, TEXT("JonF timing: pose %.0f ms, in the background: cut %.0f ms, clothes %.0f ms. Waited %.0f ms"), Now->PoseMs,
-			   Now->CutMs, Now->JudgeMs, (T1 - T0) * 1000);
-		if (!bCut || Ch.Num() < 2) // she stays in one piece. Her clothes may not
+		K.Done.Wait();
+		Waited += FPlatformTime::Seconds() - T1;
+		FJfJob& J = *K.Job;
+		Slow = FMath::Max(Slow, J.CutMs + J.ClothMs + J.ShapeMs);
+		Welds = FMath::Max(Welds, J.Welds);
+		if (!J.bCut && !J.bHit) continue;
+		if (J.Kind == FJfJob::EKind::Whole && bWhole)
+			Part(J, Swipe);
+		else if (J.Kind == FJfJob::EKind::Piece && K.Piece.IsValid())
 		{
-			if (bCut) Redress(Isles, T, Swipe);
-			FJfHit H;
-			if (Trace(Eye, (RayA + RayB).GetSafeNormal(), H) && H.Distance < Reach) Ripple(H.At, Swipe.GetSafeNormal() * (.5f + 2 * H.Soft), 9);
-			const bool bLoose = CutLoose(Eye, RayA, RayB, Reach, Swipe, OnFloor);
-			UE_LOG(LogTemp, Display, TEXT("JonF cut %s, %s: clothes %s, %.0f ms"), *Who, bHeavy ? TEXT("heavy") : TEXT("light"),
-				   bCut ? TEXT("yes") : TEXT("no"), (FPlatformTime::Seconds() - T0) * 1000);
-			return bCut || bLoose;
-		}
-		bWhole = false;
-		Body->SetVisibility(false, true);
-		Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		DropWear(nullptr);
-		Dress(Ch, Isles);
-		TArray<AJfPiece*> Made;
-		const double T2 = FPlatformTime::Seconds();
-		SpawnPieces(Ch, T, Bones, N, Swipe, true, FVector::ZeroVector, &Made);
-		const double T3 = FPlatformTime::Seconds();
-		HangOn(Isles, Made, T, Swipe, FVector::ZeroVector);
-		UE_LOG(LogTemp, Display, TEXT("JonF timing: pieces %.0f ms, clothes %.0f ms"), (T3 - T2) * 1000, (FPlatformTime::Seconds() - T3) * 1000);
-		// Pieces have no bones, so their soft parts wobble in the material only: the two nearest to the cut, for about half a second
-		if (Soft() && Pieces.Num())
-		{
-			TArray<FVector> Mid;
-			TArray<float> Size;
-			Soft()->Middles(Mid, Size);
-			const FVector Flat = T.TransformVectorNoScale(N).GetSafeNormal(), From = T.TransformPosition(E);
-			auto Off = [&](int32 i) { return FMath::Abs((Mid[i] - From) | Flat); }; // how far a part is from the plane of the cut
-			TArray<int32> Order;
-			for (int32 i = 0; i < Mid.Num(); ++i)
-				if (Off(i) < 40) Order.Add(i);
-			Order.Sort([&](int32 a, int32 b) { return Off(a) < Off(b); });
-			for (int32 i = 0; i < FMath::Min(2, Order.Num()); ++i)
-				Dent(Mid[Order[i]], Swipe.GetSafeNormal() * FMath::Lerp(2.2, .8, Off(Order[i]) / 40), Size[Order[i]]);
-		}
-		bAny = true;
-	}
-	else
-		for (AJfPiece* P : TArray<TObjectPtr<AJfPiece>>(Pieces))
-		{
-			if (!IsValid(P)) continue;
-			const FTransform T = P->GetActorTransform();
-			FVector E, A, B;
-			Local(T, E, A, B);
-			TArray<FJfChunk> Ch;
-			TArray<FJfIsle> Isles;
-			FJfMesh M;
-			M.Append(P->Mesh, false);
-			for (AJfGarment* G : Wear)
-				if (IsValid(G) && G->Piece == P) G->Current(T, M);
-			if (!Cut(M, P->Caps, P->Bones, T, E, A, B, Reach, bHeavy, Ch, Isles, N)) continue;
+			AJfPiece* P = K.Piece.Get();
+			const FTransform T = P->GetActorTransform(); // it may have fallen a little further since
 			const bool bStood = P->bStanding || P->Wait > 0;
 			const FVector V = P->Skin->IsSimulatingPhysics() ? P->Skin->GetPhysicsLinearVelocity() : FVector::ZeroVector;
-			const TArray<FJfBone> Bn = P->Bones;
+			Displaced.Append(J.Went);
 			Pieces.Remove(P);
 			DropWear(P);
-			Dress(Ch, Isles);
 			TArray<AJfPiece*> Made;
-			SpawnPieces(Ch, T, Bn, N, Swipe, bStood, V, &Made);
-			HangOn(Isles, Made, T, Swipe, V);
+			SpawnPieces(J.Pieces, T, J.Bones, J.N, Swipe, bStood, V, &Made);
+			HangOn(J.Loose, Made, T, Swipe, V);
 			P->Destroy();
-			bAny = true;
 		}
-	bAny |= CutLoose(Eye, RayA, RayB, Reach, Swipe, OnFloor);
-	if (bAny) UE_LOG(LogTemp, Display, TEXT("JonF cut %s: %d pieces, %.0f ms"), *Who, Pieces.Num(), (FPlatformTime::Seconds() - T0) * 1000);
+		else if (J.Kind == FJfJob::EKind::Floor && K.Garment.IsValid())
+		{
+			Displaced.Append(J.Went);
+			Wear.Remove(K.Garment.Get());
+			K.Garment->Destroy();
+			HangOn(J.Loose, {}, J.T, Swipe * .3, FVector::ZeroVector);
+		}
+		else
+			continue;
+		bAny |= J.bCut;
+	}
+	if (Now->Tasks.Num())
+		UE_LOG(LogTemp, Display, TEXT("JonF cut %s, %s: %s, %d pieces, %.0f ms. Getting ready %.0f ms, %d jobs, longest %.0f ms, waited %.0f ms"),
+			   *Who, bHeavy ? TEXT("heavy") : TEXT("light"), bAny ? TEXT("yes") : TEXT("no"), Pieces.Num(), (FPlatformTime::Seconds() - T0) * 1000,
+			   Now->ReadyMs, Now->Tasks.Num(), Slow, Waited * 1000);
 	return bAny;
 }
-void AJfFighter::SpawnPieces(TArray<FJfChunk>& Chunks, const FTransform& At, const TArray<FJfBone>& Bones, const FVector& Normal,
+/** The blade reached her while she was whole. */
+void AJfFighter::Part(FJfJob& J, const FVector& Swipe)
+{
+	const FTransform T = J.T;
+	Displaced.Append(J.Went);
+	if (!J.Pieces.Num()) // she stays in one piece. Her clothes may not
+	{
+		if (J.bCut) Redress(J, Swipe);
+		if (J.bHit) Ripple(J.Hit.At, Swipe.GetSafeNormal() * (.5f + 2 * J.Hit.Soft), 9);
+		return;
+	}
+	const FVector E = T.InverseTransformPosition(J.Eye), N = J.N;
+	bWhole = false;
+	Body->SetVisibility(false, true);
+	Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	DropWear(nullptr);
+	TArray<AJfPiece*> Made;
+	const double T2 = FPlatformTime::Seconds();
+	SpawnPieces(J.Pieces, T, J.Bones, N, Swipe, true, FVector::ZeroVector, &Made);
+	const double T3 = FPlatformTime::Seconds();
+	HangOn(J.Loose, Made, T, Swipe, FVector::ZeroVector);
+	UE_LOG(LogTemp, Display, TEXT("JonF timing: pieces %.0f ms, clothes %.0f ms. In the background: cut %.0f, clothes %.0f, shapes %.0f ms"),
+		   (T3 - T2) * 1000, (FPlatformTime::Seconds() - T3) * 1000, J.CutMs, J.ClothMs, J.ShapeMs);
+	// Pieces have no bones, so their soft parts wobble in the material only: the two nearest to the cut, for about half a second
+	if (Soft() && Pieces.Num())
+	{
+		TArray<FVector> Mid;
+		TArray<float> Size;
+		Soft()->Middles(Mid, Size);
+		const FVector Flat = T.TransformVectorNoScale(N).GetSafeNormal(), From = T.TransformPosition(E);
+		auto Off = [&](int32 i) { return FMath::Abs((Mid[i] - From) | Flat); }; // how far a part is from the plane of the cut
+		TArray<int32> Order;
+		for (int32 i = 0; i < Mid.Num(); ++i)
+			if (Off(i) < 40) Order.Add(i);
+		Order.Sort([&](int32 a, int32 b) { return Off(a) < Off(b); });
+		for (int32 i = 0; i < FMath::Min(2, Order.Num()); ++i)
+			Dent(Mid[Order[i]], Swipe.GetSafeNormal() * FMath::Lerp(2.2, .8, Off(Order[i]) / 40), Size[Order[i]]);
+	}
+}
+void AJfFighter::SpawnPieces(const TArray<TSharedPtr<FJfShape>>& Chunks, const FTransform& At, const TArray<FJfBone>& Bones, const FVector& Normal,
 							 const FVector& Swipe, bool bStood, const FVector& Vel, TArray<AJfPiece*>* Made)
 {
 	const FVector N = At.TransformVectorNoScale(Normal);
 	FVector Mid = FVector::ZeroVector;
 	TArray<AJfPiece*> New;
-	for (FJfChunk& C : Chunks)
+	for (const TSharedPtr<FJfShape>& C : Chunks)
 	{
-		const bool bFront = C.bFront;
-		const float Share = (float)C.Mesh.Slot.Num() / FullSize;
+		const bool bFront = C->bFront;
+		const float Share = (float)C->Mesh.Slot.Num() / FullSize;
 		FActorSpawnParameters Sp;
 		Sp.Owner = this;
 		Sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		AJfPiece* P = GetWorld()->SpawnActor<AJfPiece>(AJfPiece::StaticClass(), At, Sp);
 		if (Made) Made->Add(P);
 		if (!P) continue;
-		P->Build(this, MoveTemp(C), Bones);
+		P->Build(this, C, Bones);
 		Pieces.Add(P);
 		New.Add(P);
 		const FVector Away = bFront ? N : -N,
 					  Flat = (FMath::Abs(N.Z) > .45 ? FVector(Swipe.X, Swipe.Y, 0) : FVector(Away.X, Away.Y, 0) + FVector(Swipe.X, Swipe.Y, 0) * .15)
 								 .GetSafeNormal();
-		const bool bFeet = P->bFeet && P->Low < GetActorLocation().Z - 85 + 5;
-		const bool bBoth = P->bFoot[0] && P->bFoot[1];
+		const bool bFeet = C->bFeet && P->Low < GetActorLocation().Z - 85 + 5;
+		const bool bBoth = C->bFoot[0] && C->bFoot[1];
 		P->bStanding = bStood && bFeet && bBoth && Share > .55f;
 		if (P->bStanding) continue;
 		if (Chunks.Num() == 1) // only clothes came off this piece, so it goes on as it was
@@ -567,7 +572,7 @@ void AJfFighter::SpawnPieces(TArray<FJfChunk>& Chunks, const FTransform& At, con
 		if (bStood && bFeet && !bBoth && Share > .3f && Away.Z > .2) // lost a leg: she tips over to the side with no foot under it
 		{
 			P->Wait = .30f;
-			const FVector D = P->GetActorTransform().TransformVectorNoScale(P->Middle - P->FootMiddle);
+			const FVector D = P->GetActorTransform().TransformVectorNoScale(C->Middle - C->FootMiddle);
 			P->Tip = FVector(D.X, D.Y, 0).GetSafeNormal(UE_SMALL_NUMBER, Flat);
 			continue;
 		}
@@ -591,9 +596,9 @@ void AJfFighter::SpawnPieces(TArray<FJfChunk>& Chunks, const FTransform& At, con
 	if (New.Num())
 	{
 		for (AJfPiece* P : New)
-			if (P->Caps.Num())
+			if (P->Shape->Caps.Num())
 			{
-				const FJfCap& C = P->Caps.Last();
+				const FJfCap& C = P->Shape->Caps.Last();
 				for (const FVector& V : C.Pos) Mid += V / C.Pos.Num();
 				Mid = P->GetActorTransform().TransformPosition(Mid);
 				break;
@@ -606,7 +611,7 @@ void AJfFighter::SpawnPieces(TArray<FJfChunk>& Chunks, const FTransform& At, con
 	{
 		int32 B = 0;
 		for (int32 i = 1; i < Pieces.Num(); ++i)
-			if (Pieces[i]->Mesh.Slot.Num() < Pieces[B]->Mesh.Slot.Num()) B = i;
+			if (Pieces[i]->Shape->Mesh.Slot.Num() < Pieces[B]->Shape->Mesh.Slot.Num()) B = i;
 		Pieces[B]->Destroy();
 		Pieces.RemoveAt(B);
 	}
@@ -628,104 +633,27 @@ AJfPiece::AJfPiece()
 	Ink->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Ink->SetCastShadow(false);
 }
-static TArray<FVector> JfSpread(const TArray<FVector>& P, int32 Want) // a few points that cover the whole shape
+static void JfShow(UProceduralMeshComponent* To, int32 Section, const FJfFace& F)
 {
-	TArray<FVector> O;
-	if (!P.Num()) return O;
-	TArray<double> D;
-	D.Init(1e18, P.Num());
-	int32 K = 0;
-	for (int32 i = 0; i < P.Num(); ++i)
-		if (P[i].Z < P[K].Z) K = i;
-	for (int32 n = 0; n < Want; ++n)
-	{
-		O.Add(P[K]);
-		double B = 0;
-		int32 Bi = 0;
-		for (int32 i = 0; i < P.Num(); ++i)
-		{
-			D[i] = FMath::Min(D[i], FVector::DistSquared(P[i], P[K]));
-			if (D[i] > B)
-			{
-				B = D[i];
-				Bi = i;
-			}
-		}
-		if (B < .16) break;
-		K = Bi;
-	}
-	return O;
+	To->CreateMeshSection_LinearColor(Section, F.V, F.T, F.N, F.A, F.B, F.C, F.D, {}, {}, false);
 }
-void AJfPiece::Build(AJfFighter* From, FJfChunk&& Chunk, const TArray<FJfBone>& InBones)
+void AJfPiece::Build(AJfFighter* From, const TSharedPtr<FJfShape>& In, const TArray<FJfBone>& InBones)
 {
 	Owner_ = From;
-	Mesh = MoveTemp(Chunk.Mesh);
-	Caps = MoveTemp(Chunk.Caps);
+	Shape = In;
 	Bones = InBones;
-	const FJfInfo& Info = *From->Info;
-	const int32 NV = Mesh.Num(), NT = Mesh.Slot.Num();
-	// shading: smooth across every seam, flat on hard parts
-	TMap<int32, FVector> Acc;
-	Acc.Reserve(NV);
-	TArray<FVector> Face;
-	Face.SetNumUninitialized(NT);
-	for (int32 t = 0; t < NT; ++t)
+	for (const FJfFace& F : Shape->Faces)
 	{
-		const FVector A(Mesh.Pos[Mesh.Tri[t * 3]]), B(Mesh.Pos[Mesh.Tri[t * 3 + 1]]), C(Mesh.Pos[Mesh.Tri[t * 3 + 2]]);
-		Face[t] = (C - A) ^ (B - A);
-		for (int32 k = 0; k < 3; ++k) Acc.FindOrAdd(Mesh.Weld[Mesh.Tri[t * 3 + k]], FVector::ZeroVector) += Face[t];
+		JfShow(Skin, F.Slot, F);
+		if (From->Looks[F.Slot]) Skin->SetMaterial(F.Slot, From->Looks[F.Slot]);
 	}
-	TArray<FVector> IV, IN_;
-	TArray<int32> IT;
-	TArray<FVector2D> I0, I1, I2;
-	for (int32 S = 0; S < 7; ++S)
+	if (Shape->Ink.T.Num())
 	{
-		TArray<FVector> V, N;
-		TArray<int32> T;
-		TArray<FVector2D> A, B, C, D;
-		TMap<int32, int32> Map;
-		for (int32 t = 0; t < NT; ++t)
-		{
-			if (Mesh.Slot[t] != S) continue;
-			const bool bSm = Info.Parts[Mesh.Part[Mesh.Tri[t * 3]]].bSmooth;
-			for (int32 k = 0; k < 3; ++k)
-			{
-				const int32 i = Mesh.Tri[t * 3 + k];
-				int32* Q = bSm ? Map.Find(i) : nullptr;
-				if (Q)
-				{
-					T.Add(*Q);
-					continue;
-				}
-				const int32 n = V.Add(FVector(Mesh.Pos[i]));
-				N.Add((bSm ? Acc[Mesh.Weld[i]] : Face[t]).GetSafeNormal());
-				A.Add(FVector2D(Mesh.UV0[i]));
-				B.Add(FVector2D(Mesh.UV1[i].X + 4, Mesh.UV1[i].Y)); // + 4: the material never hides this one, see HideParts
-				C.Add(FVector2D(Mesh.UV2[i]));
-				D.Add(FVector2D(Mesh.UV3[i]));
-				T.Add(n);
-				if (bSm) Map.Add(i, n);
-			}
-		}
-		if (!T.Num()) continue;
-		Skin->CreateMeshSection_LinearColor(S, V, T, N, A, B, C, D, {}, {}, false);
-		if (From->Looks[S]) Skin->SetMaterial(S, From->Looks[S]);
-		if (S == 6) continue;
-		const int32 B0 = IV.Num();
-		IV.Append(V);
-		IN_.Append(N);
-		I0.Append(A);
-		I1.Append(B);
-		I2.Append(C);
-		for (int32 i : T) IT.Add(B0 + i);
-	}
-	if (IT.Num())
-	{
-		Ink->CreateMeshSection_LinearColor(0, IV, IT, IN_, I0, I1, I2, {}, {}, {}, false);
+		JfShow(Ink, 0, Shape->Ink);
 		if (From->InkLook) Ink->SetMaterial(0, From->InkLook);
 	}
 	int32 Sec = 8;
-	for (FJfCap& C : Caps)
+	for (FJfCap& C : Shape->Caps)
 	{
 		C.Bake();
 		TArray<int32> T;
@@ -752,92 +680,10 @@ void AJfPiece::Build(AJfFighter* From, FJfChunk&& Chunk, const TArray<FJfBone>& 
 		}
 		++Sec;
 	}
-	// collision: a few simple hulls, one per body part, so arms and legs keep their shape when it lands and boots, hair and tail do not sink in
-	struct FHullOf
-	{
-		const TCHAR* Start; // labels that start with this
-		int32 Group;
-		int32 Pieces; // long bendy things need more than one hull
-	};
-	static const FHullOf HullOf[] = {
-		{TEXT("Torso"), 0, 1},		 {TEXT("Neck"), 1, 1},		  {TEXT("Head"), 2, 1},		   {TEXT("Hair_Pony"), 20, 3},
-		{TEXT("Hair_"), 2, 1},		 {TEXT("Horn"), 2, 1},		  {TEXT("Ear_L"), 21, 1},	   {TEXT("Ear_R"), 22, 1},
-		{TEXT("Arm_Upper_L"), 3, 1}, {TEXT("Arm_Upper_R"), 4, 1}, {TEXT("Arm_Fore_L"), 5, 1},  {TEXT("Arm_Fore_R"), 6, 1},
-		{TEXT("Hand_L"), 7, 1},		 {TEXT("Hand_R"), 8, 1},	  {TEXT("Leg_Thigh_L"), 9, 1}, {TEXT("Leg_Thigh_R"), 10, 1},
-		{TEXT("Leg_Shin_L"), 11, 1}, {TEXT("Leg_Shin_R"), 12, 1}, {TEXT("Boot_L"), 11, 1},	   {TEXT("Boot_R"), 12, 1},
-		{TEXT("Tail"), 23, 5},		 {TEXT("Pauldron"), 24, 1},	  {TEXT("Hammer"), 25, 1}};
-	TArray<const FHullOf*> PartHull;
-	for (const FJfPart& Q : Info.Parts)
-	{
-		const FHullOf* Found = nullptr;
-		if (!Q.bBody)
-			for (const FHullOf& H : HullOf)
-				if (!Found && Q.Name.StartsWith(H.Start)) Found = &H;
-		PartHull.Add(Found);
-	}
-	int32 Soles = 0;
-	TMap<int32, TArray<FVector>> Hull;
-	TMap<int32, int32> Split;
-	TArray<FVector> All;
-	FBox Bx(ForceInit);
-	for (int32 i = 0; i < NV; ++i)
-	{
-		const FVector P(Mesh.Pos[i]);
-		Bx += P;
-		Middle += P / NV;
-		const FString& Nm = Info.Parts[Mesh.Part[i]].Name;
-		const int32 Fw = Info.Parts[Mesh.Part[i]].bWorn && !PartHull[Mesh.Part[i]] && Mesh.Org.IsValidIndex(i) ? From->FleshPart(Mesh.Org[i]) : -1;
-		if (const FHullOf* H = PartHull[Fw >= 0 ? Fw : Mesh.Part[i]])
-		{
-			Hull.FindOrAdd(H->Group).Add(P);
-			Split.Add(H->Group, H->Pieces);
-		}
-		if (NV < 1500 || i % 6 == 0) All.Add(P);
-		for (int32 k = 0; k < 2; ++k)
-			if (Nm.StartsWith(k ? TEXT("Boot_R_Sole") : TEXT("Boot_L_Sole")))
-			{
-				bFoot[k] = true;
-				FootMiddle += P;
-				++Soles;
-			}
-		if (!bFeet && (Nm.StartsWith(TEXT("Boot")) || Nm.StartsWith(TEXT("Leg_Shin")))) bFeet = true;
-	}
-	TArray<TArray<FVector>> Hulls;
-	for (auto& H : Hull)
-		if (H.Value.Num() > 12)
-		{
-			TArray<FVector> Q;
-			for (int32 i = 0; i < H.Value.Num(); i += FMath::Max(1, H.Value.Num() / 1200)) Q.Add(H.Value[i]);
-			const TArray<FVector> Mid = JfSpread(Q, Split[H.Key]);
-			TArray<TArray<FVector>> Near;
-			Near.SetNum(Mid.Num());
-			for (const FVector& P : Q)
-			{
-				int32 B = 0;
-				for (int32 k = 1; k < Mid.Num(); ++k)
-					if (FVector::DistSquared(P, Mid[k]) < FVector::DistSquared(P, Mid[B])) B = k;
-				Near[B].Add(P);
-			}
-			for (const TArray<FVector>& P : Near)
-				if (P.Num() > 7) Hulls.Add(JfSpread(P, 40));
-		}
-	if (!Hulls.Num())
-	{
-		TArray<FVector> Q = JfSpread(All, 32);
-		if (Q.Num() < 5 || Bx.GetExtent().GetMin() < .4)
-		{
-			const FVector E = Bx.GetExtent().ComponentMax(FVector(.5)), C = Bx.GetCenter();
-			Q.Reset();
-			for (int32 k = 0; k < 8; ++k) Q.Add(C + E * FVector(k & 1 ? 1 : -1, k & 2 ? 1 : -1, k & 4 ? 1 : -1));
-		}
-		Hulls.Add(Q);
-	}
-	Skin->SetCollisionConvexMeshes(Hulls);
-	if (Soles) FootMiddle /= Soles;
+	Skin->SetCollisionConvexMeshes(Shape->Hulls);
 	Low = 1e9;
-	Cloud.Build(Info, Mesh, From->Displaced);
 	const FTransform T = GetActorTransform();
-	for (const FVector& P : JfSpread(All, 40)) Low = FMath::Min(Low, (float)T.TransformPosition(P).Z);
+	for (const FVector& P : Shape->Spread) Low = FMath::Min(Low, (float)T.TransformPosition(P).Z);
 }
 void AJfPiece::Release(const FVector& V, const FVector& W)
 {
@@ -850,7 +696,7 @@ void AJfPiece::Release(const FVector& V, const FVector& W)
 		B->SetInstanceNotifyRBCollision(false);
 	}
 	const FVector S =
-		FBox(TArray<FVector>(JfSpread(TArray<FVector>{FVector(Skin->Bounds.GetBox().Min), FVector(Skin->Bounds.GetBox().Max)}, 2))).GetSize();
+		FBox(TArray<FVector>(JfShape::Spread(TArray<FVector>{FVector(Skin->Bounds.GetBox().Min), FVector(Skin->Bounds.GetBox().Max)}, 2))).GetSize();
 	Skin->SetMassOverrideInKg(NAME_None, FMath::Clamp(S.X * S.Y * S.Z / 2600., .15, 60.), true);
 	Skin->SetLinearDamping(.05f);
 	Skin->SetAngularDamping(.5f);

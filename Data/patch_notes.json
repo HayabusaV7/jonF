@@ -2,6 +2,18 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.18",
+      "date": "2026-12-30",
+      "title": "Smooth cuts",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "The game no longer stutters when a cut lands, also when you cut pieces that are already on the ground.",
+          "for_ai": "New JfShape.h and JfShape.cpp: FJfJob does the cut, judges the clothes and makes the finished shapes on other threads. AJfFighter::Ready starts the jobs and Slash places the results. Measured in the self-test: 5 to 23 ms per slash that cuts, was 57 to 237."
+        }
+      ]
+    },
+    {
       "version": "0.1.17",
       "date": "2026-12-30",
       "title": "Clothes and armor come apart on their own",

@@ -2,6 +2,17 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.18: Smooth cuts
+_2026-12-30_
+
+**Changed**
+
+- The game no longer stutters when a cut lands, also when you cut pieces that are already on the ground.
+
+**Notes for AI models**
+
+- New JfShape.h and JfShape.cpp: FJfJob does the cut, judges the clothes and makes the finished shapes on other threads. AJfFighter::Ready starts the jobs and Slash places the results. Measured in the self-test: 5 to 23 ms per slash that cuts, was 57 to 237.
+
 ## 0.1.17: Clothes and armor come apart on their own
 _2026-12-30_
 

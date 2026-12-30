@@ -547,14 +547,15 @@ bool FJfFollow::Init(USkeletalMeshComponent* Body, const TArray<FJfMix>& In)
 	const FSkeletalMeshLODRenderData& L = RD->LODRenderData[0];
 	const FSkinWeightVertexBuffer& Skin = *Body->GetSkinWeightBuffer(0);
 	Points = In;
-	TMap<int32, int32> Ren;
-	TArray<int32> Used;
+	TArray<int32> Ren, Used;
+	Ren.Init(-1, L.GetNumVertices());
 	for (FJfMix& M : Points)
 		for (int32 k = 0; k < 3; ++k)
 		{
 			if (M.At[k] < 0) continue;
-			const int32* n = Ren.Find(M.At[k]);
-			M.At[k] = n ? *n : Ren.Add(M.At[k], Used.Add(M.At[k]));
+			int32& n = Ren[M.At[k]];
+			if (n < 0) n = Used.Add(M.At[k]);
+			M.At[k] = n;
 		}
 	for (int32 v : Used)
 	{
@@ -584,9 +585,9 @@ bool FJfFollow::Init(USkeletalMeshComponent* Body, const TArray<FJfMix>& In)
 		FKey Q;
 		Q.Name = K.Name;
 		for (int32 i = 0; i < K.At.Num(); ++i)
-			if (const int32* n = Ren.Find(K.At[i]))
+			if (const int32 n = Ren[K.At[i]]; n >= 0)
 			{
-				Q.At.Add(*n);
+				Q.At.Add(n);
 				Q.Move.Add(K.Move[i]);
 			}
 		if (Q.At.Num()) Keys.Add(MoveTemp(Q));

@@ -205,7 +205,7 @@ void AJfPlayer::SwingAt(float Angle, bool bHeavy)
 	CutB = Rb;
 	CutWay = D;
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) // the cut is worked out while the blade is still on its way
-		if (It->IsWhole() && FVector::Dist(It->GetActorLocation(), O) < JfReach + 250) It->Ready(O, Ra, Rb, JfReach, bHeavySwing);
+		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), O) < JfReach + 250) It->Ready(O, Ra, Rb, JfReach, bHeavySwing);
 }
 void AJfPlayer::Land()
 {

@@ -1,7 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "JfDrape.h"
+#include "JfShape.h"
 #include "JfFighter.generated.h"
 class UAnimSequence;
 class UCapsuleComponent;
@@ -12,13 +12,6 @@ class USkeletalMeshComponent;
 class AJfPiece;
 class AJfGarment;
 class UJfSoftMesh;
-
-/** What a ray hit on a character: how soft it is there, from 0 for firm to 1 for the chest and backside. */
-struct FJfHit
-{
-	FVector At = FVector::ZeroVector, Normal = FVector::UpVector;
-	float Distance = 0, Soft = 0;
-};
 
 /** A test target that stands, breathes, hops, stretches, and can be cut anywhere. */
 UCLASS()
@@ -86,23 +79,16 @@ private:
 	void Dent(const FVector& At, const FVector& Push, float Radius);
 	/** Turns on the shape keys that keep shoulders and armpits right when an arm goes up. */
 	void DriveArms();
-	void SpawnPieces(TArray<FJfChunk>& Chunks, const FTransform& At, const TArray<FJfBone>& Bones, const FVector& Normal, const FVector& Swipe,
-					 bool bStood, const FVector& Vel, TArray<AJfPiece*>* Made = nullptr);
-	// clothes, in JfWear.cpp
-	bool Cut(const FJfMesh& M, const TArray<FJfCap>& Caps, const TArray<FJfBone>& Bones, const FTransform& At, const FVector& Eye,
-			 const FVector& RayA, const FVector& RayB, float Reach, bool bHeavy, TArray<FJfChunk>& Chunks, TArray<FJfIsle>& Isles, FVector& Normal);
-	/** Remembers which clothes are no longer where they were. */
-	void Note(const TArray<FJfIsle>& Isles);
+	void SpawnPieces(const TArray<TSharedPtr<FJfShape>>& Chunks, const FTransform& At, const TArray<FJfBone>& Bones, const FVector& Normal,
+					 const FVector& Swipe, bool bStood, const FVector& Vel, TArray<AJfPiece*>* Made = nullptr);
 	TSharedPtr<struct FJfPlan> Plan;
-	void Undress(FJfMesh& M);
-	void Redress(TArray<FJfIsle>& Isles, const FTransform& At, const FVector& Swipe);
-	void Dress(TArray<FJfChunk>& Chunks, TArray<FJfIsle>& Isles);
-	void HangOn(TArray<FJfIsle>& Isles, const TArray<AJfPiece*>& On, const FTransform& At, const FVector& Swipe, const FVector& Vel);
-	AJfGarment* AddGarment(FJfIsle& I, AJfPiece* On, const FTransform& At, const FVector& Push);
+	void Part(FJfJob& J, const FVector& Swipe);
+	// clothes, in JfWear.cpp
+	void Redress(FJfJob& J, const FVector& Swipe);
+	void HangOn(const TArray<FJfLoose>& Things, const TArray<AJfPiece*>& On, const FTransform& At, const FVector& Swipe, const FVector& Vel);
+	AJfGarment* AddGarment(const TSharedPtr<FJfHang>& I, AJfPiece* On, const FTransform& At, const FVector& Push);
 	void DropWear(AJfPiece* On, bool bFloorToo = false);
-	void ShowUnder();
 	void HideParts();
-	bool CutLoose(const FVector& Eye, const FVector& RayA, const FVector& RayB, float Reach, const FVector& Swipe, const TArray<AJfGarment*>& Which);
 	TSet<int32> Displaced; // welds of clothes that are not where they were, so what is under them shows
 	TArray<bool> Taken;	   // by part: no longer drawn by the body itself
 	UPROPERTY() TObjectPtr<AJfGarment> Under;
@@ -127,16 +113,11 @@ public:
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> CapLooks;
 	UPROPERTY() TObjectPtr<AJfFighter> Owner_;
 	virtual void Tick(float Dt) override;
-	void Build(AJfFighter* From, FJfChunk&& Chunk, const TArray<FJfBone>& InBones);
+	void Build(AJfFighter* From, const TSharedPtr<FJfShape>& In, const TArray<FJfBone>& InBones);
 	void Release(const FVector& Velocity, const FVector& Spin);
-	FJfMesh Mesh;
-	FJfCloud Cloud; // what cloth can lie on
-	TArray<FJfCap> Caps;
+	TSharedPtr<FJfShape> Shape; // its mesh, cut faces and what cloth can lie on
 	TArray<FJfBone> Bones;
-	FVector Middle = FVector::ZeroVector;
-	bool bStanding = false, bFeet = false;
-	bool bFoot[2] = {false, false}; // left and right foot still on this piece
+	bool bStanding = false;
 	float Wait = 0, Low = 0;
-	FVector FootMiddle = FVector::ZeroVector;
 	FVector Tip = FVector::ZeroVector;
 };

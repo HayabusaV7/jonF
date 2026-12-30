@@ -1,0 +1,456 @@
+#include "JfShape.h"
+#include "Async/ParallelFor.h"
+#include "HAL/PlatformTime.h"
+
+static constexpr float JfShown = .15f; // how loose cloth must be before what is under it is drawn
+
+TArray<FVector> JfShape::Spread(const TArray<FVector>& P, int32 Want)
+{
+	TArray<FVector> O;
+	if (!P.Num()) return O;
+	TArray<double> D;
+	D.Init(1e18, P.Num());
+	int32 K = 0;
+	for (int32 i = 0; i < P.Num(); ++i)
+		if (P[i].Z < P[K].Z) K = i;
+	for (int32 n = 0; n < Want; ++n)
+	{
+		O.Add(P[K]);
+		double B = 0;
+		int32 Bi = 0;
+		for (int32 i = 0; i < P.Num(); ++i)
+		{
+			D[i] = FMath::Min(D[i], FVector::DistSquared(P[i], P[K]));
+			if (D[i] > B)
+			{
+				B = D[i];
+				Bi = i;
+			}
+		}
+		if (B < .16) break;
+		K = Bi;
+	}
+	return O;
+}
+static void JfInk(FJfFace& Ink, const FJfFace& F)
+{
+	const int32 B0 = Ink.V.Num();
+	Ink.V.Append(F.V);
+	Ink.N.Append(F.N);
+	Ink.A.Append(F.A);
+	Ink.B.Append(F.B);
+	Ink.C.Append(F.C);
+	for (int32 i : F.T) Ink.T.Add(B0 + i);
+}
+void FJfShape::Make(const FJfInfo& Info, const FJfSewn* Sewn, const TSet<int32>& Gone, FJfChunk&& Chunk)
+{
+	Mesh = MoveTemp(Chunk.Mesh);
+	Caps = MoveTemp(Chunk.Caps);
+	bFront = Chunk.bFront;
+	const int32 NV = Mesh.Num(), NT = Mesh.Slot.Num();
+	// shading: smooth across every seam, flat on hard parts
+	TArray<FVector> Acc, Face;
+	TArray<int32> Same; // points with the same weld share one sum
+	{
+		TMap<int32, int32> First;
+		First.Reserve(NV);
+		Same.SetNumUninitialized(NV);
+		for (int32 i = 0; i < NV; ++i)
+		{
+			const int32* Q = First.Find(Mesh.Weld[i]);
+			Same[i] = Q ? *Q : First.Add(Mesh.Weld[i], i);
+		}
+	}
+	Acc.Init(FVector::ZeroVector, NV);
+	Face.SetNumUninitialized(NT);
+	for (int32 t = 0; t < NT; ++t)
+	{
+		const FVector A(Mesh.Pos[Mesh.Tri[t * 3]]), B(Mesh.Pos[Mesh.Tri[t * 3 + 1]]), C(Mesh.Pos[Mesh.Tri[t * 3 + 2]]);
+		Face[t] = (C - A) ^ (B - A);
+		for (int32 k = 0; k < 3; ++k) Acc[Same[Mesh.Tri[t * 3 + k]]] += Face[t];
+	}
+	int32 Many[7] = {0};
+	for (uint8 S : Mesh.Slot)
+		if (S < 7) ++Many[S];
+	TArray<FJfFace> Made;
+	Made.SetNum(7);
+	ParallelFor(7,
+				[&](int32 S)
+				{
+					if (!Many[S]) return;
+					FJfFace& F = Made[S];
+					F.Slot = S;
+					TArray<int32> Map;
+					Map.Init(-1, NV);
+					F.T.Reserve(Many[S] * 3);
+					for (TArray<FVector>* Q : {&F.V, &F.N}) Q->Reserve(Many[S] * 2);
+					for (TArray<FVector2D>* Q : {&F.A, &F.B, &F.C, &F.D}) Q->Reserve(Many[S] * 2);
+					for (int32 t = 0; t < NT; ++t)
+					{
+						if (Mesh.Slot[t] != S) continue;
+						const bool bSm = Info.Parts[Mesh.Part[Mesh.Tri[t * 3]]].bSmooth;
+						for (int32 k = 0; k < 3; ++k)
+						{
+							const int32 i = Mesh.Tri[t * 3 + k];
+							if (bSm && Map[i] >= 0)
+							{
+								F.T.Add(Map[i]);
+								continue;
+							}
+							const int32 n = F.V.Add(FVector(Mesh.Pos[i]));
+							F.N.Add((bSm ? Acc[Same[i]] : Face[t]).GetSafeNormal());
+							F.A.Add(FVector2D(Mesh.UV0[i]));
+							F.B.Add(FVector2D(Mesh.UV1[i].X + 4, Mesh.UV1[i].Y)); // + 4: the material never hides this one, see HideParts
+							F.C.Add(FVector2D(Mesh.UV2[i]));
+							F.D.Add(FVector2D(Mesh.UV3[i]));
+							F.T.Add(n);
+							if (bSm) Map[i] = n;
+						}
+					}
+				});
+	for (FJfFace& F : Made)
+	{
+		if (!F.T.Num()) continue;
+		if (F.Slot != 6) JfInk(Ink, F);
+		Faces.Add(MoveTemp(F));
+	}
+	auto FleshPart = [&](int32 Weld) { return Sewn && Sewn->Flesh.IsValidIndex(Weld) ? (int32)Sewn->Part[Sewn->Flesh[Weld]] : -1; };
+	// collision: a few simple hulls, one per body part, so arms and legs keep their shape when it lands and boots, hair and tail do not sink in
+	struct FHullOf
+	{
+		const TCHAR* Start; // labels that start with this
+		int32 Group;
+		int32 Pieces; // long bendy things need more than one hull
+	};
+	static const FHullOf HullOf[] = {
+		{TEXT("Torso"), 0, 1},		 {TEXT("Neck"), 1, 1},		  {TEXT("Head"), 2, 1},		   {TEXT("Hair_Pony"), 20, 3},
+		{TEXT("Hair_"), 2, 1},		 {TEXT("Horn"), 2, 1},		  {TEXT("Ear_L"), 21, 1},	   {TEXT("Ear_R"), 22, 1},
+		{TEXT("Arm_Upper_L"), 3, 1}, {TEXT("Arm_Upper_R"), 4, 1}, {TEXT("Arm_Fore_L"), 5, 1},  {TEXT("Arm_Fore_R"), 6, 1},
+		{TEXT("Hand_L"), 7, 1},		 {TEXT("Hand_R"), 8, 1},	  {TEXT("Leg_Thigh_L"), 9, 1}, {TEXT("Leg_Thigh_R"), 10, 1},
+		{TEXT("Leg_Shin_L"), 11, 1}, {TEXT("Leg_Shin_R"), 12, 1}, {TEXT("Boot_L"), 11, 1},	   {TEXT("Boot_R"), 12, 1},
+		{TEXT("Tail"), 23, 5},		 {TEXT("Pauldron"), 24, 1},	  {TEXT("Hammer"), 25, 1}};
+	TArray<const FHullOf*> PartHull;
+	for (const FJfPart& Q : Info.Parts)
+	{
+		const FHullOf* Found = nullptr;
+		if (!Q.bBody)
+			for (const FHullOf& H : HullOf)
+				if (!Found && Q.Name.StartsWith(H.Start)) Found = &H;
+		PartHull.Add(Found);
+	}
+	TArray<uint8> Foot; // 1 and 2: left and right sole. 3: the rest of a boot or a shin
+	for (const FJfPart& Q : Info.Parts)
+		Foot.Add(Q.Name.StartsWith(TEXT("Boot_L_Sole"))									  ? 1
+				 : Q.Name.StartsWith(TEXT("Boot_R_Sole"))								  ? 2
+				 : Q.Name.StartsWith(TEXT("Boot")) || Q.Name.StartsWith(TEXT("Leg_Shin")) ? 3
+																						  : 0);
+	int32 Soles = 0;
+	TMap<int32, TArray<FVector>> Hull;
+	TMap<int32, int32> Split;
+	TArray<FVector> All;
+	FBox Bx(ForceInit);
+	for (int32 i = 0; i < NV; ++i)
+	{
+		const FVector P(Mesh.Pos[i]);
+		Bx += P;
+		Middle += P / NV;
+		const uint8 Pt = Mesh.Part[i];
+		const int32 Fw = Info.Parts[Pt].bWorn && !PartHull[Pt] && Mesh.Org.IsValidIndex(i) ? FleshPart(Mesh.Org[i]) : -1;
+		if (const FHullOf* H = PartHull[Fw >= 0 ? Fw : Pt])
+		{
+			Hull.FindOrAdd(H->Group).Add(P);
+			Split.Add(H->Group, H->Pieces);
+		}
+		if (NV < 1500 || i % 6 == 0) All.Add(P);
+		if (Foot[Pt] == 1 || Foot[Pt] == 2)
+		{
+			bFoot[Foot[Pt] - 1] = true;
+			FootMiddle += P;
+			++Soles;
+		}
+		bFeet |= Foot[Pt] > 0;
+	}
+	for (auto& H : Hull)
+		if (H.Value.Num() > 12)
+		{
+			TArray<FVector> Q;
+			for (int32 i = 0; i < H.Value.Num(); i += FMath::Max(1, H.Value.Num() / 1200)) Q.Add(H.Value[i]);
+			const TArray<FVector> Mid = JfShape::Spread(Q, Split[H.Key]);
+			TArray<TArray<FVector>> Near;
+			Near.SetNum(Mid.Num());
+			for (const FVector& P : Q)
+			{
+				int32 B = 0;
+				for (int32 k = 1; k < Mid.Num(); ++k)
+					if (FVector::DistSquared(P, Mid[k]) < FVector::DistSquared(P, Mid[B])) B = k;
+				Near[B].Add(P);
+			}
+			for (const TArray<FVector>& P : Near)
+				if (P.Num() > 7) Hulls.Add(JfShape::Spread(P, 40));
+		}
+	if (!Hulls.Num())
+	{
+		TArray<FVector> Q = JfShape::Spread(All, 32);
+		if (Q.Num() < 5 || Bx.GetExtent().GetMin() < .4)
+		{
+			const FVector E = Bx.GetExtent().ComponentMax(FVector(.5)), C = Bx.GetCenter();
+			Q.Reset();
+			for (int32 k = 0; k < 8; ++k) Q.Add(C + E * FVector(k & 1 ? 1 : -1, k & 2 ? 1 : -1, k & 4 ? 1 : -1));
+		}
+		Hulls.Add(Q);
+	}
+	if (Soles) FootMiddle /= Soles;
+	Spread = JfShape::Spread(All, 40);
+	Cloud.Build(Info, Mesh, Gone);
+}
+void FJfHang::Make(const FJfInfo& Info, FJfIsle&& In)
+{
+	Isle = MoveTemp(In);
+	const FJfMesh& M = Isle.Mesh;
+	bSoft = Isle.bMoves && Isle.Net.Num() > 0;
+	// each place once
+	TMap<int64, int32> Seen;
+	for (int32 v = 0; v < M.Num(); ++v)
+	{
+		const int64 K = (int64)M.Weld[v] * 1024 + (M.Rim[v] == JfRimFiller ? 512 : 0) + M.Part[v];
+		int32* P = Seen.Find(K);
+		if (!P)
+		{
+			P = &Seen.Add(K, Worn.Num());
+			Worn.Add(M.Worn(v));
+			Pos.Add(FVector(M.Pos[v]));
+			Out.Add(FVector3f::ZeroVector);
+			Bind.Add(Isle.Bind.IsValidIndex(v) ? Isle.Bind[v] : FJfBind());
+			Own.Add(Isle.Own.IsValidIndex(v) ? Isle.Own[v] : -1);
+			Src.Add(M.Src.IsValidIndex(v) ? M.Src[v] : FJfMix());
+		}
+		PointOf.Add(*P);
+	}
+	Count.SetNumZeroed(Isle.Net.Num());
+	for (int32 o : Own)
+		if (o >= 0) ++Count[o];
+	// shading: smooth across every seam, flat on hard parts
+	TArray<FVector3f> Flat;
+	Flat.Init(FVector3f::ZeroVector, M.Num());
+	for (int32 t = 0; t < M.Slot.Num(); ++t)
+	{
+		const int32 a = M.Tri[t * 3], b = M.Tri[t * 3 + 1], c = M.Tri[t * 3 + 2];
+		const FVector3f F = (M.Worn(c) - M.Worn(a)) ^ (M.Worn(b) - M.Worn(a));
+		for (int32 v : {a, b, c})
+		{
+			Flat[v] += F;
+			Out[PointOf[v]] += F;
+		}
+	}
+	TArray<int32> Map;
+	Map.SetNumUninitialized(M.Num());
+	for (int32 S = 0; S < 7; ++S)
+	{
+		FJfFace F;
+		F.Slot = S;
+		for (int32& m : Map) m = -1;
+		for (int32 t = 0; t < M.Slot.Num(); ++t)
+			if (M.Slot[t] == S)
+				for (int32 k = 0; k < 3; ++k)
+				{
+					const int32 v = M.Tri[t * 3 + k];
+					if (Map[v] >= 0)
+					{
+						F.T.Add(Map[v]);
+						continue;
+					}
+					const FVector3f Nm = (Info.Parts[M.Part[v]].bSmooth ? Out[PointOf[v]] : Flat[v]).GetSafeNormal(1e-12f);
+					Map[v] = F.V.Add(FVector(M.Pos[v]));
+					F.T.Add(Map[v]);
+					F.N.Add(FVector(Nm));
+					F.Point.Add(PointOf[v]);
+					F.Way.Add(Nm);
+					F.A.Add(FVector2D(M.UV0[v]));
+					// read by the materials, see HIDE in import_unreal.py: 4 and up is never hidden, 4 to 8 is also drawn a little closer
+					F.B.Add(FVector2D(M.UV1[v].X + (Isle.bHeld && bSoft ? 4 : 8), M.UV1[v].Y));
+					F.C.Add(FVector2D(M.UV2[v]));
+					F.D.Add(FVector2D(M.UV3[v]));
+				}
+		if (!F.T.Num()) continue;
+		if (S < 6) JfInk(Ink, F);
+		Faces.Add(MoveTemp(F));
+	}
+}
+bool JfShape::Trace(const FJfMesh& M, const FTransform& T, const FVector& From, const FVector& Dir, FJfHit& Out)
+{
+	const FVector O = T.InverseTransformPosition(From), R = T.InverseTransformVectorNoScale(Dir);
+	bool bHit = false;
+	for (int32 t = 0; t < M.Slot.Num(); ++t)
+	{
+		if (M.Slot[t] == 7) continue;
+		const int32 a = M.Tri[t * 3], b = M.Tri[t * 3 + 1], c = M.Tri[t * 3 + 2];
+		const FVector A(M.Pos[a]), E1 = FVector(M.Pos[b]) - A, E2 = FVector(M.Pos[c]) - A, H = R ^ E2;
+		const double Det = E1 | H;
+		if (FMath::Abs(Det) < 1e-9) continue;
+		const double F = 1 / Det;
+		const FVector S = O - A;
+		const double u = F * (S | H);
+		if (u < 0 || u > 1) continue;
+		const FVector Q = S ^ E1;
+		const double v = F * (R | Q);
+		if (v < 0 || u + v > 1) continue;
+		const double d = F * (E2 | Q);
+		if (d > 1 && (Out.Distance <= 0 || d < Out.Distance))
+		{
+			Out.Distance = d;
+			Out.At = From + Dir * d;
+			FVector N = T.TransformVectorNoScale((E1 ^ E2).GetSafeNormal());
+			Out.Normal = (N | Dir) > 0 ? -N : N;
+			Out.Soft = FMath::Max3(M.UV1[a].Y, M.UV1[b].Y, M.UV1[c].Y);
+			bHit = true;
+		}
+	}
+	return bHit;
+}
+TSharedPtr<FJfHang> JfShape::Under(const FJfInfo& Info, const FJfSewn& S, const TSet<int32>& Gone, FJfMesh M)
+{
+	if (!Gone.Num()) return nullptr;
+	const TArray<uint8> Was = M.Slot;
+	if (!JfLayers::Uncover(Info, S, Gone, M)) return nullptr;
+	TArray<int32> Tri;
+	TArray<uint8> Slot;
+	for (int32 t = 0; t < M.Slot.Num(); ++t)
+	{
+		if (M.Slot[t] == Was[t]) continue;
+		for (int32 k = 0; k < 3; ++k) Tri.Add(M.Tri[t * 3 + k]);
+		Slot.Add(M.Slot[t]);
+	}
+	M.Tri = MoveTemp(Tri);
+	M.Slot = MoveTemp(Slot);
+	FJfIsle I;
+	I.Mesh.Append(M, true);
+	I.bHeld = true;
+	TSharedPtr<FJfHang> H = MakeShared<FJfHang>();
+	H->Make(Info, MoveTemp(I));
+	return H;
+}
+void FJfJob::Work()
+{
+	const double T0 = FPlatformTime::Seconds();
+	const FVector E = T.InverseTransformPosition(Eye), A = T.InverseTransformVectorNoScale(RayA), B = T.InverseTransformVectorNoScale(RayB);
+	if (!Info || !Sewn) return;
+	FJfMesh Own;
+	const FJfMesh* M = &Pose;
+	if (Shape) // clothes that were cut before hang differently now
+	{
+		Own.Append(Shape->Mesh, false);
+		M = &Own;
+	}
+	else if (Taken.Contains(true) || !Pose.Num())
+	{
+		Own = Pose;
+		if (Pose.Num())
+		{
+			TArray<int32> Tri;
+			TArray<uint8> Slot;
+			for (int32 t = 0; t < Own.Slot.Num(); ++t)
+			{
+				if (Taken[Own.Part[Own.Tri[t * 3]]]) continue;
+				for (int32 k = 0; k < 3; ++k) Tri.Add(Own.Tri[t * 3 + k]);
+				Slot.Add(Own.Slot[t]);
+			}
+			Own.Tri = MoveTemp(Tri);
+			Own.Slot = MoveTemp(Slot);
+		}
+		M = &Own;
+	}
+	if (M == &Own)
+		for (const FJfMesh& G : More) Own.Append(G, false);
+	TArray<FJfChunk> Chunks;
+	TArray<FJfIsle> Isles;
+	FJfWear Cloth;
+	bCut = JfCutter::Cut(*M, Shape ? Shape->Caps : TArray<FJfCap>(), Bones, *Info, E, A, B, Reach, bHeavy, Welds, Chunks, Cloth, N);
+	const double T1 = FPlatformTime::Seconds();
+	CutMs = (T1 - T0) * 1000;
+	if (bCut) JfLayers::Judge(*Info, *Sewn, Cloth, Bones, Isles);
+	const double T2 = FPlatformTime::Seconds();
+	ClothMs = (T2 - T1) * 1000;
+	for (const FJfIsle& I : Isles) // which clothes are no longer where they were
+	{
+		if (I.bWhole()) continue;
+		Again.Add(I.Layer);
+		int32 Free = 0;
+		for (float a : I.Alive) Free += a > .02f;
+		UE_LOG(LogTemp, Display, TEXT("JonF layer %s %s: %s (%s), %d points, %d of them free, %d small parts"), *Who, *Info->Layers[I.Layer].Name,
+			   I.bHeld ? TEXT("held") : TEXT("loose"), *I.Why, I.Net.Num(), Free, I.Rides.Num());
+		if (!I.bMoves) continue;
+		for (int32 v = 0; v < I.Mesh.Num(); ++v)
+			if (I.Mesh.Weld[v] < Sewn->Welds && (!I.bHeld || (I.Own[v] >= 0 && I.Alive[I.Own[v]] > JfShown))) Went.Add(I.Mesh.Weld[v]);
+	}
+	TSet<int32> All = *Gone;
+	All.Append(Went);
+	const bool bStays = Kind == EKind::Whole && (!bCut || Chunks.Num() < 2);
+	if (bStays)
+	{
+		bHit = JfShape::Trace(Pose, T, Eye, (RayA + RayB).GetSafeNormal(), Hit) && Hit.Distance < Reach;
+		if (bCut)
+		{
+			Isles.RemoveAll([&](const FJfIsle& I) { return !Again.Contains(I.Layer); });
+			Under = JfShape::Under(*Info, *Sewn, All, Pose);
+			Cloud = MakeShared<FJfCloud>();
+			Cloud->Build(*Info, Pose, All);
+		}
+	}
+	else if (bCut && Kind != EKind::Floor)
+	{
+		// clothes that did not move go into the piece they belong to
+		for (int32 i = Isles.Num() - 1; i >= 0; --i)
+		{
+			FJfIsle& I = Isles[i];
+			if (!I.bHeld || I.bMoves || !Chunks.IsValidIndex(I.Host)) continue;
+			Chunks[I.Host].Mesh.Append(I.Mesh, true);
+			Isles.RemoveAt(i);
+		}
+		for (int32 i = 0; i < Chunks.Num(); ++i) Pieces.Add(MakeShared<FJfShape>());
+		ParallelFor(Chunks.Num(),
+					[&](int32 i)
+					{
+						JfLayers::Uncover(*Info, *Sewn, All, Chunks[i].Mesh);
+						Pieces[i]->Make(*Info, Sewn, All, MoveTemp(Chunks[i]));
+					});
+	}
+	Loose.SetNum(Isles.Num());
+	ParallelFor(Isles.Num(),
+				[&](int32 n)
+				{
+					FJfIsle& I = Isles[n];
+					if (!I.Mesh.Slot.Num()) return;
+					if (Kind == EKind::Floor)
+					{
+						I.bHeld = false;
+						I.Host = -1;
+						if (!I.Net.Num()) I.bHard = true;
+					}
+					FJfLoose& L = Loose[n];
+					L.Host = I.Host;
+					L.bHeld = I.bHeld && (bStays || Pieces.IsValidIndex(I.Host));
+					for (const FVector3f& V : I.Mesh.Pos) L.Middle += FVector(V) / I.Mesh.Num();
+					if (!L.bHeld && I.bHard)
+					{
+						if (I.Mesh.Slot.Num() < 4) return; // plates and small hard parts fall like any other solid thing
+						FJfChunk C;
+						C.Mesh = MoveTemp(I.Mesh);
+						C.Mesh.Flat.Reset();
+						L.Hard = MakeShared<FJfShape>();
+						L.Hard->Make(*Info, Sewn, All, MoveTemp(C));
+					}
+					else
+					{
+						if (!L.bHeld)
+						{
+							I.bHeld = false;
+							I.bMoves = true;
+							for (float& a : I.Alive) a = 1;
+						}
+						L.Cloth = MakeShared<FJfHang>();
+						L.Cloth->Make(*Info, MoveTemp(I));
+					}
+				});
+	Loose.RemoveAll([](const FJfLoose& L) { return !L.Cloth && !L.Hard; });
+	ShapeMs = (FPlatformTime::Seconds() - T2) * 1000;
+}
