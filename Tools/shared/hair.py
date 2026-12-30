@@ -17,14 +17,15 @@ def at(az, el, lift=0.):
     az, el, lift = np.broadcast_arrays(np.radians(np.atleast_1d(az).astype(float)),np.radians(np.atleast_1d(el).astype(float)),np.atleast_1d(lift).astype(float)); d = np.stack([np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el)],1); return C0+d*(skull(d)+lift)[:,None]
 # cross-section of a clump: ridge outside, nearly flat inside (sideways, outward)
 SECTION = np.array([(-1,0),(-.52,.66),(0,1),(.52,.66),(1,0),(0,-.30)],float)
-def clump(P, w, t, wide=.42, root=.45, twist=0.):
+FINE = np.array([(math.cos(a),abs(math.sin(a))**.8) for a in np.linspace(math.pi,0,11)]+[(.55,-.22),(0,-.30),(-.55,-.22)],float)          # the same, round: for smooth, drawn hair without facets
+def clump(P, w, t, wide=.42, root=.45, twist=0., sharp=.80, section=None, wrap=0.):
     """P: center line, root to tip. w: half width, t: thickness. Returns points, triangles and texture coordinates (across, along 0 to 1)."""
     P = np.asarray(P,float); n = len(P); s = np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; s /= s[-1]
-    k = np.where(s < wide,root+(1-root)*np.sin(np.pi/2*s/wide),np.cos(np.pi/2*np.clip((s-wide)/(1-wide),0,1))**.80); T = np.gradient(P,axis=0); T /= np.linalg.norm(T,axis=1,keepdims=True)
+    k = np.where(s < wide,root+(1-root)*np.sin(np.pi/2*s/wide),np.cos(np.pi/2*np.clip((s-wide)/(1-wide),0,1))**sharp); T = np.gradient(P,axis=0); T /= np.linalg.norm(T,axis=1,keepdims=True)
     O = P-np.array([0,min(1.700,1e9),-.016]); O[:,1] *= np.where(P[:,1] > 1.700,1,.15); N = O-T*(O*T).sum(1,keepdims=True); N /= np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
     for i in range(1,n): N[i] = N[i]*.55+N[i-1]*.45; N[i] -= T[i]*N[i].dot(T[i]); N[i] /= np.linalg.norm(N[i])
     if twist: a = twist*s; B = np.cross(T,N); N = N*np.cos(a)[:,None]+B*np.sin(a)[:,None]
-    B = np.cross(T,N); m = len(SECTION); V = [P[i]+np.outer(SECTION[:,0]*w*k[i],B[i])+np.outer(SECTION[:,1]*t*(k[i]*.75+.25*(1-s[i])),N[i]) for i in range(n-1)]; V = np.concatenate(V+[P[-1:],P[:1]]); tip, rt = len(V)-2, len(V)-1; F = []; U = []
+    SEC = SECTION if section is None else section; B = np.cross(T,N); m = len(SEC); V = [P[i]+np.outer(SEC[:,0]*w*k[i],B[i])+np.outer(SEC[:,1]*t*(k[i]*.75+.25*(1-s[i])),N[i]) for i in range(n-1)]; V = [q-np.outer((SEC[:,0]*w*k[i])**2*wrap*.5,N[i]) for i, q in enumerate(V)] if wrap else V; V = np.concatenate(V+[P[-1:],P[:1]]); tip, rt = len(V)-2, len(V)-1; F = []; U = []
     across = np.r_[np.arange(m)/m,1.]
     for i in range(n-2):
         for j in range(m): a, b, c, d = i*m+j, i*m+(j+1)%m, (i+1)*m+(j+1)%m, (i+1)*m+j; u0, u1 = across[j], across[j+1]; F += [(a,b,c),(a,c,d)]; U += [(u0,s[i]),(u1,s[i]),(u1,s[i+1]),(u0,s[i]),(u1,s[i+1]),(u0,s[i+1])]
@@ -51,7 +52,7 @@ class Hair:
         P = spline(K,rings+(3 if hang > .06 else 0)); s.put(group,P,w,t)
         for x, u in (split or ()):                       # a smaller tip that peels off the side of the clump
             i = int(len(P)*u); T = P[-1]-P[i]; o = P[i]-C0; o /= np.linalg.norm(o); b = np.cross(T/np.linalg.norm(T),o); g = P[i:]+b*np.linspace(0,1,len(P)-i)[:,None]**1.3*abs(x)*np.sign(x)+o*.003; g = np.concatenate([P[max(i-2,0):i]+o*.001,g[:-1],[g[-1]+(P[-1]-P[-2])*-.6]]); s.put(group,g,w*.52,t*.80)
-    def put(s, group, P, w, t): V, F, U = clump(P,w,t); s.out.append((group,V,F,U))
+    def put(s, group, P, w, t, **k): V, F, U = clump(P,w,t,**k); s.out.append((group,V,F,U))
     def named(s):
         n = {}; o = []
         for g, V, F, U in s.out: n[g] = n.get(g,0)+1; o.append((f"Hair_{g}_{n[g]:02d}",g,V,F,U))

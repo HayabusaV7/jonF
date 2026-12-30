@@ -2,6 +2,31 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.20: The Scout
+_2026-12-30_
+
+**Added**
+
+- Third character: the Scout, a moth-winged pathfinder and mapmaker. She has her own slim body, a teal wing cloak, map tubes, a compass and feathery antennae. Every piece comes off and can be cut.
+- The Scout has smooth painted eyes and hair instead of strong pixels, 13 moods, and her own reactions.
+- A new way to build characters: reference sheets and turning videos first, then the 3D model is measured against them.
+
+**Changed**
+
+- The self-test now also cuts the Scout and shows three characters.
+
+**Fixed**
+
+- Characters looked past you. Their eyes aimed up to 13 cm too high. Now they look you in the eye.
+
+**Notes for AI models**
+
+- Tools/scout. The approved drawing is reference.webp there. Her body, head and hair are fitted to sheets, so do not swap in the shared base or chin.
+- "fine": true in the parts list gives smooth textures and quieter shadow colors. import_unreal.py now reads the size of every texture, so sheets can be any size up to 4096.
+- Skills/reference-to-model/SKILL.md. Use it for body, face and hair.
+- export_fbx.py takes the eye height from the finished mesh. Before, it came from the head before its final size.
+- JfPlayer.cpp AutoTest, pictures 40 to 44. -JfFace runs every character.
+
 ## 0.1.19: Eyes and faces
 _2026-12-30_
 

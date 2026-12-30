@@ -32,26 +32,32 @@ def mouth_c(c, mx, dy, kind):
         d = np.hypot(mx/.0062,(dy+.0010)/.0080); c[d < 1.55] = LIP[1]; c[d < 1.28] = ink; c[d < 1] = deep; c[(d < 1)&(dy < -.0040)] = tongue
     elif kind == "grit":                                  # teeth together, corners down
         hw = .0145; ml = dy+12*mx**2; q = np.clip(1-(mx/hw)**4,0,1); m = (np.abs(mx) < hw)&(np.abs(ml) < .0046*q**.5); c[(np.abs(mx) < hw+.0018)&(np.abs(ml) < .0046*q**.5+.0018)] = ink; c[m] = white; c[m&(np.abs(ml) < .0008)] = rgb("b9a7b0"); c[m&(np.abs((mx/.0062)%1-.5) < .14)] = rgb("d8cad2")
+    elif kind == "calm":                                  # a wide, thin line that turns up a little at both ends, with quiet lips
+        hw = .0250; ml = dy-5.4*mx**2; q = np.clip(1-(mx/.0125)**2,0,1); c[(ml > 0)&(ml < .0030*q**.8-.0009*np.exp(-(mx/.003)**2))] = LIP[0]; c[(ml < 0)&(ml > -.0062*q**.6)&(q > 0)] = LIP[1]; c[(np.abs(mx) < .0060)&(np.abs(ml+.0082) < .0010)] = SD; c[(np.abs(mx) < hw)&(np.abs(ml) < .0010)] = rgb("5e1a24"); c[(np.abs(mx) > hw-.0040)&(np.abs(mx) < hw)&(np.abs(ml) < .0010)] = rgb("96554f")
     else:                                                 # closed lips: soft smile, frown or flat
         k, hw = {"soft":(24,.0135),"frown":(-26,.0125),"flat":(0,.0105)}[kind]; ml = dy-k*mx**2+(.0018 if k > 0 else -.0018 if k < 0 else 0); q = np.clip(1-(mx/hw)**2,0,1)
         c[(np.abs(mx) < hw*.82)&(ml > 0)&(ml < .0042*q**.8-.0013*np.exp(-(mx/.003)**2))] = LIP[0]; c[(np.abs(mx) < hw*.76)&(ml < 0)&(ml > -.0058*q**.7)] = LIP[1]; c[(np.abs(mx+.002) < .0040)&(np.abs(ml+.0032) < .0009)] = LIP[2]; c[(np.abs(mx) < hw)&(np.abs(ml) < .0011)] = rgb("5e1a24")
     return c
+FACE_PX, FACE_SS = .0020, 1                              # size of a painted pixel on the face in meters, and how many spots per pixel are looked at. A character with a drawn face sets both, see shared/fine_face.py
+def face_spec(f): return (f,FR,FACE_PX) if FACE_SS == 1 else (f,FR,FACE_PX,FACE_SS)
 def make_face(P):
+    if P.get("fine"): import sys, fine_face, drawn_face; return (drawn_face if "lines" in P["fine"] else fine_face).make(P,sys.modules[__name__])          # lines: traced from her own face sheet
     dr, mouth, acc = P["droop"], P["mouth"], rgb(P["lash"]); E = P.get("expr") or {}; brow = E.get("brow",P["brow"]); dr = E.get("droop",dr); mouth = E.get("mouth",mouth)          # expr: see Tools/shared/expressions.py. Without it nothing changes
     def shut(x): s = E.get("shut"); return np.zeros(np.shape(x),bool) if not s else np.asarray(x) < 0 if s[1] == "right" else np.asarray(x) > 0 if s[1] == "left" else np.ones(np.shape(x),bool)
     def eye(x, y):
         ex, ey, t, b = lids(x,y,dr)
         if "tilt" in E: t = np.minimum(t,np.maximum(up_*(1-dr)+E["tilt"]*ex,b))
         return ex, ey, t*E.get("wide",1), b*E.get("wide",1)*(1-E.get("low",0))
+    up_n, up_c = P.get("nose_up",0), P.get("cheek_up",0)   # a character with her own outline moves nose and cheeks along
     def face(X, Y):
-        x, y = hx_(X), hy_(Y); c = full(X,SK); A = np.abs(x); sh = sk("dc9878")
-        c[y > 1.7030+.004*np.abs(((x/.030)%2)-1)*2-.10*A] = sh; c[(A > .076)&(y > 1.640)] = sh
-        c = mixc(c,BL,np.minimum(g2(A-.047,y-1.6400,.0150,.0062)*.75,1)); c[(np.abs(((x-y*.6)/.0052)%1-.5) < .16)&(g2(A-.047,y-1.6405,.0100,.0050) > .42)] = sk("d9604f")
-        f = noise(x/.0060,y/.0060,4); c[(f > .80)&(noise(x/.0030,y/.0030,9) > .70)&(A < .060)&(A > .008)&(np.abs(y-1.6465) < .0090)&~(shut(x)&(np.abs(A-ex0) < w_)&(y > ey0-lo_-.0020))] = sk("c9805e")
-        c[(np.abs(x-.0008) < .0017)&(np.abs(y-1.6372) < .0010)] = sk("cc7c62"); c[(np.abs(x+.0010) < .0016)&(np.abs(y-1.6425) < .0016)] = LT
+        x, y = hx_(X), hy_(Y); c = full(X,SK); A = np.abs(x); sh = rgb(P["shadow"]) if "shadow" in P else sk("dc9878")
+        c[y-P.get("shadow_up",0) > 1.7030+.004*np.abs(((x/.030)%2)-1)*2-.10*A] = sh; c[(A > .076)&(y > 1.640)] = sh
+        c = mixc(c,BL,np.minimum(g2(A-.047,y-1.6400-up_c,.0150,.0062)*.75,1)); c[P.get("hatch",True)&(np.abs(((x-y*.6)/.0052)%1-.5) < .16)&(g2(A-.047,y-1.6405-up_c,.0100,.0050) > .42)] = sk("d9604f")
+        f = noise(x/.0060,y/.0060,4); c[(P.get("freckles",True))&(f > .80)&(noise(x/.0030,y/.0030,9) > .70)&(A < .060)&(A > .008)&(np.abs(y-1.6465) < .0090)&~(shut(x)&(np.abs(A-ex0) < w_)&(y > ey0-lo_-.0020))] = sk("c9805e")
+        c[(np.abs(x-.0008) < .0017)&(np.abs(y-1.6372-up_n) < .0010)] = sk("cc7c62"); c[(np.abs(x+.0010) < .0016)&(np.abs(y-1.6425-up_n) < .0016)] = LT
         ex, ey, t, b = eye(x,y); ins = (np.abs(ex) < w_)&(ey < t)&(ey > b)&~shut(x); c[ins] = rgb("fffaf4"); c[ins&(ey > t-.0050)] = rgb("cdbfe0")
-        mx = x-.0008; my = 1.6200
-        if E and mouth in ("laugh","oh","grit","soft","frown","flat"): c = mouth_c(c,mx,y-my,mouth)
+        mx = x-.0008; my = P.get("mouth_y",1.6200)
+        if mouth == "calm" or E and mouth in ("laugh","oh","grit","soft","frown","flat"): c = mouth_c(c,mx,y-my,mouth)
         elif mouth == "grin":
             hw = .0138; q = np.clip(1-(mx/hw)**2,0,1); ml = y-my-16*mx**2-.08*mx*(mx > 0); up = ml < .0022*q**.4; lo = ml > -.0074*q**.6; m = (np.abs(mx) < hw)&up&lo; edge = (np.abs(mx) < hw+.0012)&(ml < .0022*q**.4+.0015)&(ml > -.0074*q**.6-.0015)
             lip = (np.abs(mx) < hw+.0004)&(((ml > .0022*q**.4+.0010)&(ml < .0022*q**.4+.0040*q**.7-.0011*np.exp(-(mx/.0026)**2)))|((ml < -.0074*q**.6-.0010)&(ml > -.0074*q**.6-.0044*q**.8))); c[lip] = rgb("d9584f"); c[lip&(ml < 0)&(np.abs(mx+.001) < .0034)&(ml < -.0100)] = rgb("f59a88"); c[edge] = rgb("6e1f28"); c[m] = rgb("fffdf6"); c[m&(np.abs(ml+.0028) < .0005)] = rgb("d8cad2"); c = c
@@ -70,10 +76,10 @@ def make_face(P):
             k = E["shut"][0]; arch = .0125 if k == "happy" else -.0085; mid = -.0060 if k == "happy" else .0010; ln = mid+arch*(1-u**2)*np.where(np.abs(u) < 1.2,1,0); near = (np.abs(ex) < w_+.018)&(np.abs(ey) < .036); f0 = face(X,Y); c[S&near] = f0[S&near]; a[S] = 0; a[S&(np.abs(ex) < w_+.004)&(ey < up_+.012)&(ey > -lo_-.010)] = 1
             m = S&(np.abs(u) < .96)&(ey > ln)&(ey < ln+.0075); c[m] = mixc(c,acc,full(X,1.)[...,0]*.55)[m]; m = S&(np.abs(u) < 1.02)&(np.abs(ey-ln) < .0017+.0013*np.clip((u+1)/2,0,1)); c[m] = ink; a[m] = 1
             for k0, sl in ((.92,-.35 if k == "happy" else .55),(.60,-.9 if k == "happy" else -.55)): q = ex-w_*k0; m = S&(q > 0)&(q < .0125)&(np.abs(ey-(mid+arch*(1-k0**2)+sl*q)) < .0024*(1-q/.0125)+.0006); c[m] = ink; a[m] = 1
-        bx = (ex+.026)/.054; by = y-ey0-.0325-brow[0]-np.where(x > 0,brow[1],0)-brow[2]*np.clip(bx,0,.70)+.012*np.clip(bx-.70,0,1); m = (bx > 0)&(bx < 1)&(np.abs(by) < .0024*(1.2-bx*.8)); c[m] = rgb(P["hair"][2])*.62; a[m] = 1
+        bx = (ex+.026)/.054; by = y-ey0-.0325-brow[0]-np.where(x > 0,brow[1],0)-brow[2]*np.clip(bx,0,.70)+.012*np.clip(bx-.70,0,1)-P.get("brow_arch",0)*np.sin(np.pi*np.clip(bx,0,1)); m = (bx > 0)&(bx < 1)&(np.abs(by) < .0024*P.get("brow_thick",1)*(1.2-bx*.8)); c[m] = rgb(P["brow_color"]) if "brow_color" in P else rgb(P["hair"][2])*.62; a[m] = 1
         return np.dstack([c,a])
     def iris(X, Y):
-        z = E.get("iris",1); x, y = (np.abs(hx_(X))-ex0+.0010)/z, (hy_(Y)-ey0+.0004)/z; r = np.hypot(x/.0152,y/.0182); lo, md, hi, dk = (rgb(k) for k in P["eye"]); g = np.clip((y+.0182)/.0364,0,1)[...,None]; c = np.where(g < .5,lo*(1-2*g)+md*2*g,md*(2-2*g)+hi*(2*g-1)); c[r > .84] = dk; c[(np.abs(np.modf((np.arctan2(y,x)/np.pi+1)*8)[0]-.5) < .10)&(r > .55)&(r < .84)&(y < 0)] = lo
+        z = E.get("iris",1)*P.get("iris_size",1); x, y = (np.abs(hx_(X))-ex0+.0010)/z, (hy_(Y)-ey0+.0004)/z; r = np.hypot(x/.0152,y/.0182); lo, md, hi, dk = (rgb(k) for k in P["eye"]); g = np.clip((y+.0182)/.0364,0,1)[...,None]; c = np.where(g < .5,lo*(1-2*g)+md*2*g,md*(2-2*g)+hi*(2*g-1)); c[r > .84] = dk; c[(np.abs(np.modf((np.arctan2(y,x)/np.pi+1)*8)[0]-.5) < .10)&(r > .55)&(r < .84)&(y < 0)] = lo
         c[np.hypot(x/.0062,(y-.0010)/.0086) < 1] = dk*.6; s = hx_(X)-np.sign(X)*ex0; c[(np.abs(s+.0062)/.0052+np.abs(y-.0066)/.0066) < 1] = 1; c[np.hypot((s-.0066)/.0026,(y+.0080)/.0026) < 1] = 1; return np.dstack([c,((r < 1)&~shut(hx_(X))).astype(float)])
     def white(X, Y):                                       # where the eye is open. The game uses it so a moving iris never slides onto the skin
         x, y = hx_(X), hy_(Y); ex, ey, t, b = eye(x,y); return (np.abs(ex) < w_)&(ey < t)&(ey > b)&~shut(x)
@@ -100,6 +106,11 @@ UP = float(CHIN_Y-(1-1/6.5)*T)                          # how far longer or shor
 BIG, TILE, FR = (2.48,1.62+max(UP,0),-.62,-.05), (.128,.128,0,0), (.240,.340,-.120,1.410+UP)
 BASE = {"Skin":(skin_c,BIG,.0050),"Under":(cloth("efe6d8","ffffff","cbbfae"),TILE,.005),"EarIn":(earin,(.24,.24,-.12,-.12),.0055),"Brass":(flatc("e5a93a","ffe79a"),TILE,.005),"Steel":(cloth("a9b6c9","dfe8f5","8795ad"),TILE,.005),"Wrap":(cloth("e9dcc2","fff6df","bfae8f"),TILE,.005)}
 def spec(P):
-    f, l, i = make_face(P); S_ = dict(BASE); S_.update({"Face":(f,FR,.0020),"Lids":(l,FR,.0020),"Iris":(i,FR,.0020),"Hair":(hair_c(P["hair"]),(.192,.640,0,0),.0050)}); S_.update({"Fur":(fur_c(*P["fur"]),TILE,.005)} if "fur" in P else {}); S_.update(P["tex"]); return S_
+    f, l, i = make_face(P); S_ = dict(BASE); S_.update({"Face":face_spec(f),"Lids":face_spec(l),"Iris":face_spec(i),"Hair":(hair_c(P["hair"]),(.192,.640,0,0),.0050)}); S_.update({"Fur":(fur_c(*P["fur"]),TILE,.005)} if "fur" in P else {}); S_.update(P["tex"]); return S_
 def image(e):
+    if len(e) == 4:                                       # smooth edges: the mean of several spots inside every pixel. See-through stays yes or no
+        f, (w, h, x0, y0), px, n = e; W_, H_ = int(round(w/px)), int(round(h/px)); q = [(k+.5)/n for k in range(n)]; c = 0
+        for a in q:
+            for b in q: X, Y = np.meshgrid((np.arange(W_)+a)/W_*w+x0,(np.arange(H_)+b)/H_*h+y0); c = c+np.clip(f(X,Y),0,1)
+        c = c/n/n; c = c if c.shape[2] == 3 else np.dstack([c[...,:3],c[...,3] >= .5]); return Image.fromarray((c[::-1]*255+.5).astype(np.uint8))
     f, (w, h, x0, y0), px = e; W_, H_ = int(round(w/px)), int(round(h/px)); X, Y = np.meshgrid((np.arange(W_)+.5)/W_*w+x0,(np.arange(H_)+.5)/H_*h+y0); c = np.clip(f(X,Y),0,1); return Image.fromarray((c[::-1]*255+.5).astype(np.uint8))

@@ -21,3 +21,6 @@ Measured from the four hair sheets the owner sent on 2026-12-29: a short layered
 - About half the clumps get a second, smaller tip that peels off.
 - Tips kick outward on messy hair and tuck inward on a neat bob.
 - Paint: dark root, one zigzag band of shine at a third of the way down, thin strand lines, then the tip color.
+
+## Matching a drawing
+For one character's exact hair, make a hair sheet and a lock map first and trace every lock: `Skills/reference-to-model/SKILL.md`. `Tools/scout/trace_hair.py` is the example. A lock is widest at about 40% and then narrows evenly to its tip.

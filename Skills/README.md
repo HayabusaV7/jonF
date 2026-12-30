@@ -1,6 +1,6 @@
 # Skills
 
-**Ours:** `asset-check`, `bake-cloth-nedo`, `build-character`, `build-place`, `build-weapon`, `character-sheet`, `female-body`, `hair`, `head-and-chin`, `learn-likes`, `patch-notes`, `slice-and-detach`, `unreal-character`.
+**Ours:** `asset-check`, `bake-cloth-nedo`, `build-character`, `build-place`, `build-weapon`, `character-sheet`, `female-body`, `hair`, `head-and-chin`, `learn-likes`, `patch-notes`, `reference-to-model`, `slice-and-detach`, `unreal-character`.
 
 **Blender skills:** every `blender-*` folder comes from [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills), version 2.1.3, commit `d26a132` (2026-12-26). Checked again on 2026-12-29 against the zip the owner sent: identical. MIT license, in `BLENDER_SKILLS_LICENSE.txt`. Start with `blender-core/SKILL.md`, which lists the rest.
 

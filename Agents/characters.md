@@ -13,6 +13,7 @@ Builds characters, creatures, hair, clothing and armor in separate layers with d
 
 ## How to work
 1. Read `Docs/ART_GUIDE.md` `Docs/HEAD_GUIDE.md` and, for women, `Docs/BODY_GUIDE.md`. Block out the silhouette first and get it approved.
+   For a new character, make the pictures first and measure against them: `Skills/reference-to-model/SKILL.md`.
 2. Build in the layers listed in `Docs/PIPELINE.md`, all on one shared skeleton.
 3. Keep every mesh closed so it can be sliced. Give cut faces their own material slot.
 4. Give each clothing and armor item a fit shape for the body, a hair mask and states D0 to D2.

@@ -51,6 +51,12 @@ TYPES = {
 }
 #   Dials that grow and shrink together, so a random woman looks like one person and not like mixed parts.
 BUILD = dict(ribs=.5,waist=1.0,hips=.8,glutes=.9,bust=.6,thighs=1.0,calves=.7,arms=.9)
+#   "fit" in a body file: small corrections along her height, for a woman who is matched to her own approved drawing. Off unless the file has it, see Tools/scout/scout.json. Every number is a factor, 1 changes nothing.
+#     trunk [[height, half width, front, back], ...] from the hips to under the bust, leg [[height, center, half width, middle front to back, half depth], ...]: fractions of the modeling height, like TORSO_W and LEG in female_base.py.
+#       One smooth bend runs through them, so use few points. arm [[place, thickness in meters], ...]: 0 shoulder, 1 elbow, 2 wrist
+#     hand, chest (width above the bust), neck, neck_wide, neck_deep, shoulder_round, groove (middle line of the stomach), ankle, knee (the muscles that end above it): factors, 1 changes nothing   calf_blend, fold, hand_soft: how softly calf, seat and fingers join
+#     slope, arm_down, head_forward: how much lower the neck end of the shoulder line and the shoulder joint sit, how far forward the head and the seat, in meters
+#     head: a name from OUTLINES in anime_head.py   face: eye [across, up], nose [bridge up, bridge out, tip up, tip out], ear (moved in), in head units
 #   Extra layers on top of the skin. Each one is its own mesh, so it can be hidden, swapped, lit or sliced alone.
 #   A layer is: function(b, P) -> negative inside the painted region. b is the female_base module, P the points.
 def _arm_marks(b, P):                                    # three glowing rings around each forearm, for spells and enchantments
@@ -68,7 +74,7 @@ def clean(d):
     return {k: round(v,4) for k, v in o.items()}
 def shape(kind="petite", seed=None, spread=1.0, **own):
     """kind: a body type or 'any'. seed: None for the type as designed. spread: 0 = no randomness, 1 = normal, 2 = wild. own: dials you set by hand, which always win."""
-    r = random.Random(f"jonf-body-{kind}-{seed}")
+    r = random.Random(f"jonf-body-{kind}-{seed}"); fit = own.pop("fit",None)
     if kind == "any": kind = r.choice(sorted(TYPES)) if seed is not None else "petite"
     if kind not in TYPES: raise SystemExit(f"Unknown body type '{kind}'. Use one of: {', '.join(TYPES)}")
     bad = set(own)-set(DIALS)
@@ -80,7 +86,7 @@ def shape(kind="petite", seed=None, spread=1.0, **own):
     for k, a in own.items():
         if not DIALS[k][1] <= a <= DIALS[k][2]: raise SystemExit(f"{k}={a} is outside {DIALS[k][1]} to {DIALS[k][2]}")
         d[k] = a
-    o = clean(d); return dict(type=kind,seed=seed,**o)
+    o = clean(d); return dict(dict(type=kind,seed=seed,**o),**({"fit":fit} if fit else {}))
 def parse(s):
     if not s: return shape()
     if s.endswith(".json"): d = json.load(open(s)); return shape(d.pop("type","petite"),d.pop("seed",None),d.pop("spread",1.0),**d)

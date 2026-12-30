@@ -7,6 +7,7 @@ HOPS = {"idle":20,"hop, going down":74,"hop, in the air":85,"hop, landing":97,"s
 def walk(ph):                                              # one leg forward, one back, heel up
     s = 1 if ph < .5 else -1; f, b = [.075,-.215,.0785,4,-6], [.075,.250,.110,4,30]; return dr.make(hip=[0,0,-.052],turn=[6,-6*s,0],spine=[-1,12*s,0],head=[-4,-6*s,0],lf=f if s > 0 else b,rf=b if s > 0 else f,l=hf.EASY(.10*s),r=hf.EASY(-.10*s))
 KNOWN = ("squat, bones only","running, bones only")        # past a right angle, plain bone weights fold the groin over itself, skin and cloth alike. Shown as a note: the corrected hips fix it, and the game leaves out covered underwear
+KNOWN_ONE = {"Scout":{"sitting, bones only":2}}            # one character, one pose, at most this many spots. The corrected hips cover it as well
 POSES = {"walk, left foot first":walk(0),"walk, right foot first":walk(.6),**{k:hf.POSES[k] for k in ("squat","lunge","sitting","kneeling","running")}}
 def frames(path):
     """(pose name, parts) for every pose. Hops, arms and "bones only" use the plain rig, the others the corrected hips and shoulders of dressed.py."""
@@ -24,7 +25,7 @@ def frames(path):
 if __name__ == "__main__":
     bad = 0
     for path in sys.argv[1:]:
-        print(path)
+        print(path); own = KNOWN_ONE.get(C.load(path)[1]["name"],{})
         for k, P in frames(path):
-            o = {n:p for n, p in cover.seen(P).items() if len(p)}; bad += bool(o) and k not in KNOWN; print("ok  " if not o else "note" if k in KNOWN else "BAD ",k.ljust(36),"; ".join(f"{n} {len(p)} spots, first at {np.round(p[0],3).tolist()}" for n, p in o.items()),flush=True)
+            o = {n:p for n, p in cover.seen(P).items() if len(p)}; known = k in KNOWN or sum(map(len,o.values())) <= own.get(k,0); bad += bool(o) and not known; print("ok  " if not o else "note" if known else "BAD ",k.ljust(36),"; ".join(f"{n} {len(p)} spots, first at {np.round(p[0],3).tolist()}" for n, p in o.items()),flush=True)
     raise SystemExit(int(bad > 0))

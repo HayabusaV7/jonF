@@ -30,7 +30,15 @@ _t = dial((.05,1),(.10,(1+SH["calves"])/2),(.18,SH["calves"]),(.24,SH["calves"])
 def _leg(u, o, i, f, b):                                 # thicker legs grow outward, so the thighs never merge
     r = (o-i)/2*float(_t(u)); c = max((o+i)/2*float(_c(u)),r+min(i,.0050)); z, q = (f+b)/2, (f-b)/2*float(_t(u)); return (u,c+r,c-r,z+q,z-q-(SH["glutes"]-1)*.0140*math.exp(-((u-.455)/.040)**2))     # a bigger backside needs a fuller back of the thigh under it
 LEG = [_leg(*a) for a in LEG]
+FIT = SH.get("fit") or {}                                 # corrections for a woman matched to her own drawing, see body_shape.py. Without them nothing changes
+def _curve(rows, i):                                     # one smooth bend through a few measured points, without waves between them
+    from scipy.interpolate import CubicSpline; a = sorted(rows); return CubicSpline([r[0] for r in a],[r[i] for r in a],bc_type="natural")
 W, F, K = col(TORSO_W,1), col(TORSO_D,1), col(TORSO_D,2); LO, LI, LF, LB = (col(LEG,i) for i in (1,2,3,4))
+if "trunk" in FIT:                                       # below the bust her own curves, above it the shared ones with her neck
+    def _own(i, base, n0, top=0): c = _curve(FIT["trunk"],i); ch = FIT.get("chest",1) if i == 1 else 1; return lambda u: (lambda t: c(np.clip(u,.40,.78))*(1-t)+base(u)*(1+(ch-1)*ss(.835,.795,u))*(1+(n0-1)*ss(.772,.840,u))*(1-top*ss(.850,.884,u))*t)(ss(.725,.765,u))
+    W, F, K = _own(1,W,FIT.get("neck_wide",1)), _own(2,F,FIT.get("neck_deep",1)), _own(3,K,FIT.get("neck_deep",1),.42)
+if "leg" in FIT:
+    _c, _r, _z, _q = (_curve(FIT["leg"],i) for i in (1,2,3,4)); _in = lambda f: (lambda u: f(np.clip(u,.036,.565))); LO, LI, LF, LB = _in(lambda u: _c(u)+_r(u)), _in(lambda u: _c(u)-_r(u)), _in(lambda u: _z(u)+_q(u)), _in(lambda u: _z(u)-_q(u))
 def loft(P, lo, hi, cx, hw, zf, zb, e=2.2, h=.0012, fade=None):
     """Stack of rounded cross-sections. cx, hw, zf, zb give center, half-width, front and back in meters at each height."""
     P = P.astype(np.float64); Y = np.clip(P[...,1],lo,hi)
@@ -43,13 +51,13 @@ def loft(P, lo, hi, cx, hw, zf, zb, e=2.2, h=.0012, fade=None):
 Zero = lambda u: 0*u
 # ---------------------------------------------------------------- skeleton
 J = S.J; legc = lambda f: float((LO(f)+LI(f))/2*T); legz = lambda f: float((LF(f)+LB(f))/2*T)
-CHIN_Y = y(1-1/6.5); HH = CHIN_Y/(HEADS-1); TOP = CHIN_Y+HH; PETITE = SH["height"]/TOP; HS = HH/.235; HC0 = V(0,1.572,-.004); HC = V(0,CHIN_Y+(1.572-1.580)*HS,-.012)
+CHIN_Y = y(1-1/6.5); HH = CHIN_Y/(HEADS-1); TOP = CHIN_Y+HH; PETITE = SH["height"]/TOP; HS = HH/.235; HC0 = V(0,1.572,-.004); HC = V(0,CHIN_Y+(1.572-1.580)*HS,-.012+FIT.get("head_forward",0))
 hp = lambda p: (V(*p)-HC0)*HS+HC
 uh = lambda q: (np.asarray(q)-HC)/HS+HC0
 J.update({"Hips":V(0,y(.545),-.018),"Spine":V(0,y(.590),-.014),"Spine1":V(0,y(.650),.000),"Spine2":V(0,y(.712),-.006),"Neck":V(0,y(.822),-.020),"Head":V(0,y(.860),-.014),
  "UpLeg":V(.0560*T*SH["hips"],y(.512),-.010),"Leg":V(legc(.288),y(.288),legz(.288)+.004),"Foot":V(legc(.050),y(.050),legz(.050)),"ToeBase":V(legc(.050)+.010,.020,.070),"Shoulder":V(.018,y(.806),-.018),"Arm":V(.0730*T*SH["shoulders"],y(.8005),-.020)})
-J["ForeArm"] = J["Arm"]+d1*.262; J["Hand"] = J["ForeArm"]+d2*.232
-HK = .94                                                 # small hands, as the sheets ask
+J["Arm"][1] -= FIT.get("arm_down",0); J["Shoulder"][1] -= FIT.get("arm_down",0)*.6; J["ForeArm"] = J["Arm"]+d1*.262; J["Hand"] = J["ForeArm"]+d2*.232
+HK = .94*FIT.get("hand",1)                                # small hands, as the sheets ask
 H = lambda a, b, c: J["Hand"]+(S.hx*a+S.hz*b+S.hn*c)*HK
 S.H = H; S.HS, S.HC = HS, HC
 for n, (b, L) in FING.items():
@@ -84,34 +92,36 @@ def d_bust(P, k=None):
 #   size: 1.0 = full. drop: 0 high, 1 low. width: how far it wraps to the side. out: how far back it stands. top: 0 sloped, 1 a round shelf.
 _gs = SH["glutes"]-1; GLUTE = dict(size=SH["glutes"],drop=SH["glute_drop"],width=SH["glute_width"],out=SH["glute_out"],top=SH["glute_top"])
 GC = V(.0450*T*(1+(SH["hips"]-1)*.8)*(1+.36*_gs)+(GLUTE["width"]-.4)*.018,y(.5125)-(GLUTE["drop"]-.35)*.044-_gs*.014,-.0490*T-_gs*.040)
+GC[2] += FIT.get("seat",0)
 GR = V(.0765*(1+.80*_gs)+(GLUTE["width"]-.4)*.010,.0725*(1+.62*_gs)+(GLUTE["drop"]-.35)*.006,.0650*(1+1.10*_gs)*GLUTE["out"]); GM = ryaw(-.26)@rx(.10-.22*GLUTE["drop"])
 GH = GC+V(.003,.042+.010*(1-GLUTE["drop"])+_gs*.020,.018-.014*GLUTE["top"]); GHR = V(.0640,.0520,.0440)*(1+.60*_gs)*(.82+.42*GLUTE["top"])
 FOLD_Y = float(GC[1]-GR[1])                                                                                       # height of the fold under the backside
 def d_glute(P):
     Q = np.concatenate([np.sqrt(P[...,:1]**2+.0085**2),P[...,1:]],-1)                                              # a small rounding, so the line between the two sides is soft
     b = ell(Q, GC, GR, GM); b = sm(b, ell(Q, GH, GHR, GM), .046)                                                   # the full lower part and the flatter upper part
-    b = sm(b, cone(Q, V(.030,y(.592),-.0330*T), GH+V(0,.006,.006), .022, .030+.016*GLUTE["top"]), .060)             # long slope from the lower back
+    b = sm(b, cone(Q, V(.030,y(.592),-.0330*T+FIT.get("seat",0)*1.4), GH+V(0,.006,.006), .022, .030+.016*GLUTE["top"]), .060)             # long slope from the lower back
     return sm(b, cone(Q, GC+V(.018,.006,.022), V((.0600+.0140*GLUTE["width"])*T*SH["hips"],y(.530),-.030), .044, .026), .060)   # wraps to the side of the hip
 def under(P, a, b):
     """Joins hips, thigh and backside: soft above and at the side, a clean fold below that fades out toward the outer thigh."""
-    k = .007+.041*ss(FOLD_Y,GC[1]+.075,P[...,1]); k = k+np.maximum(.050-k,0)*.75*ss(.085,.165,P[...,0]); h = np.maximum(k-np.abs(a-b),0)/k; return np.minimum(a,b)-h*h*k*.25
+    k = FIT.get("fold",.007)+.041*ss(FOLD_Y,GC[1]+.075,P[...,1]); k = k+np.maximum(.050-k,0)*.75*ss(.085,.165,P[...,0]); h = np.maximum(k-np.abs(a-b),0)/k; return np.minimum(a,b)-h*h*k*.25
 def fold(P, a, b):
     """Joins bust and ribs: soft above, a clean crease below."""
     k = np.interp(P[...,1],[BUST["y"]-.075*BUST["size"],BUST["y"]-.020,BUST["y"]+.040],[.010+.010*(1-min(BUST["size"],1)),.022,.040]); h = np.maximum(k-np.abs(a-b),0)/k; return np.minimum(a,b)-h*h*k*.25
 def lz(f, front=True): return float((LF if front else LB)(f))*T
-_th, _ca = SH["thighs"], SH["calves"]
+_th, _ca = SH["thighs"], SH["calves"]; _kn = np.float32(FIT.get("knee",1)); _cb = FIT.get("calf_blend",.022)
 def d_leg(P):
     l = loft(P, y(.040), y(.558), lambda u: (LO(u)+LI(u))/2, lambda u: (LO(u)-LI(u))/2, LF, LB, 2.15)
     k, r = legc(.290), J["Leg"]
-    l = sm(l, ell(P, V(k-.020,y(.332),lz(.332)-.031), V(.0190,.0420,.0270), rz(.12)), .040)                               # inner knee: the thigh muscle that ends just above it
-    l = sm(l, ell(P, V(k+.023,y(.352),lz(.352)-.036), V(.0170,.0480,.0270), rz(-.06)), .040)                              # outer one, ends higher
-    l = sm(l, ell(P, V(k-.001,y(.2920),lz(.290)-.0095), V(.0190,.0290,.0135)), .030)                                     # kneecap
-    l = sm(l, ell(P, V(legc(.262),y(.2620),lz(.262)-.0105), V(.0110,.0190,.0105)), .030)                                 # shin just below it
-    l = sm(l, ell(P, V(legc(.222)+.0165*_ca,y(.2220),lz(.215,False)+.0300*_ca), V(.0260*_ca,.0820,.0330*_ca), rz(.05)), .022)   # calf: the outer half sits higher
-    l = sm(l, ell(P, V(legc(.196)-.0135*_ca,y(.1960),lz(.200,False)+.0275*_ca), V(.0250*_ca,.0760,.0330*_ca), rz(.03)), .022)   # and the inner half lower and rounder
-    a = J["Foot"]; f = path(P, [(a+V(0,.004,.000),.0265),(a+V(.003,-.030,.034),.0255),(a+V(.006,-.052,.074),.0220),(a+V(.008,-.064,.104),.0170)], .020)
+    if _kn >= .2: l = sm(l, ell(P, V(k-.020,y(.332),lz(.332)-.031), V(.0190,.0420,.0270)*_kn, rz(.12)), .040)                               # inner knee: the thigh muscle that ends just above it
+    if _kn >= .2: l = sm(l, ell(P, V(k+.023,y(.352),lz(.352)-.036), V(.0170,.0480,.0270)*_kn, rz(-.06)), .040)                              # outer one, ends higher
+    _kc, _kb = (.0040,.050) if _kn < .2 else (0,.030)          # a very smooth knee: the bones lie deeper and blend wider
+    l = sm(l, ell(P, V(k-.001,y(.2920),lz(.290)-.0095-_kc), V(.0190,.0290,.0135)), _kb)                                     # kneecap
+    l = sm(l, ell(P, V(legc(.262),y(.2620),lz(.262)-.0105-_kc), V(.0110,.0190,.0105)), _kb)                                 # shin just below it
+    l = sm(l, ell(P, V(legc(.222)+.0165*_ca,y(.2220),lz(.215,False)+.0300*_ca), V(.0260*_ca,.0820,.0330*_ca), rz(.05)), _cb)   # calf: the outer half sits higher
+    l = sm(l, ell(P, V(legc(.196)-.0135*_ca,y(.1960),lz(.200,False)+.0275*_ca), V(.0250*_ca,.0760,.0330*_ca), rz(.03)), _cb)   # and the inner half lower and rounder
+    a = J["Foot"]; f = path(P, [(a+V(0,.004,.000),.0265*FIT.get("ankle",1)),(a+V(.003,-.030,.034),.0255*FIT.get("ankle",1)**.5),(a+V(.006,-.052,.074),.0220),(a+V(.008,-.064,.104),.0170)], .020)
     f = sm(f, ell(P, a+V(-.001,-.050,-.012), V(.0225,.034,.027)), .034); f = sm(f, ell(P, a+V(.006,-.066,.092), V(.0330,.0170,.0320)), .018)
-    for e, h in ((-.0215,.0040),(.0225,-.0060)): f = sm(f, ell(P, a+V(e,h,-.004), V(.0085,.0120,.0115)), .016)          # ankle bones, the inner one higher
+    for e, h in ((-.0215,.0040),(.0225,-.0060)): f = sm(f, ell(P, a+V(e,h,-.004), V(.0085,.0120,.0115)*np.float32(FIT.get("ankle",1))), .016)          # ankle bones, the inner one higher
     f = sm(f, cone(P, a+V(.006,-.058,-.008), a+V(.010,-.064,.075), .0180, .0160), .026)                                   # outer edge of the sole
     for dx, z, r in ((-.017,.140,.0118),(-.001,.142,.0092),(.0105,.137,.0085),(.0205,.130,.0079),(.0295,.121,.0074)): f = sm(f, cone(P, a+V(.006+dx*.8,-.070,.098), V(a[0]+.006+dx,.0135,a[2]+z), r*1.05, r), .0055)
     return np.maximum(sm(l, f, .024), .0012-P[...,1])
@@ -121,41 +131,52 @@ def curve(pts, n):
     return [(V(*p[:3]),float(p[3])) for p in o]
 def limb(a, b, rs): return [(*(a+(b-a)*t),r) for t, r in rs]
 AR = SH["arms"]; ARM = curve(limb(J["Arm"]+V(-.006,.002,0),J["ForeArm"],[(t,q*(1+(AR-1)*k)*(1+MU*m)) for t, q, k, m in ((0,.0335,.9,.03),(.18,.0345,1,.06),(.45,.0310,1,.09),(.75,.0262,.8,.02))])+limb(J["ForeArm"],J["Hand"],[(t,q*(1+(AR-1)*k)*(1+MU*m)) for t, q, k, m in ((0,.0240,.7,0),(.22,.0250,.8,.07),(.50,.0226,.7,.04),(.80,.0180,.4,0),(1,.0160,.25,0))]),26)
-def d_arm(P): return sm(path(P, ARM, .012), ell(P, J["Arm"]+V(.001,-.012,.001), V(.0335,.044,.0355)*(1+(AR-1)*.8)*(1+.07*MU)), .030)
+if "arm" in FIT: _ak = _curve(FIT["arm"],1); _al = lambda p: float(np.linalg.norm(p-J["Arm"])/np.linalg.norm(J["ForeArm"]-J["Arm"])) if (p-J["ForeArm"])@d2 < 0 else 1+float((p-J["ForeArm"])@d2/np.linalg.norm(J["Hand"]-J["ForeArm"])); ARM = [(p,float(_ak(np.clip(_al(p),0,2)))) for p, _ in ARM]
+_as = FIT.get("shoulder_round",1)
+def d_arm(P): return sm(path(P, ARM, .012), ell(P, J["Arm"]+V(.001,-.012,.001), V(.0335,.044,.0355)*(1+(AR-1)*.8)*(1+.07*MU)*_as), .030)
 def d_torso(P):
     d = loft(P, y(.452), y(.872), Zero, W, F, K, 2.2)
-    d = sm(d, cone(P, V(.012,y(.8205),-.024), J["Arm"]+V(-.012,.014,.002), .0200, .0230), .030)                    # shoulder line
+    d = sm(d, cone(P, V(.012,y(.8205)-FIT.get("slope",0),-.024), J["Arm"]+V(-.012,.014,.002), .0200, .0230), .030)                    # shoulder line
     return d
 def muscles(P, d):                                       # shallow grooves: sides of the stomach, two rows of abs, thigh and shoulder blade lines
     w = lambda u: float(W(u))*T; zf = lambda u, k: float(F(u))*T*(1-k); g = .0085*MU
     d = smx(d, -cone(P, V(w(.700)*.52,y(.700),zf(.700,.02)+.0065), V(w(.590)*.46,y(.575),zf(.575,.02)+.0070), g, g*.7), .016)
     for u in (.672,.640): d = smx(d, -cone(P, V(0,y(u),zf(u,0)+.0062), V(w(u)*.42,y(u)+.004,zf(u,.03)+.0062), g*.80, g*.5), .012)
     return smx(d, -cone(P, V(.030,y(.742),-.0560*T*SH["ribs"]-.012), V(.082*SW,y(.728),-.0500*T*SH["ribs"]-.010), g, g*.6), .020)
+_SL = FIT.get("slope",0); _gr = FIT.get("groove",1)
 def d_trunk(P):
     d = fold(P, d_torso(P), d_bust(P))
-    d = sm(d, cone(P, V(.012,y(.8075),.030), V(.100*SW,y(.8155),.000), .0050, .0056), .013)                            # collarbone
+    d = sm(d, cone(P, V(.012,y(.8075)-_SL*.5,.030), V(.100*SW,y(.8155)-_SL,.000), .0050, .0056), .013)                            # collarbone
     d = sm(d, cone(P, V(.010,y(.812),.018), V(.026,y(.868),-.020), .0065, .0080), .016)                             # neck muscle
     zf = lambda u: float(F(u))*T
     z0 = (lambda u, a: a) if SH["waist"] == 1 and SH["belly"] == 0 and SH["ribs"] == 1 else (lambda u, a: a+zf(u)-{.690:.0764,.600:.0757,.606:.0757}[u])
-    d = smx(d, -cone(P, V(0,y(.690),z0(.690,.0830)), V(0,y(.600),z0(.600,.0830)), .0075, .0075), .022)              # center line
+    d = smx(d, -cone(P, V(0,y(.690),z0(.690,.0830)), V(0,y(.600),z0(.600,.0830)), .0075*_gr, .0075*_gr), .022)              # center line
     if MU > .02: d = muscles(P, d)
-    d = smx(d, -ell(P, V(0,y(.6060),z0(.606,.0790)), V(.0052,.0100,.0110)), .008)                                            # navel
+    d = smx(d, -ell(P, V(0,y(.6060),z0(.606,.0790)), V(.0052,.0100,.0110)*np.float32(_gr)), .008)                                            # navel
     d = smx(d, -cone(P, V(0,y(.775),-.1040-(SH["ribs"]-1)*.092), V(0,y(.572),-.1120-(float(_d(.572)*_g(.572))-1)*.110), .0100, .0040), .032)                              # spine
     t = ss(.552,.464,U(P[...,1])); d = d*(1-t)+d_leg(P)*t                                                               # hips turn into legs over a hand's width, so there is no ledge
     return under(P, d, d_glute(P))
 def d_body(P): return sm(d_trunk(P), d_arm(P), .022)
+_hs = FIT.get("hand_soft",(.004,.0042)); _wr = lambda a: float(_ak(2+a/.232))+.0005
 def d_hand(P):
-    d = path(P, [(H(-.030,0,0),.0172),(H(.008,-.001,0),.0195)], .01)
-    for n, (b, L) in FING.items(): d = sm(d, cone(P, H(.012,b*.62,0), J[f"Hand{n}1"], .0138, .0112), .011)
-    for n in FING: a, b, c = (J[f"Hand{n}{i}"] for i in (1,2,3)); d = sm(d, path(P, [(a,.0092),(b,.0082),(c,.0074),(c+(c-b)*.80,.0054)], .004), .0042)
+    d = path(P, [(H(-.030,0,0),.0172),(H(.008,-.001,0),.0195)], .01) if "arm" not in FIT else path(P, [(J["Hand"]-d2*.052,_wr(-.052)),(J["Hand"]-d2*.022,_wr(-.022)),(H(.012,-.001,0),.0190)], .02)          # with her own arm curve the hand starts at exactly that thickness, so no ring shows at the wrist
+    for n, (b, L) in FING.items(): d = sm(d, cone(P, H(.012,b*.62,0), J[f"Hand{n}1"], .0138, .0112), .011) if "arm" not in FIT else sm(d, cone(P, H(.022,b*.55,0), J[f"Hand{n}1"], .0128, .0110), .016)
+    for n in FING: a, b, c = (J[f"Hand{n}{i}"] for i in (1,2,3)); d = sm(d, path(P, [(a,.0092),(b,.0082),(c,.0074),(c+(c-b)*.80,.0054)], _hs[0]), _hs[1])
     a, b, c = (J[f"HandThumb{i}"] for i in (1,2,3)); return sm(d, path(P, [(H(.004,.010,-.004),.0150),(a,.0128),(b,.0100),(c,.0088),(c+(c-b)*.75,.0060)], .008), .009)
-CHIN = 1.580; HEAD = Head(CHIN,1.815-CHIN,.0835,SH["point"],SH["full"])
+CHIN = 1.580; HEAD = Head(CHIN,1.815-CHIN,.0835,SH["point"],SH["full"],FIT.get("head")); _FC = FIT.get("face") or {}; _NK = .0275*FIT.get("neck",1)
 def _head(P):
+    if _FC:                                                # a head fitted to her own drawings: nose, lips and brow are in the outline already. Only the neck joins it here, wider and further back toward the nape
+        d = HEAD(P); a, b = _FC["eye"]; k = _FC.get("socket",0); d = smx(d, -ell(P, V(a,b+.002,.1115-.001*(1-k)), V(.034,.024,.0230)), .020) if k else d
+        return sm(d, cone(P, V(0,1.542,-.024), V(0,1.626,-.034), _NK, _NK+.0045), .0022)
     d = smx(HEAD(P), -ell(P, V(.0380,1.672,.1115), V(.036,.032,.0230)), .026); d = sm(d, cone(P, V(0,1.6480,.0745), V(0,1.6395,.0855), .0034, .0027), .012)
     return sm(d, cone(P, V(0,1.500,-.024), V(0,1.614,-.020), .0275, .0275), .006)
 def d_head(P): return _head((P-HC)/HS+HC0)*HS
 def d_ear(P):                                            # separate part, so animal-eared characters can leave it off
-    Q = (P-HC)/HS+HC0; e = ell(Q, V(.0800,1.6620,-.0260), V(.0085,.0255,.0160), rz(-.20)); return smx(e, -ell(Q, V(.0885,1.6640,-.0215), V(.0060,.0165,.0100), rz(-.20)), .004)*HS
+    if _FC.get("ear_drawn"):                                # a human ear cut from its drawn outline (z, y): a rounded slab that stands out a little more toward the back and the top
+        Q = (P-HC)/HS+HC0; z, h = Q[...,2].astype(np.float64), Q[...,1].astype(np.float64); L = np.asarray(_FC["ear_drawn"],float); d2 = np.full(z.shape,1e9); ins = np.zeros(z.shape,bool)
+        for a, b in zip(L,np.roll(L,-1,0)): e = b-a; t = np.clip(((z-a[0])*e[0]+(h-a[1])*e[1])/(e@e),0,1); d2 = np.minimum(d2,np.hypot(z-a[0]-t*e[0],h-a[1]-t*e[1])); ins ^= ((a[1] > h) != (b[1] > h))&(z < (b[0]-a[0])*(h-a[1])/(b[1]-a[1] if b[1] != a[1] else 1)+a[0])
+        d2 = np.where(ins,-d2,d2); lobe = np.minimum(h-1.6580,0); n = (Q[...,0]-(.0742+.43*np.maximum(-.014-z,0)+.05*np.maximum(h-1.658,0)+.36*lobe))/1.08; bowl = .0030*ss(.0055,.0100,-d2); r = .0036; u, w = d2+r, np.where(n > 0,n+bowl-.0040-.06*lobe,-n-.0060)+r; return ((np.hypot(np.maximum(u,0),np.maximum(w,0))+np.minimum(np.maximum(u,w),0)-r)*HS).astype(np.float32)
+    Q = (P-HC)/HS+HC0+V(_FC.get("ear",0),0,0); e = ell(Q, V(.0800,1.6620,-.0260), V(.0085,.0255,.0160), rz(-.20)); return smx(e, -ell(Q, V(.0885,1.6640,-.0215), V(.0060,.0165,.0100), rz(-.20)), .004)*HS
 def d_scalp(P): Q = (P-HC)/HS+HC0; return sm(ell(Q, V(0,1.712,-.0135), V(.0880,.1050,.0985)), ell(Q, V(0,1.690,-.030), V(.0860,.0800,.0830)), .02)*HS
 
 # ---------------------------------------------------------------- skeleton list and weights

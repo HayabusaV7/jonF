@@ -1,0 +1,12 @@
+{
+ "notice": [["Calm", 0.8], ["Smile", 1.2]],
+ "close": [["Smile", 1.4], ["Bored", 1.0]],
+ "swing": [["Surprised", 0.5], ["Bored", 1.6]],
+ "clothes": [["Surprised", 0.6], ["Bored", 1.4], ["Wary", 2.4]],
+ "touch": [["Surprised", 0.4], ["Bored", 1.8]],
+ "ball": [["Surprised", 0.5], ["Smile", 1.4]],
+ "friend": [["Surprised", 0.8], ["Worried", 3.4]],
+ "hop": [["Smile", 6.0]],
+ "bored": [["Bored", 1.6], ["Smile", 1.4]],
+ "back": [["Wink", 1.4], ["Calm", 1.0]]
+}

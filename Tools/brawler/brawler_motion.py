@@ -3,7 +3,7 @@ import bpy, math, os, sys, numpy as np
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","shared")); import shoulder as SH
 FPS, SUB = 30, 8
 #            speed (Hz), damping (0 = bounces forever, 1 = none), furthest travel (m or radians)
-SPRING = {"Bust":(3.0,.24,.034),"Glute":(4.0,.34,.013),"Ear":(3.8,.22,.55),"Side":(2.0,.30,.70),"Back":(1.9,.32,.60),"Tail":(1.5,.30,.60),"Pony":(1.9,.30,.42),"Hang":(1.7,.34,.50)}
+SPRING = {"Bust":(3.0,.24,.034),"Glute":(4.0,.34,.013),"Ear":(3.8,.22,.55),"Antenna":(2.6,.26,.40),"Side":(2.0,.30,.70),"Back":(1.9,.32,.60),"Tail":(1.5,.30,.60),"Pony":(1.9,.30,.42),"Hang":(1.7,.34,.50)}
 # round blockers that hair may not pass through: bone, center, radius
 BLOCK = (("Head",(0,.012,1.462),.112),("Neck",(0,.020,1.300),.062),("Spine2",(0,.012,1.180),.112),("Jiggle_Bust_L",(.061,-.068,1.130),.072),("Jiggle_Bust_R",(-.061,-.068,1.130),.072))
 R = lambda ax, a: (lambda k: np.eye(3)+math.sin(a)*k+(1-math.cos(a))*k@k)(np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]],float))
@@ -21,6 +21,7 @@ def track(f, keys):
     for (a, x), (b, y) in zip(keys,keys[1:]):
         if f <= b: t = ease((f-a)/(b-a)); return np.array(x,float)*(1-t)+np.array(y,float)*t
     return np.array(keys[-1][1],float)
+OWN_SPRING = {"Scout":{"Bust":(3.6,.30,.015),"Glute":(4.4,.38,.008)}}          # a character whose soft parts move less, or more, than the usual
 HOPS = (66, 108); END = 240
 def body_state(f):   # hips up/down, sideways, turn, lean, spine turn, height off the ground
     z = .006*math.sin(f/30*2*math.pi*.5)-.012; x = .022*math.sin(f/60*2*math.pi*.5+.6); yaw = .06*math.sin(f/60*2*math.pi*.5); lean = .02; tw = 0.; air = 0.; arms = 0.
@@ -36,6 +37,7 @@ POSE = {      # wrist target, elbow direction, hand direction, finger curl; left
  "Brawler":(((.158,-.030,.905),(1,.55,.15),(-.35,-.70,-.60),1.25),((.262,-.170,1.135),(.8,.35,-.9),(-.10,-.25,1.),1.35)),
  "Tester":(((.335,-.020,.905),(.7,.9,0),(.06,-.15,-1.),.30),((.335,-.020,.905),(.7,.9,0),(.06,-.15,-1.),.30)),
  "Smith":(((.215,-.035,1.045),(1,.55,.15),(-.40,-.62,-.62),1.15),((.372,-.030,.960),(.7,.9,-.1),(.02,-.30,-1.),.70)),
+ "Scout":(((.268,-.055,.880),(.7,.9,0),(.10,-.24,-1.),.35),((.232,-.070,.985),(1,.55,.1),(-.42,-.66,-.55),.50)),
  "Ranger":(((.318,-.045,.915),(.5,1.,0),(.12,-.25,-1.),.35),((.236,-.050,.945),(1,.55,.1),(-.35,-.75,-.55),.45))}
 class Stretch:
     """Arms out to the side, up overhead, hold, down in front, back to idle. 150 frames, and it ends exactly where it starts. Put one in MOVE before calling simulate.
@@ -51,6 +53,7 @@ class Stretch:
     def head(s, f): h = track(f,[(8,[0]),(34,[.8]),(62,[1]),(92,[1]),(118,[0])])[0]; a, b, c = np.radians(s.lean)*h; return R(Z,c)@R(X,b)@R(Y,-a)
 STRETCH = {"Brawler":dict(top=(136,134),turn=((6,6),(-6,-6),(84,84))),                                                    # her big ears and side hair stop the arms here
            "Smith":dict(top=(120,140),turn=((12,6),(60,6),(84,84)),rise=.75,lean=(14,0,0),block=(("LeftArm",(.17,.02,1.44),.125),))}       # the left shoulder armor would push into her hair, so that arm goes up more in front and her head tips away
+STRETCH["Scout"] = dict(top=(138,138),turn=((6,6),(0,0),(84,84)))                                                            # side locks and hood edge stop the arms here
 MOVE = None                                                # a Stretch, or None for the hops
 def mix(A, B, k):
     """Part of the way from one turn to another."""
@@ -96,7 +99,7 @@ def simulate(rig, name, frames=None):
                 elif b.startswith(S+"Hand"):
                     h = idx[S+"Hand"]; al = unit(T[h]-H[h]); th = unit(H[idx[S+"HandIndex1"]]-H[idx[S+"HandPinky1"]]); nrm = unit(np.cross(al,th)*s); ax = unit(np.cross(al,-nrm)); D[i] = D[p]@R(ax,((st[S+"curl"] if MOVE else cu)*(.35 if "Thumb" in b else .85))*(1 if f is not None else 0)*CURL)
             if i in kind:
-                hz, ze, lim = SPRING[kind[i]]; w = 2*math.pi*hz; rest = D[p]@(T[i]-H[i]); base = D[p]
+                hz, ze, lim = OWN_SPRING.get(name,{}).get(kind[i],SPRING[kind[i]]); w = 2*math.pi*hz; rest = D[p]@(T[i]-H[i]); base = D[p]
                 if kind[i] == "Tail": base = base@R(Z,.10*math.sin(f/30*2*math.pi*.45-.7*int(b[-1]))); rest = base@(T[i]-H[i])
                 tgt = P[i]+rest
                 if i not in st: st[i] = [tgt.copy(),np.zeros(3),tgt.copy()]

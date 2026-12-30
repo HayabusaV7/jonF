@@ -51,15 +51,15 @@ at = lambda c: (lambda v: np.repeat(skin(np.array([c],np.float32),noarm=True),le
 def seam_y(drop=.036):
     """Height where two trouser legs join: a little below the lowest point underwear can reach on this body."""
     h = np.arange(y(.43),y(.52),.001); P = np.stack(np.meshgrid([0.],h,np.arange(-.14,.12,.004),indexing="ij"),-1)[0].astype(np.float32); return float(h[(d_under(P) < .0034).any(1)][0])-drop
-def trousers(us, off, top, hem, out=0.0, gap=.0035):
-    """Shared cut for every pair of trousers. us: (height, looseness) down the leg. off: how far the cloth stands off hips, seat and thighs. top, hem: waist and ankle, as height fractions.
+def trousers(us, off, top, hem, out=0.0, gap=.0035, drop=.036, snug=False, bridge=.110):
+    """Shared cut for every pair of trousers. us: (height, looseness) down the leg. off: how far the cloth stands off hips, seat and thighs. top, hem: waist and ankle, as height fractions. drop: how far below the underwear the legs join. snug: follows the skin down to the ankle. bridge: how far below the seam the cloth still spans the gap between the legs.
     Returns the whole garment and the same shape without waist, hem and leg gap, for things that sit on the cloth."""
-    lc = lambda u: V(float((LO(u)+LI(u))/2*T),y(u),float((LF(u)+LB(u))/2*T)); lr = lambda u: float((LO(u)-LI(u))/2*T); SY = seam_y(); wide = .55*float(GC[0])
+    lc = lambda u: V(float((LO(u)+LI(u))/2*T),y(u),float((LF(u)+LB(u))/2*T)); lr = lambda u: float((LO(u)-LI(u))/2*T); SY = seam_y(drop); wide = .55*float(GC[0])
     lg = lambda P: path(P,[(lc(u)+V(out,0,0),lr(u)+b) for u, b in us],.05)
     def pb(P):                                                  # skin plus cloth, joined with a loose leg that takes over above the knee
-        Y = Y_(P); c = wide*ss(SY-.110,SY+.010,Y)*ss(y(.552),y(.522),Y); q = np.concatenate([np.sqrt(P[...,:1]**2+c[...,None]**2),P[...,1:]],-1).astype(np.float32)          # in the middle it takes the shape a little further out, so seat and thighs are bridged like cloth does, easing out below the seam
+        Y = Y_(P); c = wide*ss(SY-bridge,SY+.010,Y)*ss(y(.552),y(.522),Y); q = np.concatenate([np.sqrt(P[...,:1]**2+c[...,None]**2),P[...,1:]],-1).astype(np.float32)          # in the middle it takes the shape a little further out, so seat and thighs are bridged like cloth does, easing out below the seam
         k = .026+.044*np.exp(-((Y-FOLD_Y+.015)/.045)**2)*ss(.005,-.045,Z_(P))*ss(GC[0]+.065,GC[0]+.015,absx(P))                                                                  # cloth hangs from the seat to the thigh, so the fold below it turns into a soft slope
-        return sm(np.minimum(d_under(P),d_under(q))-off+.060*ss(y(.375),y(.330),Y),np.minimum(lg(P),lg(q)),k)
+        return sm(np.minimum(d_under(P),d_under(q))-off+(0 if snug else .060)*ss(y(.375),y(.330),Y),np.minimum(lg(P),lg(q)),k)
     slit = lambda P: np.hypot(X_(P),np.maximum(Y_(P)-(SY-gap),0))-gap                                                    # a round-topped gap, so the seam is an arch and not a step
     return (lambda P: np.maximum(smx(pb(P),-slit(P),.010),np.maximum(Y_(P)-y(top),y(hem)-Y_(P)))), pb
 def pants_w(v):
@@ -71,21 +71,22 @@ def pants_w(v):
     m = (ss(.005,-.045,v[:,2])*ss(SY+.010,SY+.060,v[:,1]))[:,None]; return w*(1-m)+u*m
 def pants_part(name, fn, lo, hi, tris, tex="Pants"): sm_part(name,fn,lo,hi,.0050,tris,tex,W=pants_w,nfix=lambda v, n: n)                 # normals come from the shape itself, not from the triangles, so the toon shadow has a clean edge
 # ---------------------------------------------------------------- body pieces
-def body_parts():
+def body_parts(fine=False):
+    """fine: hands and underwear with three times the triangles and softer edges, for a character who is judged up close. Her head gets twice the triangles."""
     v, t = solid(d_body,(0,0,-.20),(.46,1.50,.22),.0050,46000); n = grad(d_body,v); t = orient(v,t,n); W_ = skin(v); c = v[t].mean(1); ax, ay = np.abs(c[:,0]), c[:,1]; q = np.stack([ax,ay,c[:,2]],1); L = c[:,0] >= 0
     arm = arm_mask(q) > .5; fore = arm&((q-J["ForeArm"])@d2 > 0); leg = (ay < y(.468))&~arm; shin = ay < J["Leg"][1]; neck = (ay > y(.826))&(ax < .07); reg = {"Torso":~arm&~leg&~neck,"Neck":neck}
     for s, m in (("L",L),("R",~L)): reg.update({"Arm_Upper_"+s:arm&~fore&m,"Arm_Fore_"+s:fore&m,"Leg_Thigh_"+s:leg&~shin&m,"Leg_Shin_"+s:leg&shin&m})
     for k, m in reg.items(): u, i = np.unique(t[m],return_inverse=True); tt = i.reshape(-1,3); vv = v[u]; fz = np.cross(vv[tt[:,1]]-vv[tt[:,0]],vv[tt[:,2]]-vv[tt[:,0]])[:,2]; uvl = fuv(vv)[tt.reshape(-1)]; uvl[np.repeat(fz < 0,3),0] += 1.24; add(k+"_Flesh",vv,tt,uvl,W_[u],"Skin",.0024,n=n[u])
-    v, t = solid(d_hand,(.18,.70,-.10),(.60,1.02,.12),.0030,2400); n = grad(d_hand,v); t = orient(v,t,n)
+    v, t = solid(d_hand,(.18,.70,-.10),(.60,1.02,.12),*((.0021,8000) if fine else (.0030,2400))); n = grad(d_hand,v); t = orient(v,t,n)
     for s, m in (("L",1),("R",-1)): tt = t[v[t].mean(1)[:,0]*m > 0]; u, i = np.unique(tt,return_inverse=True); add(f"Hand_{s}_Flesh",v[u],i.reshape(-1,3),fuv(v[u]),skin_hand(v[u]),"Skin",.0018,n=n[u])
-    sm_part("Head_Flesh",d_head,(0,1.38,-.17*max(1,SH["ribs"]*1.08)),(.12,1.75,.12),.0028,11000,"Face",W=lambda v: only("Head",v),nfix=face_n,uv=head_uv,ol=.0024)
+    sm_part("Head_Flesh",d_head,(0,1.38,-.17*max(1,SH["ribs"]*1.08)),(.12,1.75,.12),*((.0024,16000) if fine else (.0028,11000)),"Face",W=lambda v: only("Head",v),nfix=face_n,uv=head_uv,ol=.0024)
     patch("Eyelids",0,EY+.010*KS,.236*KS,.150*KS,.0014,"Lids",44,28)
     for s, m in (("L",1),("R",-1)): patch(f"Eye_{s}_Iris",EX*m,EY,.074*KS,.080*KS,.0007,"Iris")
     def bra(P):                                                 # the straps are narrow and thin, so the straps of a top always hide them, also when she bends
-        up = np.where(P[...,2] > .012,y(.7255)+.60*np.minimum(absx(P),.064)-.62*np.maximum(absx(P)-.070,0),y(.716)); d = d_trunk(P); cut = np.minimum(np.maximum(P[...,1]-up,absx(P)-.17*max(1,SH["ribs"]*1.08)),np.maximum(np.maximum(P[...,1]-y(.850),y(.71)-P[...,1]),np.abs(absx(P)-.066)-.0050))
+        up = np.where(P[...,2] > .012,y(.7255)+.60*np.minimum(absx(P),.064)-.62*np.maximum(absx(P)-.070,0),y(.716)); d = d_trunk(P); up = up if not fine else (lambda k: (y(.7255)+.60*np.minimum(absx(P),.064)-.62*np.maximum(absx(P)-.070,0))*k+y(.716)*(1-k))(ss(-.030,.034,P[...,2])); cut = np.minimum(np.maximum(P[...,1]-up,absx(P)-.17*max(1,SH["ribs"]*1.08)),np.maximum(np.maximum(P[...,1]-y(.850),y(.71)-P[...,1]),np.abs(absx(P)-.066)-.0050))
         return np.maximum(np.maximum(d-.0034+.0014*ss(0,.012,P[...,1]-up),-(d+.005)),np.maximum(min(y(.6750),BUST_LOW+.002)-P[...,1],cut))
     brief = lambda P: np.maximum(np.maximum(d_under(P)-.0034,-(d_under(P)+.005)),np.maximum(P[...,1]-y(.548),brief_low(P)-P[...,1]))
-    na = lambda v: skin(v,noarm=True); sm_part("Underwear_Top",bra,(0,BUST_LOW-.03,-.14),(.24,1.47,.24),.0036,8000,"Under",W=na,ol=.0012); sm_part("Underwear_Bottom",brief,(0,.74,-.19),(.20,.97,.12),.0036,6000,"Under",W=na,ol=.0012)
+    na = lambda v: skin(v,noarm=True); sm_part("Underwear_Top",bra,(0,BUST_LOW-.03,-.14),(.24,1.47,.24),*((.0025,15000) if fine else (.0036,8000)),"Under",W=na,ol=.0012); sm_part("Underwear_Bottom",brief,(0,.74,-.19),(.20,.97,.12),*((.0027,10000) if fine else (.0036,6000)),"Under",W=na,ol=.0012)
 def face_n(v, n):
     b = v-hp((0,1.690,-.03)); b[:,1] *= .55; b /= np.linalg.norm(b,axis=1,keepdims=True); w = (ss(-.02,.05,v[:,2])*.95)[:,None]; m = n*(1-w)+b*w; return m/np.linalg.norm(m,axis=1,keepdims=True)
 EX, EY = .0385*HS, float(hp((0,1.6680,0))[1])
@@ -171,3 +172,54 @@ def braid():
     for i in range(8):
         a, b = P[i][:3], P[i+1][:3]; k = 1-.05*i; o = np.array([.010*(1 if i%2 else -1),0,0]); lock(f"Braid_{i+1:02d}",[(*(a+o),.012*k,.012*k),(*((a+b)/2+o*1.4),.031*k,.028*k),(*(b-o*.4+(b-a)*.25),.010*k,.010*k)],W,3)
     e = P[-1][:3]; lock("Braid_Tie",[(*(e+(0,.004,0)),.019,.018),(*(e-(0,.014,0)),.019,.018)],W,1,segs=7,tex="Trim"); lock("Braid_Tip",[(*(e-(0,.010,0)),.014,.014),(*(e-(0,.045,0)),.026,.022),(*(e-(-.004,.095,0)),.001,.001)],W,4)
+# ---------------------------------------------------------------- cloaks, hoods, pouches, buckles and antennae (first used by the Scout)
+def loop_mesh(R, ring=False, uv=None, uw=.02):
+    """Skin over a row of closed outlines. R: (rows, points, 3). ring: the last row joins the first, as in a hood or a buckle, else both ends get a lid. uv: (rows+1, points+1, 2) or nothing."""
+    R = np.asarray(R,float); k, m = R.shape[:2]; T = []; U = []; L = np.r_[0,np.cumsum(np.linalg.norm(np.diff(R.mean(1),axis=0),axis=1))]
+    if uv is None: uv = np.stack(np.meshgrid(np.r_[L,L[-1]+.01],np.arange(m+1)*uw,indexing="ij")[::-1],-1)
+    for i in range(k if ring else k-1):
+        for j in range(m): a, b, c, d = i*m+j, i*m+(j+1)%m, ((i+1)%k)*m+(j+1)%m, ((i+1)%k)*m+j; T += [(a,b,c),(a,c,d)]; q = uv[i,j], uv[i,j+1], uv[i+1,j+1], uv[i+1,j]; U += [q[0],q[1],q[2],q[0],q[2],q[3]]
+    if not ring:
+        for e, i in ((0,0),(1,k-1)):
+            for j in range(1,m-1): b = i*m; T.append((b,b+j+1,b+j) if e == 0 else (b,b+j,b+j+1)); U += [uv[i,0]]*3
+    return R.reshape(-1,3), np.array(T), np.array(U)
+def pad(c, s, ax=np.eye(3), rows=((-.5,.84),(-.38,1.),(.38,1.),(.5,.84)), m=12, e=4., lean=0.):
+    """A block with soft corners: pouches, cases, plates. rows: (height, size) from bottom to top, as shares of s. lean: how far the top tips outward."""
+    a = (np.arange(m)+.5)/m*2*np.pi; x = np.sign(np.cos(a))*np.abs(np.cos(a))**(2/e); z = np.sign(np.sin(a))*np.abs(np.sin(a))**(2/e); return loop_mesh([np.asarray(c)+(np.stack([x*s[0]/2*g,0*x+h*s[1],z*s[2]/2*g+lean*h],1))@np.asarray(ax).T for h, g in rows])
+def frame_buckle(p, ax, w, h, r=.0042, m=5):
+    """A brass frame with round corners and its pin. Returns two meshes."""
+    a = (np.arange(12)+.5)/12*2*np.pi; X = np.sign(np.cos(a))*np.abs(np.cos(a))**.42*w/2; Y = np.sign(np.sin(a))*np.abs(np.sin(a))**.42*h/2; o = np.stack([X,Y,0*X],1); q = o/np.linalg.norm(o,axis=1,keepdims=True); b = np.arange(m)/m*2*np.pi
+    R = np.stack([o[i]+q[i]*np.cos(b)[:,None]*r+np.array([0,0,1.])*np.sin(b)[:,None]*r*.8 for i in range(12)])@np.asarray(ax).T+p; return loop_mesh(R,True), boxm(np.asarray(p)+ax[:,0]*w*.08+ax[:,2]*r*.7,(w*.86,h*.13,r*1.1),ax)
+def sheet(P, thick, keep=None, uv=None, inside=(0,0), rim=(0,0)):
+    """A thin closed cloth from a net of points. P: (columns, rows, 3), the outer face. keep: which squares exist (columns-1, rows-1), so a slit stays open. inside: shift of the texture for the lining, rim: texture spot of the edges.
+    Returns points, triangles, texture coordinates per corner and normals."""
+    P = np.asarray(P,float); m, n = P.shape[:2]; N = np.cross(np.gradient(P,axis=0),np.gradient(P,axis=1)); N /= np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-9); keep = np.ones((m-1,n-1),bool) if keep is None else keep
+    if (N*(P-P.mean((0,1)))*[1,0,1]).sum() < 0: P, N, keep = P[::-1], N[::-1], keep[::-1]; uv = uv[::-1]; N = np.cross(np.gradient(P,axis=0),np.gradient(P,axis=1)); N /= np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-9)
+    i, j = np.where(keep); a, b, c, d = i*n+j, (i+1)*n+j, (i+1)*n+j+1, i*n+j+1; O = np.concatenate([np.stack([a,b,c],1),np.stack([a,c,d],1)]); K = m*n; V_ = np.concatenate([P.reshape(-1,3),(P-N*thick).reshape(-1,3)]); q = uv.reshape(-1,2); E = np.concatenate([O[:,[0,1]],O[:,[1,2]],O[:,[2,0]]]); have = set(map(tuple,E)); E = np.array([x for x in E if (x[1],x[0]) not in have])
+    T = np.concatenate([O,O[:,::-1]+K,np.stack([E[:,1],E[:,0],E[:,0]+K],1),np.stack([E[:,1],E[:,0]+K,E[:,1]+K],1)]); U = np.concatenate([q[O].reshape(-1,2),q[O[:,::-1]].reshape(-1,2)+inside,np.tile(rim,(len(E)*6,1))]); use, t = np.unique(T,return_inverse=True)
+    return V_[use], t.reshape(-1,3), U, np.concatenate([N.reshape(-1,3),-N.reshape(-1,3)])[use]
+def drape(P, keep, body, steps=160, pull=.5, hold=None):
+    """Lets a net of cloth settle on her: evens it out and pushes it off the body again. body: distance that must stay above 0. hold: 1 where a point keeps its place, such as the hem."""
+    P = np.asarray(P,float).copy(); m, n = P.shape[:2]; on = np.zeros((m,n,4),bool); on[1:,:,0] = on[:-1,:,1] = on[:,1:,2] = on[:,:-1,3] = True
+    if keep is not None:                                    # the two sides of a slit do not pull on each other
+        k = np.pad(keep,1); on[1:,:,0] &= k[1:-1,:-1]|k[1:-1,1:]; on[:-1,:,1] &= k[1:-1,:-1]|k[1:-1,1:]; on[:,1:,2] &= k[:-1,1:-1]|k[1:,1:-1]; on[:,:-1,3] &= k[:-1,1:-1]|k[1:,1:-1]
+    side = on[...,:2].all(2); long_ = on[...,2:].all(2); hold = np.zeros((m,n)) if hold is None else hold
+    def out(P):
+        q = P.reshape(-1,3).astype(np.float32); d = body(q); i = np.where(d < 0)[0]
+        if len(i): g = np.stack([body(q[i]+o)-body(q[i]-o) for o in np.eye(3,dtype=np.float32)*.003],-1); g /= np.maximum(np.linalg.norm(g,axis=1,keepdims=True),1e-9); q[i] -= g*d[i,None]
+        return q.reshape(m,n,3).astype(float)
+    for s in range(steps):
+        a = np.zeros_like(P); w = np.zeros((m,n,1)); a[1:-1] += (P[2:]+P[:-2])*side[1:-1,:,None]; w[1:-1] += 2*side[1:-1,:,None]; a[:,1:-1] += (P[:,2:]+P[:,:-2])*long_[:,1:-1,None]; w[:,1:-1] += 2*long_[:,1:-1,None]; ok = w[...,0] > 0; mean = np.where(ok[...,None],a/np.maximum(w,1),P); P = P+(mean-P)*pull*(1-hold)[...,None]; P = out(P)
+    return out(out(P))
+def feather(pts, n=14, stem=.34, thick=.0036, tooth=1.7, flat=(0,0,1), wide=1.):
+    """An antenna: a smooth stem that opens into a flat feather with a few big teeth on both sides. pts: (x, y, z, half width) from root to tip. flat: the way its flat side looks."""
+    C = cr(pts,n); W = np.maximum(C[:,3],.0008); C = C[:,:3]; T_ = np.gradient(C,axis=0); T_ /= np.linalg.norm(T_,axis=1,keepdims=True); S_ = np.cross(np.broadcast_to(np.asarray(flat,float),T_.shape),T_); S_ /= np.linalg.norm(S_,axis=1,keepdims=True); Q = np.cross(T_,S_); s = np.linspace(0,1,n+1); V_ = []; F_ = []; U = []; at_ = lambda p, u: (V_.append(p),U.append(u),len(V_)-1)[2]
+    th = thick*(1-.55*s); top = [at_(C[k]+Q[k]*th[k],(0,s[k])) for k in range(n)]; low = [at_(C[k]-Q[k]*th[k],(0,s[k])) for k in range(n)]; tip = at_(C[n],(0,1)); E = {}
+    for g in (1,-1):
+        notch = [at_(C[k]+S_[k]*g*(W[k] if s[k] <= stem else W[k]*.36),(g*.45,s[k])) for k in range(n)]; E[g] = notch
+        for k in range(n):
+            big = s[k] >= stem-1e-6; e = at_(C[k]*.02+C[k+1]*.98+S_[k]*g*(W[k]*.60+W[min(k+1,n)]*.40)*tooth*.62*wide if big else (C[k]+C[k+1])/2+S_[k]*g*W[k],(g*(.95 if big else .45),s[k]+.6/n)); nx = notch[k+1] if k < n-1 else tip; t1, l1 = (top[k+1],low[k+1]) if k < n-1 else (tip,tip)
+            for c0, c1, f in ((top[k],t1,g > 0),(low[k],l1,g < 0)):
+                for tr in ((c0,notch[k],e),(c0,e,c1),(e,nx,c1)):
+                    if len(set(tr)) == 3: F_.append(tr if f else tr[::-1])
+    a, b, c, d = top[0], E[1][0], low[0], E[-1][0]; F_ += [(a,d,b),(c,b,d)]; F_ = np.array(F_); return np.array(V_), F_, np.array(U,float)[F_.reshape(-1)]

@@ -126,16 +126,18 @@ class Page:
 
 
 # ------------------------------------------------------------------ drawings made from numbers
-def head_guide(view, w, h, accent):
+def head_guide(view, w, h, accent, own=None):
     """The chin guide as a drawing, with the heights that matter."""
-    from anime_head import FRONT, FACE, BACK, MARKS
+    from anime_head import FRONT, FACE, BACK, MARKS, OUTLINES
+    if own in OUTLINES:                                    # a head that follows her own drawings
+        FRONT, FACE, BACK, MARKS = (OUTLINES[own][k] for k in ("FRONT", "FACE", "BACK", "MARKS"))
     S = 3
     im = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     k = (h - 60) * S
     cx = (w * .50 if view == "front" else w * .06) * S
     at = lambda x, u: (cx + x * k, (h - 30) * S - u * k)
-    d.polygon([at(*p) for p in sm.guide(view)], fill="#dfe9e7", outline=INK, width=3 * S)
+    d.polygon([at(*p) for p in sm.guide(view, own=dict(FRONT=FRONT, FACE=FACE, BACK=BACK))], fill="#dfe9e7", outline=INK, width=3 * S)
     pts = [(s * b, a) for a, b in FRONT for s in (1, -1)] if view == "front" else [(b, a) for T in (FACE, BACK) for a, b in T]
     for p in pts:
         x, y = at(*p)
@@ -417,7 +419,7 @@ def fill(text, info, f=None):
     M_ = {v["id"]: v["measured"] for v in info.get("versions", [])}
     def number(m):
         x = M_[m[1]][m[2]]
-        return f"{x:,}" if isinstance(x, int) else f"{x:.3f}" if m[2].startswith("overlap") else f"{x:.2f}" if m[2].startswith(("soft", "height")) else f"{x:.1f}"
+        return f"{x:,}" if isinstance(x, int) else f"{x:.3f}" if m[2].startswith("overlap") else f"{x:.2f}" if m[2].startswith(("soft", "height", "off")) else f"{x:.1f}"
     text = re.sub(r"\{overlay:(v\d+):(v\d+):(\w+)\}", lambda m: f"{sm.compare(f / f'versions/{m[1]}_{m[3]}.png', f / f'versions/{m[2]}_{m[3]}.png', None, False):.3f}", text)
     return re.sub(r"\{(v\d+)\.(\w+)\}", number, text)
 
@@ -502,14 +504,14 @@ def sheet(a, work):
     D.update(name=info["name"], line=info["line"],
              stats=[("Versions", str(len(V))), ("Triangles", f"{now['triangles']:,}"), ("Bones", str(now["bones"])), ("Parts", str(now["parts"])), ("Expressions", str(len(shots)))],
              reference_note=info.get("reference_note", "Our own measured guides."),
-             reference=[(head_guide("front", 465, 480, D["accent"]), "Head from the front, in head heights"), (head_guide("side", 465, 480, D["accent"]), "Head from the side, nose left out"),
+             reference=[(head_guide("front", 465, 480, D["accent"], f.name), "Head from the front, in head heights"), (head_guide("side", 465, 480, D["accent"], f.name), "Head from the side" + (", nose left out" if sm.lines(sm.load(npz)[1])["FACE"] is sm.lines({"name": ""})["FACE"] else "")),
                         (body_guide(npz, 465, 480, D["accent"]), f"Her body, one line per head: {now['heads']:.1f} heads, {now['height']:.2f} m")],
              assembly_note="Head first, then hair, then clothes.",
              assembly=[dict(kind="head", im=T.shot("bare", 800, 660, T.look_parts(bare, 800, 660), -30, bare, False), cap="1. Head only"),
                        dict(kind="head", im=T.shot("haired", 800, 660, T.look_parts(haired, 800, 660), -30, haired, False), cap="2. Hair added"),
                        dict(kind="body", im=ghost, cap="3. All parts on"),
                        dict(kind="body", im=T.shot("wire", BW * 2, BH * 2, fl, -28, posed=False, style="wire"), cap="Wireframe"),
-                       dict(kind="body", im=bones, cap=f"{now['bones']} bones", legend=[(f"{count['body']} body", col["body"]), (f"{count['extra']} hair" + (", ears, tail" if any("Tail" in n for n in T.names) else ""), col["extra"]), (f"{count['soft']} soft", col["soft"])])],
+                       dict(kind="body", im=bones, cap=f"{now['bones']} bones", legend=[(f"{count['body']} body", col["body"]), (f"{count['extra']} hair" + (", antennae" if any(n.startswith("Antenna") for n in T.names) else ", ears, tail" if any("Tail" in n for n in T.names) else ""), col["extra"]), (f"{count['soft']} soft", col["soft"])])],
              hero=T.shot("hero", 770, 1700, ((.0, 0, T.tall * .54), 2.95 * T.tall, 85, .0), -14, style="soft"), finished_note=V[-1]["id"] if V else "",
              versions=versions, versions_note=info.get("versions_note", "Same camera and same pose every time."),
              fixes=[dict(title=x["title"], line=fill(x["line"], info), numbers=fill(x["numbers"], info, f), pictures=pictures(f, x["pictures"], info), cover=x.get("cover", False)) for x in info.get("fixes", [])],

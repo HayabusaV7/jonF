@@ -500,7 +500,11 @@ void AJfGameMode::AutoTest()
 	if (!P || !C) return;
 	TArray<AJfFighter*> F;
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) F.Add(*It);
-	F.Sort([](const AJfFighter& A, const AJfFighter& B) { return A.Who < B.Who; });
+	auto Place = [](const AJfFighter& A)
+	{
+		return A.Who == TEXT("Brawler") ? 0 : A.Who == TEXT("Smith") ? 1 : 2;
+	}; // later characters come after these two
+	F.Sort([&](const AJfFighter& A, const AJfFighter& B) { return Place(A) < Place(B); });
 	if (F.Num() < 2) return;
 	auto Stand = [&](AJfFighter* A, float Back, float Turn, float Look)
 	{
@@ -532,9 +536,9 @@ void AJfGameMode::AutoTest()
 			C->SetControlRotation((E - To).Rotation());
 			if (P->Hand) P->Hand->SetVisibility(false, true);
 		};
-		for (int32 w = 0; w < 2; ++w)
+		for (int32 w = 0; w < F.Num(); ++w)
 		{
-			const FString Tag = w ? TEXT("smith") : TEXT("brawler");
+			const FString Tag = F[w]->Who.ToLower();
 			auto Snap = [&, Tag](const FString& N, float Wait) { Add(Wait, [=, this] { Shot(*(Tag + TEXT("_") + N)); }); };
 			Add(.4f, [=] { Near(F[w], 52, 0, 0); });
 			Snap(TEXT("00_usual"), 1.6f);
@@ -745,6 +749,33 @@ void AJfGameMode::AutoTest()
 	Add(.2f, [&] { Shot(TEXT("33_clothes_only_b")); });
 	Add(.5f, [&] { P->HopAll(); });
 	Add(.62f, [&] { Shot(TEXT("34_hop_with_loose_clothes")); });
+	if (F.Num() > 2) // the Scout: a strap, her cloak from behind, clothes only, then through the waist
+	{
+		Add(1.f, [&] { P->ResetAll(); });
+		Add(1.7f, [&] { Stand(F[2], 170, 10, -2); });
+		Add(.2f, [&] { Shot(TEXT("40_scout")); });
+		Add(.2f, [&] { P->SwingAt(40, false); });
+		Add(.35f, [&] { Shot(TEXT("41_scout_clothes_a")); });
+		Add(2.f, [&] { Stand(F[2], 230, 15, -16); });
+		Add(.2f, [&] { Shot(TEXT("41_scout_clothes_b")); });
+		Add(.4f, [&] { P->ResetAll(); });
+		Add(1.7f, [&] { Stand(F[2], 180, 180, -6); });
+		Add(.2f, [&] { Shot(TEXT("42_scout_back")); });
+		Add(.2f, [&] { P->SwingAt(-6, false); });
+		Add(.35f, [&] { Shot(TEXT("42_scout_cloak_a")); });
+		Add(2.f, [&] { Stand(F[2], 230, 170, -18); });
+		Add(.2f, [&] { Shot(TEXT("42_scout_cloak_b")); });
+		Add(.4f, [&] { P->ResetAll(); });
+		Add(1.7f, [&] { Stand(F[2], 190, 15, -10); });
+		Add(.3f, [&] { P->SwingAt(-14, true); });
+		Add(.45f, [&] { Shot(TEXT("43_scout_waist_a")); });
+		Add(2.2f, [&] { Stand(F[2], 260, 30, -24); });
+		Add(.2f, [&] { Shot(TEXT("43_scout_waist_b")); });
+		Add(.4f, [&] { P->ResetAll(); });
+		Add(.6f, [&] { Stand(F[2], 210, 25, -4); });
+		Add(.2f, [&] { P->HopAll(); });
+		Add(1.45f, [&] { Shot(TEXT("44_scout_landing")); });
+	}
 	Add(1.f, [&] { C->ConsoleCommand(TEXT("quit")); });
 	while (Step < S.Num() && T >= S[Step].At)
 	{

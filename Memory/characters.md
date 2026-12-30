@@ -57,3 +57,13 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: Underwear straps must be narrower and thinner than the straps over them, and lie inside them, or they show when she bends.
 - 2026-12-29: Past a right angle at the hip, plain bone weights fold the groin over itself. Changing only the trousers' weights moves the fault from squat to sitting. Use the corrected hips.
 - 2026-12-29: Cloth that spans a gap needs bone weights that change slowly across it (`pants_w`). Quick changes look fine standing and crumple in a hop, so look at hop frames too.
+- 2026-12-30: Match one thing at a time to its own sheet: body, then head, then one neutral face, then hair. Each needs a number and a limit, or the tuning never ends.
+- 2026-12-30: Hair from many short locks looks like a pinecone. Give every lock on a color map its own closed mesh, with roots under the neighbor. Rendering the model in the map colors shows a wrong lock at once.
+- 2026-12-30: A lock looks drawn when it is widest at about 40% and then narrows evenly to its tip. A wide lock with a thin end looks like a claw.
+- 2026-12-30: Tips that stand off the head decide the hair outline. Give the tip a fixed point in space and bend the last half of the lock toward it.
+- 2026-12-30: If the far eye falls off the face at 45 degrees, the eye area curves back too early. Make it flatter and bend only the outer third.
+- 2026-12-30: Two drawings of one character disagree by 1 to 3 cm in places. Write down which view was followed. The sheet wins over the video.
+- 2026-12-30: Two sheets of cloth or hair closer than 5 mm let the ink line through in Unreal. Keep them apart, let them cut into each other, or turn the inner ink off (`Tools/shared/ink.py`).
+- 2026-12-30: A cloak wraps in front of the arm at upper arm height, so a light blade stops at the skin there. Test a cloak cut where nothing lies behind it.
+- 2026-12-30: Cloth that crosses itself in a fold turns into a black patch in Unreal, because one looks at the back of a wall and the ink shell covers it. `folded()` in `Tools/shared/ink.py` finds those spots and takes their ink away. A distance rule misses deep folds.
+- 2026-12-30: Test ink by imitating the Unreal shell on the exported FBX: back faces only, pushed out along the normal. The normal Blender picture does not show the fault.

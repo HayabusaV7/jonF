@@ -120,7 +120,7 @@ class Ours(Base):
         self.rig, col = mb.build(str(npz), self.sc, 0, False)
         self.meshes = [o for o in col.objects if o.type == "MESH"]
         _, meta, _ = sm.load(npz)
-        self.names = [p["name"] for p in meta["parts"]]
+        self.names, self.shades = [p["name"] for p in meta["parts"]], meta.get("shades", {})
         self.pre = f"{col.name}_"
         _, _, self.chin, self.H, self.brow = sm.head(npz)
         self.tall = self.chin + self.H
@@ -150,7 +150,7 @@ class Ours(Base):
                 for m in {o.material_slots[0].material for o in self.meshes}:
                     n = m.name.split("_")[-1]
                     img = next(q for q in m.node_tree.nodes if q.type == "TEX_IMAGE").image
-                    kind = "face" if n in ("Face", "Lids", "Iris") else "hair" if n.startswith("Hair") else "skin" if n in ("Skin", "EarIn") else "glow" if n == "Glow" else "metal" if n in ("Brass", "Steel", "Plate") else "cloth"
+                    kind = self.shades[n] if n in self.shades else "face" if n in ("Face", "Lids", "Iris") else "hair" if n.startswith("Hair") else "skin" if n in ("Skin", "EarIn") else "glow" if n == "Glow" else "metal" if n in ("Brass", "Steel", "Plate") else "cloth"
                     self.swap[m] = mb.toon_mat(m.name + "_Soft", img, kind, True, n in ("Lids", "Iris"))
                 self.back = {b: a for a, b in self.swap.items()}
             table = self.swap if soft else self.back

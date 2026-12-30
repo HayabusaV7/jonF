@@ -116,6 +116,19 @@ New scripts: turn the `Shoulder` bone with `collar()`, make one `Shoulders` per 
 ## Making different women
 - Turn the dials in `Tools/female/body_shape.py`: 11 body types, 24 dials and a seeded randomizer. The `female-body` skill explains how.
 - Then change skin, face, hair and outfit.
+- **To match a drawing of one woman,** give her body file a `fit` block. Without it nothing changes, so other women keep their shape. `Tools/scout/scout.json` is the example:
+
+| Key in `fit` | What it sets |
+|---|---|
+| `trunk` | Rows of height, half-width, front and back, from hips to bust |
+| `leg` | Rows of height, middle line, radius, front and back |
+| `arm` | Radius from shoulder (0) over elbow (1) to wrist (2) |
+| `neck`, `neck_wide`, `neck_deep`, `slope`, `arm_down`, `shoulder_round` | Neck and shoulder line |
+| `hand`, `hand_soft`, `ankle`, `knee`, `calf_blend` | Size and softness of hands and joints |
+| `chest`, `groove`, `seat`, `fold` | Depth of chest and backside, and how soft their folds are |
+| `head`, `head_forward`, `face` | Name of her own head outline, how far the head sits forward, and her ears |
+
+  Measure the widths every 1% of the height from a plain body sheet, then compare the outlines in 8 views. Goal: 0.5 cm on average.
 - Slim means a slender grown woman: 1.62 m or taller when the bust is small, about 7 heads tall, with a clear adult waist and hips.
 - **Never go under 6 heads tall,** and always keep an adult waist, hips, bust and face. About 5 heads tall reads as a teenager, and that is not allowed in this game (SAFE-1).
 - Build the head from `Docs/HEAD_GUIDE.md`.

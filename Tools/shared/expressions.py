@@ -47,7 +47,7 @@ ACTS = {                                                   # what happens: the m
     "back": [("Surprised", .7), ("Smile", 1.6)], "cut": [("Out", 0)]}
 SHEET = {"Blink": ("Closed", None), "Happy": ("Happy", "laugh"), "Surprised": ("Surprised", "oh"), "Angry": ("Angry", "grit"), "Sad": ("Sad", "frown"),
          "Wink": ("Wink", "soft"), "Deadpan": ("Bored", "flat")}                                      # the names on the character sheet
-WIDE, HIGH = 2048, 1024
+SHEETS = ((2048, 1024), (2048, 2048), (4096, 2048), (4096, 4096))
 
 
 def look(eyes, mouth=None, lid=0):
@@ -72,6 +72,8 @@ class Painter:
         sys.path.insert(0, str(self.folder))
         self.who = importlib.import_module(self.name)      # brawler.py or smith.py: loads her colors, nothing is built
         self.paint = importlib.import_module("paint")
+        for mine, shared in (("MOOD_EYES", EYES), ("MOOD_SET", MOODS), ("MOOD_SHEET", SHEET)):       # a character may have moods drawn for her alone. Same names, other settings
+            shared.update(getattr(self.who, mine, {}))
         model = np.load(self.folder / f"{self.name}.npz")
         for k, a in self.pictures({}).items():             # proof that the normal face did not change
             if not np.array_equal(a, model["T_" + k]):
@@ -79,9 +81,9 @@ class Painter:
 
     def pictures(self, e, white=False):
         F = self.paint.make_face(dict(self.who.LOOK, expr=e) if e else dict(self.who.LOOK))
-        P = {k: np.asarray(self.paint.image((f, self.paint.FR, .0020))) for k, f in zip(("Face", "Lids", "Iris"), F)}
+        P = {k: np.asarray(self.paint.image(self.paint.face_spec(f))) for k, f in zip(("Face", "Lids", "Iris"), F)}
         if white:                                          # the fourth channel of the skin picture says where the eye is open
-            w = np.asarray(self.paint.image((lambda X, Y: np.repeat(F[0].white(X, Y)[..., None].astype(float), 3, 2), self.paint.FR, .0020)))[..., :1]
+            w = np.asarray(self.paint.image(self.paint.face_spec(lambda X, Y: np.repeat(F[0].white(X, Y)[..., None].astype(float), 3, 2))))[..., :1]
             P["Face"] = np.concatenate([P["Face"], w], 2)
         return P
 
@@ -113,6 +115,7 @@ class Painter:
             faces.append(self.pictures(look("Normal", m), True)["Face"])
         cells = faces + lids + iris
         h, w = cells[0].shape[:2]
+        WIDE, HIGH = next((a, b) for a, b in SHEETS if -(-len(cells) // (a // w)) * h <= b)        # the smallest sheet they all fit on. Drawn faces need a bigger one
         cols = WIDE // w
         assert -(-len(cells) // cols) * h <= HIGH, "too many faces for one sheet"
         A = np.zeros((HIGH, WIDE, 4), np.uint8)
@@ -129,7 +132,7 @@ class Painter:
         for k, v in acts.items():
             for mood, _s in v:
                 assert mood in MOODS, f"{k}: there is no mood {mood}"
-        info = dict(cell=[w, h], columns=cols, sheet=[WIDE, HIGH], lids=len(faces), iris=len(faces) + len(lids), split=round(1 - (up(1.6325) - y0) / tall, 5),
+        info = dict(cell=[w, h], columns=cols, sheet=[WIDE, HIGH], lids=len(faces), iris=len(faces) + len(lids), split=round(1 - (up((self.who.LOOK.get("fine") or {}).get("split", 1.6325)) - y0) / tall, 5),
                     size=[round(P.FR[0] * 100, 3), round(tall * 100, 3)], eye=[round(P.EX * 100, 3), round(float(up(P.ey0)) * 100, 3)],
                     reach=[round(1.05 * P.HS, 3), round(.62 * P.HS, 3)], eyes=eyes, mouths=mouths, moods={k: list(v) for k, v in MOODS.items()}, acts=acts)
         out = Path(out)

@@ -15,7 +15,7 @@ RAISE = dict(Back=(50,70,90,110,180),Side=(60,75,90,130,150,170,180),Diagonal=(5
 ROLL_WAYS, ROLL_AZ, ROLL_RAISE = ("Side","Front"), (6,84), (60,100,150)                                                       # a rolled arm adds these on top, once by the sine of the roll and once by 1 minus its cosine
 KEYS = [(w,a) for w in WAYS for a in RAISE[w][:-1]]+[("Up",180)]; ROLLS = [(f"Roll{k}_{w}",a) for k in ("Sin","Cos") for w in ROLL_WAYS for a in ROLL_RAISE]
 NAMES = {S:[f"Arm_{S[0]}_{w}_{a:03d}" for w, a in KEYS+ROLLS] for S in ("Left","Right")}
-SKIP = ("Hair","Ear","Tail","Head","Eye","Eyelids","Horn","Earring","Pants","Boot")                                            # these never touch a shoulder
+SKIP = ("Hair","Ear","Tail","Head","Eye","Eyelids","Horn","Earring","Pants","Boot","Antenna","Map")                                            # these never touch a shoulder
 def ease(a, b, x): t = min(max((x-a)/(b-a),0),1); return t*t*(3-2*t)
 # ---------------------------------------------------------------- the two numbers, from bone positions
 def frame(spine, neck, left, right):
@@ -47,7 +47,7 @@ class Figure:
         V = [D[f"{i}_v"].astype(float) for i in range(len(parts))]; s.off = np.cumsum([0]+[len(v) for v in V]); s.V = np.concatenate(V); s.wi = np.concatenate([D[f"{i}_wi"] for i in range(len(parts))]).astype(int); s.w3 = clean(s.wi,np.concatenate([D[f"{i}_ww"] for i in range(len(parts))]).astype(float)); s.ww = s.w3/s.w3.sum(1,keepdims=True); s.W = np.zeros((len(s.V),n)); np.add.at(s.W,(np.arange(len(s.V))[:,None],s.wi),s.ww)
         s.tri = [D[f"{i}_t"].astype(int) for i in range(len(parts))]; s.at = lambda i: slice(s.off[i],s.off[i+1]); s.fl = [i for i, q in enumerate(s.pn) if q.endswith("_Flesh")]; s.skin_ix = np.concatenate([np.arange(s.off[i],s.off[i+1]) for i in s.fl]); o = np.cumsum([0]+[len(V[i]) for i in s.fl]); first, s.inv, t = JL.weld(s.V[s.skin_ix],np.concatenate([s.tri[i]+a for i, a in zip(s.fl,o)])); s.first = s.skin_ix[first]
         t = t[(t[:,0] != t[:,1])&(t[:,1] != t[:,2])&(t[:,0] != t[:,2])]; s.tri_skin = t; s.sh = SH.Shoulders(s.names,s.H,s.T,s.V[s.first],s.W[s.first],t)
-        s.wear = {i:s.sh.wear(V[i],s.W[s.at(i)],s.tri[i],q.split("_")[0] in ("Pauldron","Pouch") or any(k in q for k in ("Buckle","Stud","Rivet","Rune"))) for i, q in enumerate(s.pn) if i not in s.fl and q.split("_")[0] not in SKIP}; s.wear = {i:o for i, o in s.wear.items() if o is not None}
+        s.wear = {i:s.sh.wear(V[i],s.W[s.at(i)],s.tri[i],q.split("_")[0] in ("Pauldron","Pouch") or any(k in q for k in ("Buckle","Stud","Rivet","Rune","Clasp"))) for i, q in enumerate(s.pn) if i not in s.fl and q.split("_")[0] not in SKIP}; s.wear = {i:o for i, o in s.wear.items() if o is not None}
     def pose(s, left, right, base=None, roll=(0,0)):
         """Every bone's turn since rest and where its head is, with the upper arms pointing along left and right (seen from the chest, x outward). None leaves an arm at rest. The collarbones lift along. roll: degrees around the upper arm, counted the same way round for both."""
         n = len(s.names); D = np.stack([np.eye(3)]*n) if base is None else base[0].copy(); P = s.H.copy() if base is None else base[1].copy(); Q = D[s.ix["Spine2"]]

@@ -14,13 +14,15 @@ CASES = {"strap":("brawler",lambda F: fan(F,(12,-150,125),*near(F,S,(6.6,-8,125)
          "sleeve":("brawler",lambda F: fan(F,(40,-150,115),(20.5,-2,109),(36,-2,122)),True), "waist":("brawler",lambda F: fan(F,(6,-170,95),(-50,0,84),(60,0,88)),True),
          "diagonal":("brawler",lambda F: fan(F,(6,-170,115),(-25,0,82),(30,0,142)),True), "thigh":("brawler",lambda F: fan(F,(-6,-170,60),(-45,0,64),(3,0,56)),True),
          "clothes":("brawler",lambda F: fan(F,(6,-170,115),(-16,-10,130),(24,-10,98)),False), "apron":("smith",lambda F: fan(F,(8,-150,140),*near(F,A,(5.5,-13,143),[-4,0,.6],[4,0,-.6])),False),
-         "apron_both":("smith",lambda F: fan(F,(0,-150,140),F.at(A,(-5.5,-13,143))+[-5,0,0],F.at(A,(5.5,-13,143))+[5,0,0]),False), "pauldron":("smith",lambda F: fan(F,(30,-150,145),(9,-6,144),(20,-6,137)),False),
+         "apron_both":("smith",lambda F: fan(F,(0,-150,140),F.at(A,(-5.5,-13,143))+[-5,0,0],F.at(A,(5.5,-13,143))+[5,0,0]),False),
+         "scout_strap":("scout",lambda F: fan(F,(4,-150,130),*near(F,"Harness_D0",(2.,-12,127),[-3,0,3],[3,0,-3])),False), "scout_clothes":("scout",lambda F: fan(F,(6,-170,115),(-14,-10,134),(20,-10,100)),False),
+         "scout_cape":("scout",lambda F: fan(F,(4,190,112),(52,20,101),(-52,20,107)),False), "scout_waist":("scout",lambda F: fan(F,(6,-170,100),(-60,0,98),(60,0,101)),True), "pauldron":("smith",lambda F: fan(F,(30,-150,145),(9,-6,144),(20,-6,137)),False),
          "smith_clothes":("smith",lambda F: fan(F,(0,-170,125),(-24,-10,150),(24,-10,90)),False), "smith_belt":("smith",lambda F: fan(F,(0,-170,105),(-2.5,-10,125),(-9,-10,80)),False)}
 stay = ((0,0,0),(0,0,0),None); low = lambda c: c.x[:,2].min() < 5
 #    how the pieces of her move: slide, spin, frames until they are let go. The last value: pieces pass through each other
-GO = {"strap_heavy":(lambda i, c: stay if low(c) else ((-.5,-.3,.05),(.4,-.2,-.4),8),False), "sleeve":(lambda i, c: stay if i == 0 else ((.45,-.45,.0),(.3,.5,.1),8),True), "waist":(lambda i, c: stay if low(c) else ((.9,-.45,.05),(.5,.35,.3),8),False),
+GO = {"strap_heavy":(lambda i, c: stay if low(c) else ((-.5,-.3,.05),(.4,-.2,-.4),8),False), "sleeve":(lambda i, c: stay if i == 0 else ((.45,-.45,.0),(.3,.5,.1),8),True), "waist":(lambda i, c: stay if low(c) else ((.9,-.45,.05),(.5,.35,.3),8),False), "scout_waist":(lambda i, c: stay if low(c) else ((.9,-.45,.05),(.5,.35,.3),8),False),
       "diagonal":(lambda i, c: stay if low(c) else ((-.75,-.45,.1),(.6,-.3,-.7),8),False), "thigh":(lambda i, c: ((.12,.10,0),(-.25,.55,0),8) if i == 0 else stay if low(c) else ((-.5,-.5,.1),(1.,1.4,.6),8),True)}
-CAM = {"brawler":((.05,0,.80),4.6), "smith":((-.02,0,.88),5.2)}
+CAM = {"brawler":((.05,0,.80),4.6), "smith":((-.02,0,.88),5.2), "scout":((.02,0,.86),4.9), "scout_cape":((.02,0,.86),4.9,180)}          # aim, distance and, if it is not from the front, the angle
 def motion(case):
     if case not in GO: return None
     go, solo = GO[case]
@@ -45,12 +47,12 @@ for case in WANT:
     F = WHO[n]; sc, mats = stage(n,F); R = F.slash(*blade(F),240,heavy); print(case,"heavy" if heavy else "light",flush=True)
     for I in R.islands:
         if I.touched or I.simulate or not I.held: print("   ",I.garment,"held" if I.held else "loose",", ".join(I.why),I.net.n,"points",int((I.alive > .02).sum()),"free")
-    s = LS.Show(F,R,cdt,motion(case)).run(STOPS); s.report(); CUT = CL.cap_mat(); row = []; tg, d = CAM[n]
+    s = LS.Show(F,R,cdt,motion(case)).run(STOPS); s.report(); CUT = CL.cap_mat(); row = []; tg, d, turn = (*CAM.get(case,CAM[n]),0)[:3]
     if case in GO: tg, d = (tg[0]+.05,0,tg[2]-.08), d*1.3
     for k, P in enumerate(s.saved):
         col = bpy.data.collections.new("Now"); sc.collection.children.link(col)
         for q in P: CL.mesh(q,q["name"],CUT if q.get("cap") == "flesh" else mats[q.get("src",q["name"]) if q.get("cap") else q["name"]],col)
-        mb.camera(sc,tg,d,0,85,.10); f = os.path.join(bpy.app.tempdir,"m.png"); sc.render.filepath = f; bpy.ops.render.render(write_still=True); row.append(Image.open(f).convert("RGB")); [bpy.data.objects.remove(o) for o in list(col.objects)]
+        mb.camera(sc,tg,d,turn,85,.10); f = os.path.join(bpy.app.tempdir,"m.png"); sc.render.filepath = f; bpy.ops.render.render(write_still=True); row.append(Image.open(f).convert("RGB")); [bpy.data.objects.remove(o) for o in list(col.objects)]
     W = Image.new("RGB",(RES[0]*len(row),RES[1])); [W.paste(i,(RES[0]*k,0)) for k, i in enumerate(row)]; T = ImageDraw.Draw(W); [T.text((8+RES[0]*k,8),f"{case.replace('_',' ')}, {'heavy' if heavy else 'light'} slash, {q:g} s",fill=(255,230,150)) for k, q in enumerate(STOPS)]; strips.append(W)
     Z = Image.new("RGB",(strips[0].width,sum(w.height for w in strips))); y = 0
     for w in strips: Z.paste(w,(0,y)); y += w.height

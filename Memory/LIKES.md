@@ -32,6 +32,8 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: Character sheets that show the whole build: references, head first, every version from one camera, measured fixes, angles and expressions ("This is how we should build character sheets"). For models from any 3D builder.
 - 2026-12-29: Clothes and armor that come apart by themselves when sliced. The cut part falls, the rest folds or peels a bit. Light hits cut only clothes and armor, heavy hits cut everything. Fallen clothes stay on the ground. Blood on or off in settings.
 - 2026-12-30: How cut clothes behave in the Unreal test: the part that still holds hangs and folds, the loose part falls and stays down. "They fall the way I pictured."
+- 2026-12-30: The Scout's reference sheet: slim natural figure with a small bust, silver-lilac bob, moth antennae, teal wing cape, map tubes. "I like it, build her almost exact."
+- 2026-12-30: Building a character from reference sheets and 360 videos, body, then face, then hair ("I like the results"). Wants it as a skill.
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.

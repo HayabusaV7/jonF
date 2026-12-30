@@ -9,14 +9,16 @@ A new character works by itself if her parts use these names. For anything else,
 import json, re, sys, numpy as np
 #    garment name, parts that belong to it. First match wins
 GARMENT = (("Under",r"Underwear"),("Top",r"Top_"),("Shirt",r"Shirt"),("Dress",r"Dress"),("Pants",r"Pants|Knee_|Shorts|Skirt"),("Apron",r"Apron"),("Jacket",r"Jacket|Coat|Vest"),("Belt",r"Belt|Pouch|Hammer|Holster|Sheath"),("Choker",r"Choker|Necklace|Scarf"),
-           (r"Boot_\1",r"Boot_([LR])"),(r"Glove_\1",r"Glove_([LR])"),(r"Wrap_\1",r"Wrap_([LR])"),(r"Pauldron_\1",r"Pauldron_([LR])"),("Chestplate",r"Chestplate|Breastplate"))
-LAYER = {"Under":0,"Top":1,"Shirt":1,"Dress":1,"Pants":1,"Apron":2,"Jacket":3,"Belt":3,"Choker":1,"Boot":2,"Glove":2,"Wrap":1,"Pauldron":4,"Chestplate":4}
-STUFF = {"Apron":"leather","Belt":"leather","Choker":"leather","Boot":"plate","Glove":"leather","Pauldron":"plate","Chestplate":"plate"}          # everything else is cloth. A boot keeps its shape, so it counts as a plate
+           (r"Boot_\1",r"Boot_([LR])"),(r"Glove_\1",r"Glove_([LR])"),(r"Wrap_\1",r"Wrap_([LR])"),(r"Pauldron_\1",r"Pauldron_([LR])"),("Chestplate",r"Chestplate|Breastplate"),("Harness",r"Harness|Map_"),("Cape",r"Cape"))
+LAYER = {"Under":0,"Top":1,"Shirt":1,"Dress":1,"Pants":1,"Apron":2,"Jacket":3,"Belt":3,"Choker":1,"Boot":2,"Glove":2,"Wrap":1,"Pauldron":4,"Chestplate":4,"Harness":3,"Cape":4}
+STUFF = {"Apron":"leather","Belt":"leather","Choker":"leather","Boot":"plate","Glove":"leather","Pauldron":"plate","Chestplate":"plate","Harness":"leather"}          # everything else is cloth. A boot keeps its shape, so it counts as a plate
 UNDER = {"Apron":"Belt"}; CLIPS = {"Pauldron":["front","back"],"Chestplate":["left","right"]}
-STRAP = r"Strap(s|_[LR])?$"; NOT_STRAP = r"^(Boot|Glove)"; RIDE = r"Pocket|Stud|Buckle|Pouch|Charm|Knee|Rivet|Rune|Hammer|Ridge|Button|Badge"
+STRAP = r"Strap(s|_[LR])?$"; NOT_STRAP = r"^(Boot|Glove|Belt_Compass)"; RIDE = r"Pocket|Stud|Buckle|Pouch|Charm|Knee|Rivet|Rune|Hammer|Ridge|Button|Badge|Compass|Clasp|Map_"
 #    what a ride is fixed to. First match that exists wins, else the garment's main part
 ON = ((r"(.*Pocket_[LR])_Flap",r"\1"),(r"(.*Pocket_[LR])_Stud",r"\1_Flap"),(r"(Pouch_\d+)_Flap",r"\1"),(r"(Pouch_\d+)_Stud",r"\1_Flap"),(r"(Belt_Buckle)_.*",r"\1"),(r"(Choker_Charm)_.*",r"\1"),(r"(Knee_[LR])_.*",r"\1"),(r"(Apron_Rune)_.*",r"\1"),
-      (r"Hammer_Head_.*","Hammer_Head"),(r"Hammer_Head$","Hammer_Handle"),(r"Hammer_Handle","Hammer_Loop"))
+      (r"Hammer_Head_.*","Hammer_Head"),(r"Hammer_Head$","Hammer_Handle"),(r"Hammer_Handle","Hammer_Loop"),
+      (r"(Pouch_\d+)_(Rib_[AB]|Loop)",r"\1"),(r"(Belt_Compass)_.*",r"\1"),(r"(Belt_Compass|Belt_Buckle|Pouch_\d+)$","Belt"),(r"(Harness_Buckle_\d+)_Pin",r"\1"),(r"(Cape_Clasp)_.*",r"\1"),(r"Cape_Clasp$","Cape_Hood"),
+      (r"(Map_Tube_\d+)_.*",r"\1"),(r"Map_Tube_2","Map_Tube_1"),(r"(Map_Band_\d+_Buckle)_.*",r"\1"),(r"(Map_Band_\d+)_.*",r"\1"),(r"Map_Band_Tail","Map_Band_2"),(r"Map_Band_\d+","Map_Tube_1"))
 def layers(parts, extra=None):
     """parts: dicts with a name, and garment, role, on if the builder already set them. Returns the fields for every part, and the garments."""
     names = [p["name"] for p in parts]; out = []; seen = {}

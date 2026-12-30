@@ -18,11 +18,14 @@ for o in list(col.objects):
 SLOT = ["Skin","Face","Cloth","Hair","Metal","Glow","Mask","Hidden"]; KIND = lambda k: "Face" if k == "Face" else "Hair" if k.startswith("Hair") else "Skin" if k in ("Skin","EarIn") else "Glow" if k == "Glow" else "Metal" if k in ("Brass","Steel","Plate","Iron") else "Cloth"
 sc.frame_set(20); bpy.context.view_layer.update(); P, SK, _ = C.posed(D,M,rig); NM = [p["name"] for p in P]; body = [i for i in range(len(P)) if S.surf(P[i]) == "Body"]
 # ---------------------------------------------------------------- one texture sheet
-tex = {k:D["T_"+k] for k in M["tex"]}; W = H = 1024; up = lambda q: -(-q//8)*8; x = y = h = 0; rect = {}
-for k in sorted(tex,key=lambda k: -tex[k].shape[0]):
-    a = tex[k]; assert max(a.shape[:2]) < 512, k
-    if x+8+a.shape[1]+2 > W: x, y, h = 0, y+h, 0
-    rect[k] = (x+8,y+8,a.shape[1],a.shape[0]); x = up(x+8+a.shape[1]+2); h = max(h,up(8+a.shape[0]+2))
+tex = {k:D["T_"+k] for k in M["tex"]}; up = lambda q: -(-q//8)*8
+for W, H in ((1024,1024),(2048,1024),(2048,2048),(4096,2048),(4096,4096))[:5 if M.get("fine") else 1]:                     # a character painted in fine grain may use a bigger sheet: the smallest one that fits
+    x = y = h = 0; rect = {}
+    for k in sorted(tex,key=lambda k: -tex[k].shape[0]):
+        a = tex[k]; assert max(a.shape[:2]) < 512, k
+        if x+8+a.shape[1]+2 > W: x, y, h = 0, y+h, 0
+        rect[k] = (x+8,y+8,a.shape[1],a.shape[0]); x = up(x+8+a.shape[1]+2); h = max(h,up(8+a.shape[0]+2))
+    if y+h <= H: break
 assert y+h <= H; A = np.zeros((H,W,4),np.uint8)
 for k, (a, b, w, hh) in rect.items(): t = tex[k]; t = np.concatenate([t,np.full((*t.shape[:2],1),255,np.uint8)],2) if t.shape[2] == 3 else t; A[b-2:b+hh+2,a-2:a+w+2] = np.pad(t,((2,2),(2,2),(0,0)),"wrap")
 Image.fromarray(A).save(os.path.join(out,f"T_{WHO}_Sheet.png"))
@@ -37,7 +40,7 @@ hid = covered(BX,J.N,BT[good],B); arm_ = np.zeros(len(FIG.first),bool)
 for b in FIG.sh.b.values(): arm_[b["i"][b["m"] > .10]] = True                                                                # the armpit comes out from under a sleeveless top when she reaches up, so it stays drawn
 pit = np.zeros(len(FIG.V),bool); pit[FIG.skin_ix] = arm_[FIG.inv]
 for j, i in enumerate(body): hid[inv[off[j]:off[j+1]][pit[FIG.at(i)]]] = False
-FOLLOW = {}; FULL = JL.Follow(BX,np.concatenate([p["v"] for p in P])); so = (soft[FULL.I]*FULL.w).sum(1); k = 0; RIGID = ("Hair","Ear","Tail","Head","Eye","Boot","Horn","Hand","Glove")
+FOLLOW = {}; FULL = JL.Follow(BX,np.concatenate([p["v"] for p in P])); so = (soft[FULL.I]*FULL.w).sum(1); k = 0; RIGID = ("Hair","Ear","Tail","Head","Eye","Boot","Horn","Hand","Glove","Antenna","Map","Cape")
 # ---------------------------------------------------------------- one mesh
 V, F, U0, U1, U2, U3, N, SM, WI, WW, parts = [[] for _ in range(11)]; base = 0
 for i, p in enumerate(P):
@@ -46,10 +49,10 @@ for i, p in enumerate(P):
     if i in body: g = inv[off[body.index(i)]:off[body.index(i)+1]]; s = soft[g]; h_ = hid[g[t]].all(1)
     elif p["name"].startswith("Underwear"): h_ = covered(p["v"],JL.Jelly(p["v"],t,np.zeros(n_)).N,t,[b for b, q in zip(B,over) if not NM[q].startswith("Underwear")])[t].any(1)
     else: h_ = np.zeros(len(t),bool)
-    if any(q in p["name"] for q in ("Buckle","Stud","Pouch","Pocket","Charm")): s = np.full(n_,s.mean())
+    if any(q in p["name"] for q in ("Buckle","Stud","Pouch","Pocket","Charm","Compass")): s = np.full(n_,s.mean())
     a, b, w, hh = rect[p["tex"]]; u = uv; box = (a//8*16+w//32,b//8*16+hh//32,w%32*32+hh%32); kind = "Mask" if p["tex"] in M["mask"] else KIND(p["tex"])
     fn = np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]); vn = np.zeros((n_,3)); [np.add.at(vn,t[:,c],fn) for c in range(3)]; vn = D[f"{i}_n"].astype(float) if f"{i}_n" in D else vn; vn /= np.maximum(np.linalg.norm(vn,axis=1,keepdims=True),1e-12); fn /= np.maximum(np.linalg.norm(fn,axis=1,keepdims=True),1e-12)
-    V.append(v); F.append(t+base); base += n_; U0.append(u); U1.append(np.stack([np.full(t.shape,(i+.5)/256),1-s[t]],-1)); U2.append(np.stack([np.full(t.shape,p["ol"]*62.),np.full(t.shape,1.-box[2])],-1)); U3.append(np.stack([np.full(t.shape,float(box[0])),np.full(t.shape,1.-box[1])],-1)); N.append(vn[t] if p["smooth"] else np.repeat(fn[:,None],3,1)); SM.append(np.where(h_,7,SLOT.index(kind))); WI.append(FIG.wi[FIG.at(i)]); WW.append(FIG.w3[FIG.at(i)]); c = tex[p["tex"]][...,:3].reshape(-1,3).mean(0)
+    V.append(v); F.append(t+base); base += n_; U0.append(u); U1.append(np.stack([np.full(t.shape,(i+.5)/256),1-s[t]],-1)); U2.append(np.stack([(np.full(t.shape,p["ol"]*62.) if f"{i}_ink" not in D else p["ol"]*62.*D[f"{i}_ink"][t]),np.full(t.shape,1.-box[2])],-1)); U3.append(np.stack([np.full(t.shape,float(box[0])),np.full(t.shape,1.-box[1])],-1)); N.append(vn[t] if p["smooth"] else np.repeat(fn[:,None],3,1)); SM.append(np.where(h_,7,SLOT.index(kind))); WI.append(FIG.wi[FIG.at(i)]); WW.append(FIG.w3[FIG.at(i)]); c = tex[p["tex"]][...,:3].reshape(-1,3).mean(0)
     host = next((q for q in ("Tail","Ear_L","Ear_R","Choker","Belt") if p["name"].startswith(q+"_") and q in NM and p["name"] != q),None) if i not in body else None
     parts.append(dict(name=p["name"],kind=kind,body=i in body,flesh=p["name"].endswith("_Flesh"),smooth=bool(p["smooth"]),color=[int(q) for q in c],host=NM.index(host) if host else -1))
 V, F, U0, U1, U2, U3, N, SM, WI, WW = [np.concatenate(a) for a in (V,F,U0,U1,U2,U3,N,SM,WI,WW)]
@@ -96,5 +99,8 @@ for n in ("Idle","Hop","Stretch"):
     R_ = np.array(R_); print(WHO,n,"keys against shoulder.py, mm: skin mean %.2f worst %.2f (without keys %.2f %.2f), clothes mean %.2f worst %.2f (without keys %.2f %.2f)" % tuple(g for c in range(0,8,2) for g in (R_[:,c].mean(),R_[:,c+1].max())),flush=True)
 WORN, ROWS = layer_data.layers(M["parts"],M.get("layers")); [p.update(a) for p, a in zip(parts,WORN)]                     # how her clothes are worn, so they can come apart layer by layer
 FACE = os.path.join(out,f"{WHO}_Face.json"); subprocess.run([sys.executable,os.path.join(T_,"shared","expressions.py"),os.path.dirname(os.path.abspath(npz)),"--game",out],check=True)      # her faces. In a process of its own, because it loads her builder
-json.dump(dict(face=json.load(open(FACE,encoding="utf-8")),name=WHO,layers=ROWS,sheet=[W,H],skin=[int(c) for c in D["T_Skin"][...,:3].reshape(-1,3).mean(0)],parts=parts,bones=[dict(name=k,radius=r*100) for k, r in C.RADIUS],soft=SS.areas(D,M)),open(os.path.join(out,f"{WHO}_Parts.json"),"w"),indent=1)
+LOOK = json.load(open(FACE,encoding="utf-8")); I_ = np.array([D[f"{i}_v"].astype(float).mean(0) for i, p in enumerate(P) if p["name"] in ("Eye_L_Iris","Eye_R_Iris")]); UP_ = int(np.ptp(V,0).argmax())
+LOOK["eye"] = [round(float(np.abs(I_[:,0]).mean()*100),3),round(float(I_[:,UP_].mean()*100),3)]                      # where her eyes are on the finished body. The head is painted before it gets its final size
+json.dump(LOOK,open(FACE,"w"),indent=1)
+json.dump(dict(**({"fine":True} if M.get("fine") else {}),face=LOOK,name=WHO,layers=ROWS,sheet=[W,H],skin=[int(c) for c in D["T_Skin"][...,:3].reshape(-1,3).mean(0)],parts=parts,bones=[dict(name=k,radius=r*100) for k, r in C.RADIUS],soft=SS.areas(D,M)),open(os.path.join(out,f"{WHO}_Parts.json"),"w"),indent=1)
 print(WHO,"points",len(V),"triangles",len(F),"hidden",int((SM == 7).sum()),"soft points",int((so > .1).sum()),"sheet",W,H,{f:os.path.getsize(os.path.join(out,f))//1024 for f in sorted(os.listdir(out)) if WHO in f})

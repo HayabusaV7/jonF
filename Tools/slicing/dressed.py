@@ -7,7 +7,7 @@ from suit_figure import R, X, Y, Z, unit, arc
 import brawler_motion as mm
 MORE = dict(tail=[0,0],wag=[.08])                          # tail in degrees: lifted, swung to her left. wag: how much it sways by itself
 def make(**k): p = hf.make(**{a:b for a, b in k.items() if a not in MORE}); p.update({a:np.array(k.get(a,b),float) for a, b in MORE.items()}); return p
-TIGHT = ("Pants_D0","Pants_Cuff","Underwear_Bottom","Belt","Pants_Pocket","Belt_Buckle","Pouch"); GROUPS = ("Pants_Pocket_L","Pants_Pocket_R","Belt_Buckle","Pouch_01"); LOOSE = ("Hair","Tail","Ear")
+TIGHT = ("Pants_D0","Pants_Cuff","Underwear_Bottom","Belt","Pants_Pocket","Belt_Buckle","Pouch"); GROUPS = ("Pants_Pocket_L","Pants_Pocket_R","Belt_Buckle","Pouch_01","Pouch_02","Belt_Compass"); LOOSE = ("Hair","Tail","Ear")
 CALM = {"Pony":(2.0,.50,.30),"Back":(2.0,.50,.45),"Side":(2.2,.45,.50),"Tail":(1.6,.45,.45)}          # she covers more ground here than in brawler_motion.py, so hair and tail need more damping
 class Dressed(hf.HipFigure):
     def __init__(s, npz, work):
@@ -20,10 +20,10 @@ class Dressed(hf.HipFigure):
         x, y, z = s.X0.T; K = s.K; H = s.H; s.no = {PT[i]["name"]:k+1 for k, i in enumerate(s.oth)}; thigh = HP.ss(H[s.ix["LeftLeg"]][2]+.05*K,H[s.ix["LeftLeg"]][2]+.14*K,z)*HP.ss(H[s.ix["LeftUpLeg"]][2]+.06*K,H[s.ix["LeftUpLeg"]][2]-.02*K,z)*(s.arm < .1); s.soft = np.maximum(s.soft,.10*thigh); keep = np.where((s.arm < .3)&(z > .14*K)&(z < 1.30*K))[0]; ren = np.full(len(z),-1); ren[keep] = np.arange(len(keep)); T_ = ren[s.F[0]]; s.sub, s.Ts = keep, T_[(T_ >= 0).all(1)]; s.trunk = np.where((s.arm[keep] < .15)&(z[keep] > .60*K))[0]
         s.up_top = {}                                      # clothes and gear near a shoulder ride on its skin when the arm goes up
         for n, k in s.no.items():
-            if n.startswith(TIGHT) or n.split("_")[0] in ("Hair","Ear","Tail","Head","Eye","Eyelids","Horn","Earring","Boot","Hand"): continue
-            i = s.oth[k-1]; w = np.zeros((len(s.V[k]),nb)); np.add.at(w,(np.arange(len(w))[:,None],D[f"{i}_wi"]),D[f"{i}_ww"].astype(float)); q = s.sh.wear(s.V[k],w/w.sum(1,keepdims=True),s.F[k],n.split("_")[0] == "Pauldron" or any(a in n for a in ("Buckle","Stud","Rivet","Rune")))
+            if n.startswith(TIGHT) or n.split("_")[0] in ("Hair","Ear","Tail","Head","Eye","Eyelids","Horn","Earring","Boot","Hand","Antenna","Map"): continue
+            i = s.oth[k-1]; w = np.zeros((len(s.V[k]),nb)); np.add.at(w,(np.arange(len(w))[:,None],D[f"{i}_wi"]),D[f"{i}_ww"].astype(float)); q = s.sh.wear(s.V[k],w/w.sum(1,keepdims=True),s.F[k],n.split("_")[0] == "Pauldron" or any(a in n for a in ("Buckle","Stud","Rivet","Rune","Clasp")))
             if q: s.up_top[n] = q
-        s.below = s.sh.under({n:(s.V[s.no[n]],s.F[s.no[n]]) for n in s.up_top if not n.startswith(("Underwear","Jacket_Cuff","Wrap","Glove","Enchant","Apron"))})
+        s.below = s.sh.under({n:(s.V[s.no[n]],s.F[s.no[n]]) for n in s.up_top if not n.startswith(("Underwear","Jacket_Cuff","Wrap","Glove","Enchant","Apron","Cape","Harness"))})
         s._bind(); s.sole_up = -min(s.V[s.no[f"Boot_{q}_Sole"]][:,2].min() for q in "LR"); s.pad = float(np.median(s.gap["Pants_D0"][(np.abs(s.V[s.no["Pants_D0"]][:,2]-H[s.ix["LeftUpLeg"]][2]) < .08*K)&(s.V[s.no["Pants_D0"]][:,1] > .05)])); s.fol = {n:JL.Follow(s.X0,s.V[k],n.split("_")[0] == "Choker") for n, k in s.no.items() if n.split("_")[0] in ("Underwear","Top","Jacket","Choker") and not n.startswith("Underwear_Bottom")}
         s.kids = [(i,next(k for k in mm.SPRING if n.startswith("Jiggle_"+k))) for i, n in enumerate(s.names) if n.startswith("Jiggle_") and not any(k in n for k in ("Bust","Glute"))]; zs = H[s.ix["LeftArm"]][2]; s.block = [("Spine2",(a*K,.010*K,zs-.045*K),.118*K) for a in (-.075,.075)]+[("Spine1",(a*K,.012*K,zs-.17*K),.125*K) for a in (-.04,.04)]+[("Head",(0,.012,1.462*K),.112*K),("Neck",(0,.020,1.300*K),.062*K)]
     def _bind(s):

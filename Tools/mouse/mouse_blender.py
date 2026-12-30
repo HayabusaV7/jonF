@@ -10,13 +10,14 @@ def outline_mat():
     o,mx,tr,em,ge,lp,a1 = [N.new(k) for k in ("ShaderNodeOutputMaterial","ShaderNodeMixShader","ShaderNodeBsdfTransparent","ShaderNodeEmission","ShaderNodeNewGeometry","ShaderNodeLightPath","ShaderNodeMath")]
     em.inputs[0].default_value = (*lin("1a0c18"),1); a1.operation = "SUBTRACT"; a1.use_clamp = True; L(lp.outputs["Is Camera Ray"],a1.inputs[0]); L(ge.outputs["Backfacing"],a1.inputs[1])
     L(a1.outputs[0],mx.inputs[0]); L(tr.outputs[0],mx.inputs[1]); L(em.outputs[0],mx.inputs[2]); L(mx.outputs[0],o.inputs[0]); m.use_backface_culling = True; m.surface_render_method = "DITHERED"; return m
-def toon_mat(name, img, kind, eevee, mask=False):
-    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; N = t.nodes; N.clear(); L = t.links.new; o = N.new("ShaderNodeOutputMaterial"); tx = N.new("ShaderNodeTexImage"); tx.image = img; tx.interpolation = "Closest"; em = N.new("ShaderNodeEmission")
+def toon_mat(name, img, kind, eevee, mask=False):          # kind may name its own shade colors: "face:peach" is lit like a face and shaded like "peach"
+    kind, _, own = kind.partition(":")
+    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; N = t.nodes; N.clear(); L = t.links.new; o = N.new("ShaderNodeOutputMaterial"); tx = N.new("ShaderNodeTexImage"); tx.image = img; tx.interpolation = "Linear" if img.get("fine") else "Closest"; em = N.new("ShaderNodeEmission")
     if eevee and kind != "face":
         df = N.new("ShaderNodeBsdfDiffuse"); sr = N.new("ShaderNodeShaderToRGB"); L(df.outputs[0],sr.inputs[0]); src = sr.outputs[0]; e = (.10,.40)
     else:
         ge = N.new("ShaderNodeNewGeometry"); dp = N.new("ShaderNodeVectorMath"); dp.operation = "DOT_PRODUCT"; dp.inputs[1].default_value = LIGHT; L(ge.outputs["Normal"],dp.inputs[0]); src = dp.outputs["Value"]; e = (-.35,.12) if kind != "face" else (-.6,-.25)
-    r = N.new("ShaderNodeValToRGB"); r.color_ramp.interpolation = "CONSTANT"; E = r.color_ramp.elements; sh = {"skin":("b98a9e","dcb0b4"),"face":("dcb0b4","f1d6d2"),"metal":("6d5f86","b9b0cc"),"hair":("b9767a","e0b0a0"),"glow":("ffffff","ffffff")}.get(kind,("6f5f8c","a596b8"))
+    r = N.new("ShaderNodeValToRGB"); r.color_ramp.interpolation = "CONSTANT"; E = r.color_ramp.elements; sh = {"skin":("b98a9e","dcb0b4"),"face":("dcb0b4","f1d6d2"),"metal":("6d5f86","b9b0cc"),"hair":("b9767a","e0b0a0"),"glow":("ffffff","ffffff"),"lilac":("a197ad","c8becd"),"peach":("d6b1a4","ecd1c4"),"soft":("bfa49c","e2cfc6")}.get(own or kind,("6f5f8c","a596b8"))
     E[0].color = (*lin(sh[0]),1); E[1].position = max(e[0],0.0); E[1].color = (*lin(sh[1]),1); q = E.new(max(e[1],.001)); q.color = (1,1,1,1)
     if e[0] < 0:   # ramps start at zero, so shift the value up
         ad = N.new("ShaderNodeMath"); ad.operation = "MULTIPLY_ADD"; ad.inputs[1].default_value = .5; ad.inputs[2].default_value = .5; L(src,ad.inputs[0]); src = ad.outputs[0]; E[1].position = e[0]*.5+.5; E[2].position = e[1]*.5+.5
@@ -38,7 +39,8 @@ def build(npz, scene, x=0.0, eevee=True):
     mats = {}
     for k in M["tex"]:
         A = D["T_"+k]; h, w = A.shape[:2]; im = bpy.data.images.new(f"T_Mouse_{V}_{k}",w,h,alpha=True); px = np.ones((h,w,4),np.float32); px[...,:A.shape[2]] = A[::-1]/255.; im.pixels.foreach_set(px.ravel()); im.pack(); im.alpha_mode = "CHANNEL_PACKED"
-        mats[k] = toon_mat(f"M_Mouse_{V}_{k}",im,"face" if k in ("Face","Lids","Iris") else "hair" if k.startswith("Hair") else "skin" if k in ("Skin","EarIn") else "glow" if k == "Glow" else "metal" if k in ("Brass","Steel","Plate") else "cloth",eevee,k in M["mask"])
+        if M.get("fine"): im["fine"] = True
+        mats[k] = toon_mat(f"M_Mouse_{V}_{k}",im,M["shades"][k] if k in M.get("shades",{}) else "face" if k in ("Face","Lids","Iris") else "hair" if k.startswith("Hair") else "skin" if k in ("Skin","EarIn") else "glow" if k == "Glow" else "metal" if k in ("Brass","Steel","Plate") else "cloth",eevee,k in M["mask"])
     ol = outline_mat(); names = [b[0] for b in M["bones"]]
     for i, p in enumerate(M["parts"]):
         v, t, uv = D[f"{i}_v"], D[f"{i}_t"], D[f"{i}_uv"]; me = bpy.data.meshes.new(f"{pre}_{p['name']}"); me.vertices.add(len(v)); me.vertices.foreach_set("co",v.ravel()); me.loops.add(len(t)*3); me.loops.foreach_set("vertex_index",t.ravel()); me.polygons.add(len(t)); me.polygons.foreach_set("loop_start",np.arange(len(t),dtype=np.int32)*3)
@@ -50,6 +52,8 @@ def build(npz, scene, x=0.0, eevee=True):
             for val in np.unique(q[q > 0]): g.add(np.where(q == val)[0].tolist(),float(val),"REPLACE")
         a = ob.modifiers.new("Armature","ARMATURE"); a.object = rig
         if p["ol"] > 0: s = ob.modifiers.new("Outline","SOLIDIFY"); s.thickness = p["ol"]*1.25; s.offset = 1; s.use_flip_normals = True; s.material_offset = 1; s.use_rim = False; s.use_quality_normals = False
+        if p["ol"] > 0 and f"{i}_ink" in D:                  # where the line may not be, see shared/ink.py
+            g = ob.vertex_groups.new(name="Ink"); g.add(np.where(D[f"{i}_ink"] > .5)[0].tolist(),1.,"REPLACE"); s.vertex_group = "Ink"; s.thickness_vertex_group = .12
     return rig, col
 def camera(scene, target, dist, ang=0, lens=85, up=.03, name="Cam"):
     c = bpy.data.objects.get(name) or bpy.data.objects.new(name,bpy.data.cameras.new(name))

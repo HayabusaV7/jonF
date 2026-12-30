@@ -1,0 +1,220 @@
+{
+ "name": "Scout",
+ "line": "Guild pathfinder and mapmaker with moth antennae. A slim adult woman of 28 and an original design.",
+ "pose": "Scout",
+ "hip": 1,
+ "accent": "#6d5a93",
+ "dark": "#12333a",
+ "tint": "#e2dcea",
+ "normal_face": "Normal (soft smile)",
+ "reference_note": "Measured from her own drawings.",
+ "versions_note": "Same camera and pose. The jaw is measured against her own outline.",
+ "fixes": [
+  {
+   "title": "Hair",
+   "line": "New hair from her lock map: every lock is its own closed piece. v1 was the hair before the hair drawings.",
+   "pictures": [
+    [
+     "versions/v1_head.png",
+     "v1"
+    ],
+    [
+     "versions/v2_head.png",
+     "v2"
+    ]
+   ],
+   "numbers": "v2 is {v2.off_hair} cm off the drawing on average, goal 0.5. The worst tip is {v2.off_hair_worst} cm off, goal 1.2"
+  },
+  {
+   "title": "Head from the front",
+   "line": "She follows her own drawing, not the shared guide. It already fitted in v1 and stayed. Red is only the drawing, blue is only the model. The blue at the bottom is her neck.",
+   "pictures": [
+    [
+     "versions/v1_outline_front.png",
+     "v1"
+    ],
+    [
+     "versions/v2_outline_front.png",
+     "v2"
+    ]
+   ],
+   "numbers": "Overlap {v1.overlap_front} → {v2.overlap_front}"
+  },
+  {
+   "title": "Face from the side",
+   "line": "Fitted to her profile, with nose, lips and chin. It already fitted in v1 and stayed.",
+   "pictures": [
+    [
+     "versions/v1_outline_side.png",
+     "v1"
+    ],
+    [
+     "versions/v2_outline_side.png",
+     "v2"
+    ]
+   ],
+   "numbers": "Overlap {v1.overlap_side} → {v2.overlap_side}"
+  }
+ ],
+ "faces_note": "Same head, new face pictures.",
+ "faces_missing": "In the game the eyes follow you, she blinks, and she has 13 moods. Not built yet: mouth shapes for speech.",
+ "worked": [
+  [
+   "One drawing sheet per part",
+   "Body, face and hair each got their own sheet and their own limit in centimeters."
+  ],
+  [
+   "A color for every lock",
+   "Painting the model in the colors of the lock map showed a wrong lock at once."
+  ],
+  [
+   "Body first, then lock it",
+   "Her body is {v2.off_body} cm off the body sheet on average, armpit to ankle."
+  ],
+  [
+   "Nobody else changed",
+   "Brawler, Smith and the base body come out exactly the same from the new shared code."
+  ]
+ ],
+ "wrong": [
+  [
+   "Too many short locks",
+   "The first hair looked like a pinecone. Few long locks look right."
+  ],
+  [
+   "Claw tips",
+   "Locks that stay wide and stop suddenly look like claws. They must narrow evenly to the tip."
+  ],
+  [
+   "Hood against hair",
+   "The hair sheet has no hood. Bead and tail had to move forward to hang in front of it."
+  ],
+  [
+   "Thin layers",
+   "Cloth sheets closer than 5 mm let the ink line show through in Unreal."
+  ]
+ ],
+ "left": [
+  "The owner has not approved the finished design yet.",
+  "Hair: the worst tips are up to {v2.off_hair_worst} cm from the drawing. The 45 and 135 degree views miss the 0.5 cm goal a little. Some tips behind the ear are still thin.",
+  "Face: one spot on the chin at 65 degrees is 0.85 cm off, goal 0.7. The view from above and below and the ear outline were not measured.",
+  "Body: arms and hands were not measured. Against the turning video, 9 of 16 angles have a spot more than 1.5 cm off.",
+  "The ink line breaks up along the edges of the chest straps when seen very close.",
+  "The hood crosses itself in its folds. Those spots have no ink line, so the outline of the hood is thinner on the shoulders.",
+  "A light slash across the upper back stops at the arm or at the map cases.",
+  "Clothes have no damage states yet, only the undamaged one (D0). There are no separate bones inside the body."
+ ],
+ "foot": "Drawings made for this character with an image tool. The sheets themselves are not shown here. Jaw off: average miss of the front outline from chin to eyes, in percent of head height (limit 1), measured on the finished mesh with a little neck in it. Overlap: shared area divided by total area, 1 is perfect. The triangle count leaves out the ink-line copy. Made with Tools/shared/model_sheet.py.",
+ "versions": [
+  {
+   "id": "v1",
+   "patch": "0.1.20",
+   "date": "2026-12-30",
+   "change": "First full build: body, face and outfit fitted to her drawings, hair by eye.",
+   "measured": {
+    "triangles": 203770,
+    "parts": 128,
+    "bones": 68,
+    "height": 1.68,
+    "heads": 7.7,
+    "jaw_miss": 0.75,
+    "overlap_front": 0.982,
+    "overlap_side": 0.989,
+    "soft_bust": 0.8,
+    "soft_glute": 0.55
+   }
+  },
+  {
+   "id": "v2",
+   "patch": "0.1.20",
+   "date": "2026-12-30",
+   "change": "Hair rebuilt lock by lock from her hair drawings. Trousers stay closed in the poses. No black patches in the hood.",
+   "measured": {
+    "triangles": 224398,
+    "parts": 148,
+    "bones": 68,
+    "height": 1.68,
+    "heads": 7.7,
+    "jaw_miss": 0.75,
+    "overlap_front": 0.982,
+    "overlap_side": 0.989,
+    "soft_bust": 0.8,
+    "soft_glute": 0.55,
+    "off_hair": 0.47,
+    "off_hair_worst": 3.63,
+    "off_hair_views": {
+     "front": [
+      0.45,
+      2.33
+     ],
+     "t45": [
+      0.55,
+      2.96
+     ],
+     "left": [
+      0.38,
+      2.21
+     ],
+     "back135": [
+      0.57,
+      1.91
+     ],
+     "back": [
+      0.43,
+      2.47
+     ],
+     "back225": [
+      0.42,
+      3.63
+     ],
+     "right": [
+      0.46,
+      1.91
+     ]
+    },
+    "off_body": 0.35,
+    "off_body_worst": 1.1,
+    "off_face_views": {
+     "front": [
+      0.05,
+      0.18
+     ],
+     "t25": [
+      0.04,
+      0.15
+     ],
+     "t45": [
+      0.1,
+      0.41
+     ],
+     "left": [
+      0.03,
+      0.1
+     ],
+     "t65": [
+      0.18,
+      0.85
+     ],
+     "back135": [
+      0.21,
+      0.41
+     ]
+    },
+    "overlap_design_sheet": {
+     "front": 0.861,
+     "left": 0.74,
+     "back": 0.82,
+     "tq": 0.807,
+     "h0": 0.883,
+     "h1": 0.774,
+     "h2": 0.875,
+     "h3": 0.795,
+     "h4": 0.876,
+     "h5": 0.802,
+     "h6": 0.852,
+     "h7": 0.761
+    }
+   }
+  }
+ ]
+}

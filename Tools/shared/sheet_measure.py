@@ -17,6 +17,12 @@ def load(npz):
     return d, meta, {p["name"]: i for i, p in enumerate(meta["parts"])}
 
 
+def lines(meta):
+    """The head outline she is measured against: the shared guide, or her own when anime_head.OUTLINES has one with her name."""
+    import anime_head as ah
+    return {**dict(FRONT=ah.FRONT, FACE=ah.FACE, BACK=ah.BACK), **{k: a for k, a in ah.OUTLINES.get(meta["name"].lower(), {}).items() if k in ("FRONT", "FACE", "BACK")}}
+
+
 def _slice(v, t, z):
     """Every point where the surface crosses height z."""
     a, out = v[t], []
@@ -45,14 +51,15 @@ def head(npz):
 
 
 def measure(npz):
-    from anime_head import FRONT
+    import anime_head as ah
     d, meta, ix = load(npz)
+    FRONT = lines(meta)["FRONT"]
     v, t, chin, H, _ = head(npz)
     miss = []
     for u in np.linspace(.03, .45, 40):                    # the same heights as check_chin.py
         p = _slice(v, t, chin + u * H)
         if u < .10:                                        # leave the neck out
-            p = p[~((p[:, 1] > -.05 * H) & (np.abs(p[:, 0]) < .13 * H))]
+            p = p[~((p[:, 1] > -.05 * H) & (np.abs(p[:, 0]) < (.13 if FRONT is ah.FRONT else .21) * H))]
         miss.append(abs(np.abs(p[:, 0]).max() / H - np.interp(u, *zip(*FRONT))) * 100 if len(p) else 0)
     n = len(meta["parts"])
     return dict(triangles=int(sum(len(d[f"{i}_t"]) for i in range(n))), parts=n, bones=len(meta["bones"]), height=round(float(v[:, 2].max()), 2),
@@ -67,9 +74,11 @@ def soft_weight(npz, bone="Jiggle_Bust"):
     return round(float(np.where(np.isin(d[f"{i}_wi"], ids), d[f"{i}_ww"], 0).sum(1).max()), 2)
 
 
-def guide(view, n=200):
+def guide(view, n=200, own=None):
     """The guide outline as points (across, up) in head heights. Front: middle is 0. Side: 0 is the forehead, the back is positive."""
-    from anime_head import FRONT, FACE, BACK, ang
+    import anime_head as ah
+    ang = ah.ang
+    FRONT, FACE, BACK = (own[k] for k in ("FRONT", "FACE", "BACK")) if own else (ah.FRONT, ah.FACE, ah.BACK)
     from scipy.interpolate import PchipInterpolator as Pc
     u = (1 - np.cos(np.linspace(0, np.pi, n))) / 2
     line = lambda T: Pc(ang(np.array([a for a, _ in T], float)), np.array([b for _, b in T], float))(ang(u))
@@ -97,7 +106,7 @@ def outline(npz, view, path=None, px=360):
     size = (int((hi[0] - lo[0]) * k * S), px * S)
     flat = lambda p: [((x - lo[0]) * k * S, size[1] - (y - lo[1]) * k * S) for x, y in p]
     A, B = Image.new("1", size), Image.new("1", size)
-    ImageDraw.Draw(A).polygon(flat(guide(view)), fill=1)
+    ImageDraw.Draw(A).polygon(flat(guide(view, own=lines(load(npz)[1]))), fill=1)
     d = ImageDraw.Draw(B)
     for f in P[t]:
         d.polygon(flat(f), fill=1)

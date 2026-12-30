@@ -52,22 +52,22 @@ def common(m, masked, two=False):
     for u in (unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH,unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS): ME.set_material_usage(m,u)
 # ------------------------------------------------------------------ faces: every face is a cell on T_<Name>_Faces, see Tools/shared/expressions.py. JfFace picks the cells and moves the irises
 # FaceEyes: cells of the skin picture, the lids, the iris and the mouth. FaceLook: how far her left (xy) and right (zw) iris has moved, in cells. FaceIris: part numbers of both irises and of the lids, and where the mouth starts
-CELL = "float2 cs=float2(FG.x,FG.y); float2 sh=float2(2048,1024); struct C_{float2 At(float n,float2 u,float2 cs,float2 sh,float cols){ float c=round(n); return (float2(fmod(c,cols),floor(c/cols))*cs+clamp(u*cs,.02,cs-.02))/sh; }}; C_ k; float2 u=frac(A); float part=floor(frac(Q.x)*256);"
+CELL = "float2 cs=float2(FG.x,FG.y); float2 sh=FS.xy; float e=FS.z; struct C_{float2 At(float n,float2 u,float2 cs,float2 sh,float cols,float e){ float c=round(n); return (float2(fmod(c,cols),floor(c/cols))*cs+clamp(u*cs,e,cs-e))/sh; }}; C_ k; float2 u=frac(A); float part=floor(frac(Q.x)*256);"
 def face_cells(m, uv0, masked):
-    q = X(m,unreal.MaterialExpressionTextureCoordinate,-1500,300,coordinate_index=1); v = {n: (vector(m,p,d,-1500,400+i*170),"RGBA") for i, (n, p, d) in enumerate((("FE","FaceEyes",(0,0,0,0)),("FL","FaceLook",(0,0,0,0)),("FI","FaceIris",(-1,-1,-1,.7)),("FG","FaceGrid",(120,170,17,0))))}; v["A"] = uv0; v["Q"] = (q,"")
+    q = X(m,unreal.MaterialExpressionTextureCoordinate,-1500,300,coordinate_index=1); v = {n: (vector(m,p,d,-1500,400+i*170),"RGBA") for i, (n, p, d) in enumerate((("FE","FaceEyes",(0,0,0,0)),("FL","FaceLook",(0,0,0,0)),("FI","FaceIris",(-1,-1,-1,.7)),("FG","FaceGrid",(120,170,17,0)),("FS","FaceSheet",(2048,1024,.02,0))))}; v["A"] = uv0; v["Q"] = (q,"")
     white = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
     def shot(code, y, d):
         at = custom(m,-1200,y,CELL+code,v,unreal.CustomMaterialOutputType.CMOT_FLOAT2,d); t = X(m,unreal.MaterialExpressionTextureSampleParameter2D,-900,y,parameter_name="Faces",sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR,texture=white); ME.connect_material_expressions(at,"",t,"UVs"); return t
-    if not masked: return shot("return k.At(u.y>FI.w?FE.w:FE.x,u,cs,sh,FG.z);",300,"Eyes above, mouth below"), None, v
-    return shot("bool l=part==round(FI.x), r=part==round(FI.y); float2 g=l?FL.xy:FL.zw; return (l||r)?k.At(FE.z,clamp(u-float2(g.x,-g.y),0,1),cs,sh,FG.z):k.At(FE.y,u,cs,sh,FG.z);",300,"Lids, or an iris that has moved"), shot("return k.At(FE.x,u,cs,sh,FG.z);",560,"Where the eye is open"), v
+    if not masked: return shot("return k.At(u.y>FI.w?FE.w:FE.x,u,cs,sh,FG.z,e);",300,"Eyes above, mouth below"), None, v
+    return shot("bool l=part==round(FI.x), r=part==round(FI.y); float2 g=l?FL.xy:FL.zw; return (l||r)?k.At(FE.z,clamp(u-float2(g.x,-g.y),0,1),cs,sh,FG.z,e):k.At(FE.y,u,cs,sh,FG.z,e);",300,"Lids, or an iris that has moved"), shot("return k.At(FE.x,u,cs,sh,FG.z,e);",560,"Where the eye is open"), v
 def toon(slot, s0, s1, a, b, plain, masked=False, two=False):
     m = mat("M_JF_"+slot); common(m,masked,two); tex = X(m,unreal.MaterialExpressionTextureSampleParameter2D,-900,-300,parameter_name="Sheet",sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_COLOR); uv = lambda i: (X(m,unreal.MaterialExpressionTextureCoordinate,-1500,-300+i*90,coordinate_index=i),"")
-    box = custom(m,-1200,-300,"int p=round(C.x), q=round(C.y), r=round(B.y); float2 at=float2((p>>4)*8,(q>>4)*8), size=float2(((p&15)<<5)|(r>>5),((q&15)<<5)|(r&31)); return (at+clamp(frac(A)*size,.02,size-.02))/1024;",{"A":uv(0),"B":uv(2),"C":uv(3)},unreal.CustomMaterialOutputType.CMOT_FLOAT2,"Repeat her texture inside its own box on the sheet"); ME.connect_material_expressions(box,"",tex,"UVs"); rgb = (tex,"RGB")
+    box = custom(m,-1200,-300,"int p=round(C.x), q=round(C.y), r=round(B.y); float2 at=float2((p>>4)*8,(q>>4)*8), size=float2(((p&15)<<5)|(r>>5),((q&15)<<5)|(r&31)); return (at+clamp(frac(A)*size,S.z,size-S.z))/S.xy;",{"A":uv(0),"B":uv(2),"C":uv(3),"S":(vector(m,"SheetSize",(1024,1024,.02,0),-1500,60),"RGBA")},unreal.CustomMaterialOutputType.CMOT_FLOAT2,"Repeat her texture inside its own box on the sheet"); ME.connect_material_expressions(box,"",tex,"UVs"); rgb = (tex,"RGB")
     if slot in ("Face","Mask"):
         t1, t2, fv = face_cells(m,uv(0),masked); on = scalar(m,"FaceOn",0,-700,300); mix = custom(m,-560,-300,"return On>.5?F:T;",{"T":(tex,"RGB"),"F":(t1,"RGB"),"On":(on,"")},desc="Her usual face, or the one of the moment"); rgb = (mix,"")
     pos = X(m,unreal.MaterialExpressionWorldPosition,-900,100); nor = X(m,unreal.MaterialExpressionVertexNormalWS,-900,0); cam = X(m,unreal.MaterialExpressionCameraVectorWS,-900,200); h = hits(m,-900,500); h["P"] = (pos,"")
     bend = custom(m,-420,80,"struct F{float3 U(float3 P,float4 A0,float4 A1,float4 A2,float4 P0,float4 P1,float4 P2,float Now,float Soft){"+WAVE+"return U;}}; F f; float e=.6; float3 n=N; float3 u=f.U(P,A0,A1,A2,P0,P1,P2,Now,Soft); float3 X=abs(N.z)<.9?normalize(cross(N,float3(0,0,1))):float3(1,0,0); float3 Y=cross(N,X); float dx=dot(N,f.U(P+X*e,A0,A1,A2,P0,P1,P2,Now,Soft)-u)/e, dy=dot(N,f.U(P+Y*e,A0,A1,A2,P0,P1,P2,Now,Soft)-u)/e; return normalize(N-X*dx-Y*dy);",dict(h,N=(nor,"")),desc="Shade the ripple")
-    col = custom(m,-120,-200,f"float d=dot(normalize(N),{LIGHT}); float3 s=d<{a}?{f3(s0)}:d<{b}?{f3(s1)}:float3(1,1,1); float3 c=Tex*s; float k=lerp(.34,1,smoothstep(-.55,.95,d))*lerp(.84,1,saturate(dot(normalize(N),V))); return lerp(c,{f3(plain)}*k,Plain);",{"Tex":rgb,"N":(bend,""),"V":(cam,""),"Plain":(scalar(m,"Plain",0,-400,-100),"")},desc="Cartoon shading, or plain gray")
+    col = custom(m,-120,-200,f"float d=dot(normalize(N),{LIGHT}); float3 s=d<{a}?S0.rgb:d<{b}?S1.rgb:float3(1,1,1); float3 c=Tex*s; float k=lerp(.34,1,smoothstep(-.55,.95,d))*lerp(.84,1,saturate(dot(normalize(N),V))); return lerp(c,{f3(plain)}*k,Plain);",{"Tex":rgb,"N":(bend,""),"V":(cam,""),"S0":(vector(m,"ShadeDeep",(*lin(s0),0),-400,-420),"RGBA"),"S1":(vector(m,"ShadeSoft",(*lin(s1),0),-400,-330),"RGBA"),"Plain":(scalar(m,"Plain",0,-400,-100),"")},desc="Cartoon shading, or plain gray")
     ME.connect_material_property(col,"",unreal.MaterialProperty.MP_EMISSIVE_COLOR); w = custom(m,-420,500,HIDE+WAVE+"return U+"+NEAR+";",dict(h,Eye=(X(m,unreal.MaterialExpressionCameraPositionWS,-900,1350),""),**hide(m,-900,1500)),desc="Dents, ripples and hidden clothes"); ME.connect_material_property(w,"",unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     if masked: o = custom(m,-120,60,"float part=floor(frac(Q.x)*256); bool i=part==round(FI.x)||part==round(FI.y); float a=On>.5?(i?F*step(.5,W):F):A; return a*(1-Plain);",{"A":(tex,"A"),"F":(t1,"A"),"W":(t2,"A"),"On":(on,""),"Q":fv["Q"],"FI":fv["FI"],"Plain":(scalar(m,"Plain",0,-400,-20),"")},unreal.CustomMaterialOutputType.CMOT_FLOAT1); ME.connect_material_property(o,"",unreal.MaterialProperty.MP_OPACITY_MASK)
     ME.recompile_material(m); EA.save_loaded_asset(m); return m
@@ -86,16 +86,27 @@ def flat(name, light, dark=None, grid=False, two=False):
         m.set_editor_property("shading_model",unreal.MaterialShadingModel.MSM_DEFAULT_LIT); ME.connect_material_property(c,"",unreal.MaterialProperty.MP_BASE_COLOR); k = custom(m,0,120,"return C*.20;",{"C":(c,"")},desc="Shadows stay readable, not black"); ME.connect_material_property(k,"",unreal.MaterialProperty.MP_EMISSIVE_COLOR); r = X(m,unreal.MaterialExpressionConstant,-200,200,r=1.0); ME.connect_material_property(r,"",unreal.MaterialProperty.MP_ROUGHNESS); s = X(m,unreal.MaterialExpressionConstant,-200,260,r=0.0); ME.connect_material_property(s,"",unreal.MaterialProperty.MP_SPECULAR)
     else: ME.connect_material_property(c,"",unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     ME.recompile_material(m); EA.save_loaded_asset(m); return m
+def fine(who):
+    """True for a character painted with smooth lines instead of strong pixels: "fine" in her parts list."""
+    with open(os.path.join(SRC,f"{who}_Parts.json"),encoding="utf-8") as q: return bool(json.load(q).get("fine"))
+def sized(i, name, T, who):
+    """Tells her material how big the picture is, so any size works. Smooth pictures stay half a pixel away from their neighbors."""
+    ME.set_material_instance_vector_parameter_value(i,name,unreal.LinearColor(T.blueprint_get_size_x(),T.blueprint_get_size_y(),.5 if fine(who) else .02,0))
+FINE = {"Hair":("9088aa","c8bfd6"),"Skin":("c79b8e","ecc9b9"),"Cloth":("8a809c","c4bace")}               # quieter shadows for smooth characters. "shade" in her parts list can change them: slot: [deep, soft]
+def shaded(i, slot, who):
+    with open(os.path.join(SRC,f"{who}_Parts.json"),encoding="utf-8") as q: P = json.load(q)
+    c = {**(FINE if P.get("fine") else {}),**P.get("shade",{})}.get("Skin" if slot == "Hidden" else slot)
+    if c: [ME.set_material_instance_vector_parameter_value(i,n,unreal.LinearColor(*lin(h),0)) for n, h in zip(("ShadeDeep","ShadeSoft"),c)]
 def picture(who, kind, d):
     f = os.path.join(SRC,f"T_{who}_{kind}.png")
     if not os.path.exists(f): say(who,"has no",f"T_{who}_{kind}.png"); return None
-    T = EA.load_asset(fetch(f,d)[0]); [T.set_editor_property(a,b) for a, b in (("filter",unreal.TextureFilter.TF_NEAREST),("mip_gen_settings",unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS),("compression_settings",unreal.TextureCompressionSettings.TC_EDITOR_ICON),("srgb",True),("never_stream",True))]; EA.save_loaded_asset(T); return T
+    T = EA.load_asset(fetch(f,d)[0]); [T.set_editor_property(a,b) for a, b in (("filter",unreal.TextureFilter.TF_BILINEAR if fine(who) else unreal.TextureFilter.TF_NEAREST),("mip_gen_settings",unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS),("compression_settings",unreal.TextureCompressionSettings.TC_EDITOR_ICON),("srgb",True),("never_stream",True))]; EA.save_loaded_asset(T); return T
 def faces(who):
     """Her sheet of faces and her parts list. Quick, so it also runs with JONF_ONLY=level."""
     d = f"{G}/Characters/{who}"; T = picture(who,"Faces",d); shutil.copy2(os.path.join(SRC,f"{who}_Parts.json"),os.path.join(DATA,f"{who}_Parts.txt"))          # .txt, because the editor asks to import a .json
     for k in ("Face","Mask"):
         i = EA.load_asset(f"{d}/MI_{who}_{k}")
-        if i and T: ME.set_material_instance_texture_parameter_value(i,"Faces",T); ME.update_material_instance(i); EA.save_loaded_asset(i)
+        if i and T: ME.set_material_instance_texture_parameter_value(i,"Faces",T); sized(i,"FaceSheet",T,who); ME.update_material_instance(i); EA.save_loaded_asset(i)
 def fighter(who, base):
     if ONLY and who not in ONLY: d = f"{G}/Characters/{who}"; return EA.load_asset(f"{d}/SK_{who}"), {a: EA.load_asset(f"{d}/AN_{who}_{a}") for a in ("Idle","Hop","Stretch")}
     d = f"{G}/Characters/{who}"; T = picture(who,"Sheet",d)
@@ -115,7 +126,7 @@ def fighter(who, base):
     except Exception as e: say("lod info",e)
     M = mesh.get_editor_property("materials"); say(who,"slots",[str(q.get_editor_property("material_slot_name")) for q in M]); N = []
     for q in M:
-        n = str(q.get_editor_property("material_slot_name")); k = next(z for z in ("Skin","Face","Cloth","Hair","Metal","Glow","Mask","Hidden") if z in n); p = f"MI_{who}_{k}"; i = EA.load_asset(f"{d}/{p}") if EA.does_asset_exist(f"{d}/{p}") else AT.create_asset(p,d,unreal.MaterialInstanceConstant,unreal.MaterialInstanceConstantFactoryNew()); ME.set_material_instance_parent(i,base["Skin" if k == "Hidden" else k]); ME.set_material_instance_texture_parameter_value(i,"Sheet",T); ME.update_material_instance(i); EA.save_loaded_asset(i); q.set_editor_property("material_interface",i); q.set_editor_property("material_slot_name",k); N.append(q)
+        n = str(q.get_editor_property("material_slot_name")); k = next(z for z in ("Skin","Face","Cloth","Hair","Metal","Glow","Mask","Hidden") if z in n); p = f"MI_{who}_{k}"; i = EA.load_asset(f"{d}/{p}") if EA.does_asset_exist(f"{d}/{p}") else AT.create_asset(p,d,unreal.MaterialInstanceConstant,unreal.MaterialInstanceConstantFactoryNew()); ME.set_material_instance_parent(i,base["Skin" if k == "Hidden" else k]); ME.set_material_instance_texture_parameter_value(i,"Sheet",T); sized(i,"SheetSize",T,who); shaded(i,k,who); ME.update_material_instance(i); EA.save_loaded_asset(i); q.set_editor_property("material_interface",i); q.set_editor_property("material_slot_name",k); N.append(q)
     mesh.set_editor_property("materials",N); EA.save_loaded_asset(mesh); say(who,"bounds",mesh.get_bounds().box_extent,"bones",sk.get_name()); out = {}
     for a in ("Idle","Hop","Stretch"):
         o = unreal.FbxImportUI(); o.set_editor_property("automated_import_should_detect_type",False); o.set_editor_property("mesh_type_to_import",unreal.FBXImportType.FBXIT_ANIMATION); o.set_editor_property("original_import_type",unreal.FBXImportType.FBXIT_ANIMATION); o.set_editor_property("import_mesh",False); o.set_editor_property("import_animations",True); o.set_editor_property("skeleton",sk); r = fetch(os.path.join(SRC,f"AN_{who}_{a}.fbx"),d,o); q = [EA.load_asset(p) for p in r]; out[a] = next(z for z in q if isinstance(z,unreal.AnimSequence)); say(who,a,r,round(out[a].get_play_length(),2),"s")
@@ -139,8 +150,9 @@ def level(chars, inkm, cutm, look):
     sky = AS.spawn_actor_from_object(EA.load_asset("/Engine/BasicShapes/Sphere"),V(0,0,0)); sky.set_actor_label("SM_Sky_Dome"); sky.set_folder_path("Yard"); sky.set_actor_scale3d(V(120,120,120)); sky.static_mesh_component.set_material(0,look["sky"]); sky.static_mesh_component.set_editor_property("cast_shadow",False); sky.static_mesh_component.set_collision_profile_name("NoCollision"); sky.set_actor_enable_collision(False)
     ps = AS.spawn_actor_from_class(unreal.PlayerStart,V(390,0,100),R(180)); ps.set_actor_label("Player_Start")
     for i, (who, (mesh, an)) in enumerate(chars.items()):
-        a = AS.spawn_actor_from_class(unreal.load_class(None,"/Script/JonF.JfFighter"),V(0,-85 if i == 0 else 85,85),R(0)); a.set_actor_label("Target_"+who); a.set_folder_path("Targets"); a.set_editor_property("who",who); a.set_editor_property("idle",an["Idle"]); a.set_editor_property("hop",an["Hop"]); a.set_editor_property("stretch",an["Stretch"]); a.set_editor_property("ink_material",inkm); a.set_editor_property("cut_material",cutm); bd = a.get_editor_property("body"); bd.set_skeletal_mesh_asset(mesh); bd.set_relative_rotation(R(FACE),False,False)
+        a = AS.spawn_actor_from_class(unreal.load_class(None,"/Script/JonF.JfFighter"),V(0,(i-(len(chars)-1)/2)*170,85),R(0)); a.set_actor_label("Target_"+who); a.set_folder_path("Targets"); a.set_editor_property("who",who); a.set_editor_property("idle",an["Idle"]); a.set_editor_property("hop",an["Hop"]); a.set_editor_property("stretch",an["Stretch"]); a.set_editor_property("ink_material",inkm); a.set_editor_property("cut_material",cutm); bd = a.get_editor_property("body"); bd.set_skeletal_mesh_asset(mesh); bd.set_relative_rotation(R(FACE),False,False)
     w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(); w.get_world_settings().set_editor_property("default_game_mode",unreal.load_class(None,"/Script/JonF.JfGameMode")); say("level saved",LS.save_current_level())
+WHO = [w for w in ("Brawler","Smith","Scout") if os.path.exists(os.path.join(SRC,f"SK_{w}.fbx")) or EA.does_asset_exist(f"{G}/Characters/{w}/SK_{w}")]
 FACE = -90.; ONLY = os.environ.get("JONF_ONLY","")                 # JONF_ONLY=level rebuilds the materials and the level from what is already imported. JONF_ONLY=Smith also brings in the Smith again
 try:
     for f in sorted(os.listdir(os.path.join(SRC,"props"))):
@@ -149,6 +161,6 @@ try:
     base = {"Skin":toon("Skin","b98a9e","dcb0b4",-.35,.12,"cfccc6"),"Face":toon("Face","dcb0b4","f1d6d2",-.6,-.25,"cfccc6"),"Cloth":toon("Cloth","6f5f8c","a596b8",-.35,.12,"a9adb3"),"Hair":toon("Hair","b9767a","e0b0a0",-.35,.12,"a9adb3"),"Metal":toon("Metal","6d5f86","b9b0cc",-.35,.12,"9aa0a8"),"Glow":toon("Glow","ffffff","ffffff",-.35,.12,"d8d8d8"),"Mask":toon("Mask","dcb0b4","f1d6d2",-.6,-.25,"cfccc6",True)}; im, cm = ink(), cut()
     look = dict(floor=flat("M_JF_Yard_Floor","4d6d74","3b555c",True),stone=flat("M_JF_Yard_Stone","84776b"),stone2=flat("M_JF_Yard_Wall","6e6f70"),wood=flat("M_JF_Yard_Wood","6b5145"),banner=flat("M_JF_Yard_Banner","cc5c33"),sky=flat("M_JF_Sky","6f9aa2","6f9aa2",two=True)); flat("M_JF_Foam","f0853c"); flat("M_JF_Blood","d9303f"); flat("M_JF_Blood_Ink","4a0c18"); sw = dict(Blade=flat("M_JF_Test_Blade","dfe8f2","9aa6bd"),Guard=flat("M_JF_Test_Guard","f0a24a"),Grip=flat("M_JF_Test_Grip","5a3626"),Pommel=flat("M_JF_Test_Guard","f0a24a"))
     for k, m in sw.items(): s = EA.load_asset(f"{G}/Props/Test_Sword/SM_Test_Sword_{k}"); s.set_material(0,m); EA.save_loaded_asset(s)
-    chars = {w: fighter(w,base) for w in ("Brawler","Smith")}; [faces(w) for w in chars]; level(chars,im,cm,look); EA.save_directory(G,False,True); say("ALL DONE")
+    chars = {w: fighter(w,base) for w in WHO}; [faces(w) for w in chars]; level(chars,im,cm,look); EA.save_directory(G,False,True); say("ALL DONE")
 except Exception: say("FAILED",traceback.format_exc())
 LOG.close(); unreal.SystemLibrary.quit_editor()

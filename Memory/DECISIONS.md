@@ -36,3 +36,5 @@
 | 2026-12-29 | Every finished character gets a character sheet, whatever tool made it (ART-12) | Owner sent two example sheets. We use the method only. The pictures are other people's work and are not saved here |
 | 2026-12-29 | Sheets show only the head of the first three Brawler versions | Their body was about 5 heads tall, under our limit of 6 (SAFE-1) |
 | 2026-12-29 | Claude never enters anything labeled Superbot (TEAM-7) | Owner's rule. It holds private assets |
+| 2026-12-30 | The Scout matches her Venice reference sheet closely, body and chin included. She has her own body shape and head outline, not the shared ones. Do not "correct" her | Owner: "use a body base more close to the ref image. Same with chin." All other women keep the shared base and chin |
+| 2026-12-30 | Characters are built reference first: design sheet, then body, face and hair sheets and 360 videos, then fit the model to the outlines and measure it. See `Skills/reference-to-model/SKILL.md` | Owner asked for it for body, face and hair, and said "Let's turn this into a skill as I like the results" |
