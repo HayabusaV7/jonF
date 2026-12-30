@@ -44,6 +44,20 @@ def edge_dist(pts, A, B):
     o = np.full(len(pts),9.); ab = B-A; l = np.maximum((ab**2).sum(1),1e-14)
     for i in range(0,len(A),256): a, d = A[i:i+256], ab[i:i+256]; h = np.clip(((pts[:,None]-a)*d).sum(2)/l[i:i+256],0,1); o = np.minimum(o,np.linalg.norm(pts[:,None]-a-h[...,None]*d,axis=2).min(1))
     return o
+def zip_up(fs, E):
+    """Where folded skin crosses itself, such as in an armpit, the filling and the rim do not share every edge. Whatever is left unpaired always forms closed loops, so each loop gets its own flat patch."""
+    u, c = np.unique(np.sort(E,1),axis=0,return_counts=True); u = u[c%2 == 1]
+    if len(u) == 0: return fs
+    G = {}; o = []
+    for a, b in u.tolist(): G.setdefault(a,set()).add(b); G.setdefault(b,set()).add(a)
+    for s in list(G):
+        while G[s]:
+            path = [s]
+            while G[path[-1]]:                           # walk until a corner comes back, then cut that loop off
+                a = path[-1]; b = G[a].pop(); G[b].discard(a)
+                if b in path: k = path.index(b); L = path[k:]; o += [(L[0],L[i],L[i+1]) for i in range(1,len(L)-1)]; path = path[:k+1]
+                else: path.append(b)
+    return np.concatenate([fs,np.array(o,int).reshape(-1,3)])
 def cap(seg, co, no, cdt, step=.0045):
     """Fills the hole. seg: (k,2,3) rim segments. cdt: a constrained triangulator (Blender: mathutils.geometry.delaunay_2d_cdt).
     Returns points, triangles facing +no, and each point's distance to the skin, used to paint skin, flesh and bone rings."""
@@ -61,6 +75,7 @@ def cap(seg, co, no, cdt, step=.0045):
     if len(fs) == 0: return None
     flat = np.array([tuple(a) for a in vs],float); V = np.array([true[o[0]] if len(o) else f*size/2+mid for o, f in zip(orig,flat)])
     NA, NB = near[e[:,0]].astype(float), near[e[:,1]].astype(float); fs = fs[inside(flat[fs].mean(1),NA,NB)]; a = flat[fs]; ar = (a[:,1,0]-a[:,0,0])*(a[:,2,1]-a[:,0,1])-(a[:,1,1]-a[:,0,1])*(a[:,2,0]-a[:,0,0]); fs[ar < 0] = fs[ar < 0][:,::-1]
+    at = {i:j for j, o in enumerate(orig) for i in o}; E = np.concatenate([[(at.get(a,-1),at.get(b,-1)) for a, b in e.tolist()],fs[:,[0,1]],fs[:,[1,2]],fs[:,[2,0]]]); E = E[(E[:,0] != E[:,1])&(E.min(1) >= 0)]; fs = zip_up(fs,E)
     return co+V[:,:1]*x+V[:,1:]*y, fs, edge_dist(V,A,B)
 def bones_hit(segs, co, no):
     """Where the plane crosses the skeleton: (point, radius) for every bone it goes through."""

@@ -5,7 +5,7 @@
 | `slicer.py` | The cutter. Plain numpy, no Blender, so the steps can be ported to the game |
 | `models.py`, `people.py`, `character.py` | Load level pieces, `.glb` files and our own characters |
 | `test_anywhere.py` | Random cuts, any place and any angle, through every model |
-| `test_cut.py` | Six set cuts on one character, including single limbs |
+| `test_cut.py` | Six set cuts on one character, including single limbs, and nine close to a raised arm |
 | `cut_sheet.py` | One picture of many models cut at random |
 | `slice_show.py` | Builds `Blender/Slice_Test.blend`: layers off, joints apart, slices with physics |
 | `fall.py` | Drops cut pieces with physics |

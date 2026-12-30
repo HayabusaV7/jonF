@@ -2,6 +2,24 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.14: Cleaner poses and new tools
+_2026-12-29_
+
+**Added**
+
+- New helper tools for the team: a cloth simulator for cutscenes, and Venice AI for concept art, sounds and drafts.
+
+**Fixed**
+
+- Raised arms now look right in every leg pose too, and the running pose has one smooth backside shape.
+- Cuts close to a raised arm always close cleanly.
+
+**Notes for AI models**
+
+- Tools/slicing/hip_figure.py and dressed.py now use Tools/shared/shoulder.py. Softer lift in Tools/shared/hips.py.
+- Loops where skin folds over itself, in Tools/slicing/slicer.py. test_cut.py now has 15 cuts.
+- Skills/bake-cloth-nedo and Skills/venice-*. House rules for Venice are in Skills/README.md.
+
 ## 0.1.13: Playable sword test in Unreal
 _2026-12-29_
 

@@ -32,3 +32,4 @@
 | 2026-12-29 | Light hits cut only armor and clothes. Heavy hits go through everything | Owner picked it |
 | 2026-12-29 | Clothes and armor that come off stay on the ground until the player leaves the level | Owner picked it |
 | 2026-12-29 | Blood on cuts is a setting, on or off. The default is off until the owner says otherwise | Owner picked the setting. The default is Claude's choice |
+| 2026-12-29 | Nedo and the Venice AI skills are part of the toolbox. Venice pictures are references, not finished game art, and paid jobs need a price and a yes first | Owner asked for both. The limits are Claude's choice |

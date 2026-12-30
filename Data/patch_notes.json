@@ -2,6 +2,28 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.14",
+      "date": "2026-12-29",
+      "title": "Cleaner poses and new tools",
+      "changes": [
+        {
+          "type": "fixed",
+          "text": "Raised arms now look right in every leg pose too, and the running pose has one smooth backside shape.",
+          "for_ai": "Tools/slicing/hip_figure.py and dressed.py now use Tools/shared/shoulder.py. Softer lift in Tools/shared/hips.py."
+        },
+        {
+          "type": "fixed",
+          "text": "Cuts close to a raised arm always close cleanly.",
+          "for_ai": "Loops where skin folds over itself, in Tools/slicing/slicer.py. test_cut.py now has 15 cuts."
+        },
+        {
+          "type": "added",
+          "text": "New helper tools for the team: a cloth simulator for cutscenes, and Venice AI for concept art, sounds and drafts.",
+          "for_ai": "Skills/bake-cloth-nedo and Skills/venice-*. House rules for Venice are in Skills/README.md."
+        }
+      ]
+    },
+    {
       "version": "0.1.13",
       "date": "2026-12-29",
       "title": "Playable sword test in Unreal",

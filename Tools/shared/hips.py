@@ -9,7 +9,7 @@ import math, numpy as np, jelly as JL
 AMOUNT = dict(fill=1.0,     # how much of the fold is gone with the hip fully bent. 1 is all of it
               flat=.11,     # how much flatter the backside gets then, as a share of its depth
               deepen=.55,   # how much deeper the fold gets with the leg back
-              lift=.013,    # how far the backside lifts with the leg back, in meters for a 1.57 m woman
+              lift=.009,    # how far the backside lifts with the leg back, in meters for a 1.57 m woman
               bunch=.10,    # and how much rounder it gets, as a share of its depth
               firm=.0055,   # how far the side that carries her weight sits higher, in meters
               relax=.0045,  # how far the other side sinks
@@ -43,6 +43,7 @@ class Hips:
     def _fold(s):
         """The fold is wherever the skin behind the hip sinks below its own evened-out shape."""
         K = s.K; x, y, z = s.X0.T; J = s.H[s.ix["LeftUpLeg"]]; ax = np.abs(x); m = ss(J[1]-.010*K,J[1]+.030*K,y)*ss(J[2]-.215*K,J[2]-.155*K,z)*ss(J[2]+.045*K,J[2]-.010*K,z)*ss(.014*K,.034*K,ax)*(1-s.arm); n = int(90*(s.n/35000)); B = s.smooth(s.X0,max(n,12),.7); f = ((B-s.X0)*s.N0).sum(1); s.fill = s.smooth(np.clip(f,0,None)*m,round(16*s.n/35000)+3); s.depth = np.clip(y-J[1],0,None)
+        L = np.median(np.linalg.norm(s.X0[s.a[::7]]-s.X0[s.b[::7]],axis=1)); r = int(np.clip((.042*K/L)**2*1.5,8,100)); s.rise = {k:s.smooth(s.glute[k],r)*ss(-.010*K,.020*K,x*sg) for sg, _, k in SIDES}      # lifting the backside moves the skin around it too, in a long slope, so it never stands out as a ball
         mid = {}; s.low = {}
         for sg, S, k in SIDES: w = s.glute[k]; c = (s.X0*w[:,None]).sum(0)/max(w.sum(),1e-9); mid[k] = c; s.low[k] = w*ss(c[2]+.05*K,c[2]-.05*K,z)
         s.center = s.smooth(ss(.066*K,.034*K,ax)*ss(J[1]-.052*K,J[1]-.022*K,y)*ss(s.zc-.060*K,s.zc-.025*K,z)*ss(J[2]+.075*K,J[2]+.015*K,z)*(1-s.arm),6)
@@ -69,9 +70,9 @@ class Hips:
         """X: the bent skin. Returns it with the backside, folds and joints in the right shape."""
         ix, k_, K = s.ix, s.k, s.K; h = ix["Hips"]; W = s.weights; F = s.frames(X); N = F[:,:,2]; o = np.zeros_like(X)
         for sg, S, k in SIDES:
-            q = s.state[k]; fwd = float(ss(8,88,q["bend"])); back = float(ss(3,28,-q["bend"])); load = float(np.clip((s.load[k]-.5)*2,-1,1)); own = (s.X0[:,0]*sg > 0); g = s.glute[k]; side = np.where(own,1.,0.); up = D[h][:,2]
-            o += N*((s.fill*side)*(k_["fill"]*fwd-k_["deepen"]*back-(.35*load if load > 0 else .20*load)*(1-fwd))+g*s.depth*(-k_["flat"]*fwd+k_["bunch"]*back+.03*max(load,0)*(1-fwd)))[:,None]
-            o += np.outer(g*K*(k_["lift"]*back+(k_["firm"]*load if load > 0 else k_["relax"]*load)*(1-fwd)),up)
+            q = s.state[k]; fwd = float(ss(8,88,q["bend"])); back = float(ss(3,28,-q["bend"])); load = float(np.clip((s.load[k]-.5)*2,-1,1)); own = (s.X0[:,0]*sg > 0); g = s.glute[k]; w = s.rise[k]; side = np.where(own,1.,0.); up = D[h][:,2]
+            o += N*((s.fill*side)*(k_["fill"]*fwd-k_["deepen"]*back-(.35*load if load > 0 else .20*load)*(1-fwd))-g*s.depth*k_["flat"]*fwd+w*s.depth*(k_["bunch"]*back+.03*max(load,0)*(1-fwd)*(1-back)))[:,None]
+            o += np.outer(w*K*(k_["lift"]*back+(k_["firm"]*load*(1-back) if load > 0 else k_["relax"]*load)*(1-fwd)),up)
         X = X+o; both = float(ss(35,95,max(s.state[k]["bend"] for _, _, k in SIDES)))
         if both > 0: X = X+(s.smooth(X,s.even*14)-X)*(s.center*both)[:,None]                                     # between the two sides everything is drawn into one plain, taut surface
         soft = np.clip(sum((s.stretch[k]*float(ss(20,80,s.state[k]["bend"])) for _, _, k in SIDES)),0,1); Y = s.smooth(X,s.even*6); X = X+(Y-X)*(.85*soft)[:,None]                  # stretched skin is smooth, without small dimples

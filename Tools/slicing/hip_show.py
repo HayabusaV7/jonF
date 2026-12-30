@@ -82,7 +82,9 @@ def covered(v, n, t, over):
     B = [BVHTree.FromPolygons(REST[k]["v"].tolist(),REST[k]["t"].tolist()) for k in over]; m = np.array([any(b.ray_cast(Vector(p-q*.003),Vector(q),.05)[0] is not None or b.find_nearest(Vector(p),.010)[0] is not None for b in B) for p, q in zip(v,n)]).astype(float); e = np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]); e = np.concatenate([e,e[:,::-1]])
     for _ in range(2): a = m.copy(); np.minimum.at(a,e[:,0],m[e[:,1]]); m = a
     return m > 0
-ov = lambda *k: [i for i, n in enumerate(NM) if n in k]; hid = covered(F.X0,F.F0[:,:,2],F.F[0],ov("Top_D0","Pants_D0","Underwear_Top","Underwear_Bottom","Top","Boot_L_D0","Boot_R_D0")); BODY = {}
+ov = lambda *k: [i for i, n in enumerate(NM) if n in k]; hid = covered(F.X0,F.F0[:,:,2],F.F[0],ov("Top_D0","Pants_D0","Underwear_Top","Underwear_Bottom","Top","Boot_L_D0","Boot_R_D0"))
+for b in F.sh.b.values(): hid[b["i"][b["m"] > .10]] = False       # the armpit comes out from under a sleeveless top when she reaches up
+BODY = {}
 for i, p in enumerate(REST):
     q = dict(p)
     if i in F.fl: k = hid[F.at[i][p["t"]]].all(1); q["t"], q["uv"] = p["t"][~k], p["uv"][~k]

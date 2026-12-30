@@ -11,9 +11,9 @@ Update or delete this part when it is done.
 | Job | State | Where |
 |---|---|---|
 | Sword test in Unreal | Works. Both characters, plain and textured, cut anywhere | `Unreal/README.md` |
-| Armpit fix in Unreal | 72 shape keys per character, driven in C++, key G shows it | `Tools/unreal/arm_keys.py`, `AJfFighter::DriveArms` |
+| Armpit fix in Unreal | Done. 72 shape keys per character, driven in C++, key G shows it | `Tools/unreal/arm_keys.py`, `AJfFighter::DriveArms` |
 | Live jiggle | Being built from the MIT code the owner sent (OpenOPPAI) | `JfSoft`, `Tools/shared/jelly.py` |
 | Clothes and armor as separate layers when cut | Being built. Owner chose: light hits cut only gear and clothes, heavy hits go through everything. Loose parts stay on the ground until you leave. Blood on or off in settings | `JfLayers`, `JfDrape` |
 | Character sheets for every character | Being built from two sheets the owner sent | `Docs/CHARACTER_SHEET.md`, `Tools/shared/model_sheet.py` |
-| Nedo cloth simulator | Being installed on the owner's PC in `E:\Game Dev\Tools\Nedo`. For baking cloth motion, not for live play | |
+| Nedo cloth simulator | Installed and tested on the owner's PC, `E:\Game Dev\Tools\Nedo`. For baking, not live play. Exporter from our characters not built yet | `Skills/bake-cloth-nedo` |
 | Next | Slime enemy, tavern with the Smith and the Brawler, male base body | `Docs/ROADMAP.md` |

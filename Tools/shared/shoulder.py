@@ -114,9 +114,15 @@ class Shoulders:
             lo, hi = b["v"][b["far"] > .02].min(0)-.05*s.K, b["v"][b["far"] > .02].max(0)+.05*s.K; i = np.where(((v > lo)&(v < hi)).all(1))[0]
             if len(i) == 0: continue
             mine = W[i][:,s.chain[S]].sum(1); I = np.zeros((len(i),k),int); w = np.zeros((len(i),k))
-            for c in range(0,len(i),400): d = np.linalg.norm(v[i[c:c+400],None]-b["v"][None],axis=2)+.09*s.K*np.abs(mine[c:c+400,None]-b["m"][None]); j = np.argpartition(d,k,1)[:,:k]; I[c:c+400] = j; q = np.take_along_axis(d,j,1); near = q.min(1,keepdims=True); w[c:c+400] = np.exp(-(q-near)/(.20*near+.005*s.K))/(q+.002)
+            for c in range(0,len(i),400): d = np.linalg.norm(v[i[c:c+400],None]-b["v"][None],axis=2)+.14*s.K*np.maximum(np.abs(mine[c:c+400,None]-b["m"][None])-.35,0); j = np.argpartition(d,k,1)[:,:k]; I[c:c+400] = j; q = np.take_along_axis(d,j,1); near = q.min(1,keepdims=True); w[c:c+400] = np.exp(-(q-near)/(.20*near+.005*s.K))/(q+.002)
             w /= w.sum(1,keepdims=True); far = (b["far"][I]*w).sum(1)
-            if far.max() > .01: o[S] = dict(i=i,I=I,w=w,far=np.full(len(i),far.mean()) if stiff else far,off=np.einsum("nkji,nkj->nki",b["F0"][I],v[i,None]-b["v"][I]),v=v[i])
+            h0 = None                                    # the outside layer of a vest or top: 1 there, 0 on its lining
+            if mine.max() < .5 and tri is not None and not stiff: f = np.asarray(tri); a = np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); a = np.stack([sum(np.bincount(f[:,q],a[:,c],len(v)) for q in range(3)) for c in range(3)],1)[i]; e = v[i]-s.H[s.c]; h0 = ss(-.1,.4,(a*e*[1,1,0]).sum(1)/np.maximum(np.linalg.norm(a,axis=1)*np.linalg.norm(e[:,:2],axis=1),1e-12))
+            if h0 is not None:                           # only where it runs on inside her at rest, with a soft edge
+                m = np.zeros(len(v)); m[i] = (s.height(b,b["v"],v[i],far > .1)[0] < .001*s.K)*(far > .1)*(h0 > .5)*((b["pit"][I]*w).sum(1) > .15); f = np.asarray(tri); a, c = np.concatenate([f,f[:,[1,2,0]]]).T[:2]
+                for _ in range(3): k_ = m.copy(); np.maximum.at(k_,a,m[c]*.75); np.maximum.at(k_,c,m[a]*.75); m = k_
+                h0 = h0*m[i]; h0 = h0 if h0.max() > .3 else None
+            if far.max() > .01: o[S] = dict(h0=h0,i=i,I=I,w=w,far=np.full(len(i),far.mean()) if stiff else far,off=np.einsum("nkji,nkj->nki",b["F0"][I],v[i,None]-b["v"][I]),v=v[i])
         if not o: return None
         e = None
         if tri is not None and not stiff: t = np.asarray(tri); e = np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]); L = np.median(np.linalg.norm(v[e[:,0]]-v[e[:,1]],axis=1)); e = np.unique(np.concatenate([e,e[:,::-1]]),axis=0); e = dict(ea=e[:,0],eb=e[:,1],deg=np.maximum(np.bincount(e[:,0],minlength=len(v)),1),times=int(np.clip((.012*s.K/L)**2*2,3,16)))
@@ -140,4 +146,48 @@ class Shoulders:
                     b, n = s.b[S], s.now[S]
                     if n["g"] <= 0 or b["out"] is None: continue
                     N = c["N"]; high = (((p[c["i"],None]-b["out"][c["I"]])*N).sum(2)*c["w"]).sum(1); d = (N*c["w"][...,None]).sum(1); d /= np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1e-9); p[c["i"]] += d*(np.maximum(c["high"]-high,0)*np.clip(c["far"]*1.3,0,1)*n["g"])[:,None]
+            for S, c in o["s"].items():                        # at rest the armhole of a vest runs on inside the closed armpit. When the arm goes up it has to come out, so its real hem shows
+                b, n = s.b[S], s.now[S]
+                if n["g"] <= 0 or b["out"] is None or c["h0"] is None: continue
+                use = (c["far"] > .10)&(c["h0"] > 0); v = c["i"]; p1 = p.copy()
+                for r in range(6):
+                    h, N = s.height(b,b["out"],p[v],use); m = np.zeros_like(p); m[v] = N*(np.clip(.0065*s.K*c["h0"]-h,0,.012*s.K)*ss(.10,.45,c["far"])*n["g"]*use)[:,None]
+                    if r < 4: m = .5*m+.5*s.mean(o["e"],m)
+                    p = p+m
+                    if r == 4:
+                        m = p-p1
+                        for _ in range(4): m = .5*m+.5*s.mean(o["e"],m)
+                        p = p1+m
+        return p
+    def height(s, b, skin, pts, use):
+        """How far points are above the skin, below 0 inside her, and which way is out."""
+        from mathutils.bvhtree import BVHTree; B = BVHTree.FromPolygons(skin.tolist(),b["tri"].tolist()); N = s.frames(b,skin)[:,:,2]; h = np.zeros(len(pts)); o = np.zeros((len(pts),3))
+        for i in np.where(use)[0]:
+            c, f, k, d = B.find_nearest(pts[i].tolist())
+            if c is not None: a = N[b["tri"][k]].mean(0); a = a+np.array(f); a /= max(np.linalg.norm(a),1e-9); q = pts[i]-np.array(c); h[i] = math.copysign(d,q@a); o[i] = q/h[i] if d > .0005 else a
+        return h, o
+    def under(s, parts, reach=.045):
+        """Which skin near a shoulder lies under which clothes at rest. parts: {name: (rest points, triangles)}, clothes and armor that wear() took. Used by tuck()."""
+        from mathutils.bvhtree import BVHTree; o = {}
+        T = {n:(np.asarray(t),BVHTree.FromPolygons(np.asarray(v,float).tolist(),np.asarray(t).tolist()),np.asarray(v,float)) for n, (v, t) in parts.items()}
+        for S, b in s.b.items():
+            N = b["F0"][:,:,2]; L = []
+            for i in np.where(b["far"] > .02)[0]:
+                p = b["v"][i]
+                for n, (t, tree, v) in T.items():
+                    hit = tree.ray_cast((p-N[i]*.002*s.K).tolist(),N[i].tolist(),reach*s.K)
+                    if hit[0] is None: continue
+                    a = v[t[hit[2]]]; e, f, h = a[1]-a[0], a[2]-a[0], np.array(hit[0])-a[0]; q = np.linalg.lstsq(np.stack([e,f],1),h,rcond=None)[0]; L.append((i,n,t[hit[2]],(1-q[0]-q[1],q[0],q[1])))
+            o[S] = {n:(np.array([l[0] for l in L if l[1] == n]),np.array([l[2] for l in L if l[1] == n]),np.array([l[3] for l in L if l[1] == n])) for n in T if any(l[1] == n for l in L)}
+        return o
+    def tuck(s, o, p, now, gap=.0016):
+        """Last step: skin that belongs under clothes or armor and pokes through is pressed back under them. p: every skin point now. now: {name: points of that part now}. gap: in meters."""
+        p = np.array(p,float)
+        for S, c in o.items():
+            b, n = s.b[S], s.now[S]
+            if n["g"] <= 0 or not c: continue
+            y = p[b["i"]]; N = s.frames(b,b["smooth"](y,b["n"]))[:,:,2]; push = np.zeros(len(y))
+            for name, (i, t, w) in c.items(): d = ((now[name][t]*w[...,None]).sum(1)-y[i])*N[i]; np.maximum.at(push,i,np.clip(gap*s.K-d.sum(1),0,.016*s.K))
+            for _ in range(2): push = np.maximum(push,s.mean(b,push[:,None])[:,0]*.9)
+            p[b["i"]] = y-N*push[:,None]*n["g"]
         return p

@@ -45,7 +45,7 @@ class HipFigure(sf.Figure):
             a, e = H[l]-H[u], H[f]-H[l]; D[u] = fr(Kn-P[u],n)@fr(a,n0(a)).T; D[l] = fr(An-Kn,n)@fr(e,n0(e)).T; P[l], P[f] = Kn, An; D[f] = yaw@R(X,math.radians(q[4])); P[t] = P[f]+D[f]@(H[t]-H[f]); D[t] = yaw@R(X,math.radians(p["toe"][k])) if "toe" in p else D[f]; D[s.nb+4+k] = D[h]@arc(a,D[h].T@(Kn-P[u])); P[s.nb+4+k], HH[s.nb+4+k] = P[u], H[u]
         s.D, s.P, s.HH = D, P, HH; s.hips.read(D,P); return D, P
     def target(s, p):
-        s.W[0] = s.W_old if s.old else s.W_new; s.solve(p); s.hips.load = dict(zip("LR",p.get("load",(.5,.5)))); s.shift = s.tug(); Q = s._mush(s.skin(0)); Q = Q if s.old else s.hips.shape(Q,s.D,s.P); return Q+s.shift@s.D[s.ix["Spine2"]].T
+        s.W[0] = s.W_old if s.old else s.W_new; s.solve(p); s.hips.load = dict(zip("LR",p.get("load",(.5,.5)))); s.shift = s.tug(); Q = s.sh.pose(s.D,s.P).skin(s._mush(s.skin(0))); Q = Q if s.old else s.hips.shape(Q,s.D,s.P); return Q+s.shift@s.D[s.ix["Spine2"]].T
     # ------------------------------------------------------------ standing on things
     def sole(s, c): F = s.skin(0); S = "Left" if c == "l" else "Right"; return F[s.W_new[:,[s.ix[S+"Foot"],s.ix[S+"ToeBase"]]].sum(1) > .6]
     def hand_points(s): return s.skin(2)

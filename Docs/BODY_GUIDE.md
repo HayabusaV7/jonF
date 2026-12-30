@@ -94,10 +94,10 @@ A raised arm lifts its shoulder. `Tools/shared/shoulder.py` does this for every 
 
 - **Bones.** Past about 30 degrees the collarbone and shoulder blade carry a third of the lift, up to 40 degrees. The joint goes up and slightly in, so there is no notch beside the neck.
 - **Skin.** The chest muscle runs into the arm in front, the back muscle behind, with a shallow hollow between them. Arms out give a smooth curve from ribs to arm. Arms up open the hollow long and narrow. The arm keeps its thickness, and a twist spreads along the upper arm.
-- **Clothes** ride on the skin below them. Sleeves follow the arm and vests follow the ribs. Hard gear moves in one piece.
+- **Clothes** ride on the skin below them. Sleeves follow the arm and vests follow the ribs. Hard gear moves in one piece. When the arm goes up, the armhole of a vest comes out of the armpit so its real hem shows, and skin that belongs under cloth or armor is pressed back below it.
 - **Arms down change nothing.** Under 36 degrees of raise the correction is off. It is fully on at 72.
 
-New scripts: turn the `Shoulder` bone with `collar()`, make one `Shoulders` per woman, then each frame call `pose()`, `skin()` for the body and `dress()` for each piece of clothing. Test sheet: `Tools/slicing/shoulder_sheet.py`. Volume of the shoulder and upper arm must stay within about 10% of rest.
+New scripts: turn the `Shoulder` bone with `collar()`, make one `Shoulders` per woman, then each frame call `pose()`, `skin()` for the body, `dress()` for each piece of clothing and `tuck()` last. `HipFigure` and `Dressed` already do all of this. Test sheet: `Tools/slicing/shoulder_sheet.py`. Volume of the shoulder and upper arm must stay within about 10% of rest.
 
 ## Making different women
 - Turn the dials in `Tools/female/body_shape.py`: 11 body types, 24 dials and a seeded randomizer. The `female-body` skill explains how.

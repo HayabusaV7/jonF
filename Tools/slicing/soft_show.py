@@ -24,6 +24,7 @@ sc.frame_set(20); bpy.context.view_layer.update(); P, SK, _ = C.posed(D,M,rig); 
 off = np.cumsum([0]+[len(P[i]["v"]) for i in FL]); first, inv, T = JL.weld(np.concatenate([RAW[i][0] for i in FL]),np.concatenate([P[i]["t"]+o for i, o in zip(FL,off)])); T = T[(T[:,0] != T[:,1])&(T[:,1] != T[:,2])&(T[:,0] != T[:,2])]
 SHO = SH.Shoulders(NAMES,[b[2] for b in M["bones"]],[b[3] for b in M["bones"]],np.concatenate([RAW[i][0] for i in FL])[first],np.concatenate([P[i]["w"] for i in FL])[first],T); _s = {}          # shoulders and armpits. Clothes ride on the skin there
 WEAR = {i:SHO.wear(RAW[i][0],P[i]["w"],P[i]["t"],n.split("_")[0] in ("Pauldron","Pouch") or any(k in n for k in ("Buckle","Stud","Rivet","Rune"))) for i, n in enumerate(NM) if i not in FL and n.split("_")[0] not in ("Hair","Ear","Tail","Head","Eye","Eyelids","Horn","Earring","Pants","Boot")}
+BELOW = SHO.under({i:(RAW[i][0],P[i]["t"]) for i, q in WEAR.items() if q and not NM[i].startswith(("Underwear","Jacket_Cuff","Wrap","Glove","Enchant","Apron"))})          # skin that must stay under clothes
 def skin(f):
     if f not in _s: A = bones_at(f); SHO.pose(A[:,:3,:3],np.einsum("nij,nj->ni",A[:,:3,:3],SHO.H)+A[:,:3,3]); _s.clear(); _s[f] = SHO.skin(np.concatenate([at(i,f) for i in FL])[first])
     return _s[f].copy()
@@ -108,7 +109,8 @@ J = None
 def start(f): global J; J = JL.Jelly(skin(f),T,SOFT,**JL.HUMAN)
 def body(f, dt=1/30, lean=None):
     b = (lambda x: x) if lean is None else (lambda x: x+np.outer(np.clip(x[:,2]/HT,0,1.2)**1.6,lean)); J.step(b(skin(f)),dt); Y = J.points()
-    for i, o in BODY.items(): put(o,Y[IX[i]] if i in IX else b(cloth(i,f))+(FOL[i](J.u) if FOL[i] else 0))
+    C_ = {i:b(cloth(i,f))+(FOL[i](J.u) if FOL[i] else 0) for i in range(len(NM)) if i not in IX and (i in BODY or WEAR.get(i))}; Y = SHO.tuck(BELOW,Y,C_)
+    for i, o in BODY.items(): put(o,Y[IX[i]] if i in IX else C_[i])
 def spot(x, z, back=False):
     """A point on the skin and the way it faces. Looks at her from the front, or from behind."""
     p = J.points(); k = np.where((np.abs(p[:,0]-x) < .012)&(np.abs(p[:,2]-z) < .012)&(ARM < .3))[0]; i = k[p[k,1].argmax() if back else p[k,1].argmin()]; return p[i].copy(), J.N[i].copy(), i
