@@ -11,6 +11,8 @@ A stylized action game for Steam, set in guilds and taverns on an alien planet. 
 | [Docs/ART_GUIDE.md](Docs/ART_GUIDE.md) | The look, from the owner's references |
 | [Docs/PIPELINE.md](Docs/PIPELINE.md) | Labels, folders, asset layers, import and export |
 | [Docs/ROADMAP.md](Docs/ROADMAP.md) | Build order and open decisions |
+| [Docs/WHERE_THINGS_ARE.md](Docs/WHERE_THINGS_ARE.md) | Programs and folders on the owner's PC, and current projects |
+| [Memory/director.md](Memory/director.md) | Hand-off notes: what is being worked on right now |
 | [Unreal](Unreal) | The game code, and how to compile and play it |
 | [Tools](Tools) | Python tools that build the characters and bring them into Unreal |
 | [Clay](Clay) | The first test room, retired |

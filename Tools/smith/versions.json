@@ -1,0 +1,236 @@
+{
+ "name": "Smith",
+ "line": "Guild smith and enchanter with small horns. Tall, strong, an adult and an original design.",
+ "pose": "Smith",
+ "hip": -1,
+ "accent": "#17716e",
+ "dark": "#12333a",
+ "tint": "#d6e7e3",
+ "normal_face": "Normal (smirk)",
+ "reference_note": "Our measured guides.",
+ "versions_note": "Same camera and pose. The jaw is measured against the head guide.",
+ "fixes": [
+  {
+   "title": "Jaw from the front",
+   "line": "She started from the guide, so little was left to fix. Red is only the guide, blue is only the model.",
+   "pictures": [
+    [
+     "versions/v1_outline_front.png",
+     "v1"
+    ],
+    [
+     "versions/v4_outline_front.png",
+     "v4"
+    ]
+   ],
+   "numbers": "{v1.jaw_miss}% off → {v4.jaw_miss}% off\nOverlap {v1.overlap_front} → {v4.overlap_front}"
+  },
+  {
+   "title": "Face from the side",
+   "line": "Good from the first version. The blue is her nose, which the guide leaves out.",
+   "pictures": [
+    [
+     "versions/v1_outline_side.png",
+     "v1"
+    ],
+    [
+     "versions/v4_outline_side.png",
+     "v4"
+    ]
+   ],
+   "numbers": "Overlap {v1.overlap_side} → {v4.overlap_side}"
+  },
+  {
+   "title": "Torso",
+   "line": "New chest shape under the same clothes. The outline hardly changes. Right: red is only v1, blue is only v2.",
+   "pictures": [
+    [
+     "versions/v1_chest.png",
+     "v1"
+    ],
+    [
+     "versions/v2_chest.png",
+     "v2"
+    ],
+    [
+     "overlay:v1:v2:chest",
+     "Both"
+    ]
+   ],
+   "numbers": "v1 and v2 overlap {overlay:v1:v2:chest}",
+   "cover": true
+  },
+  {
+   "title": "Soft areas",
+   "line": "Set the same way on every body. It looks the same standing still and moves better.",
+   "pictures": [
+    [
+     "versions/v2_chest.png",
+     "v2"
+    ],
+    [
+     "versions/v3_chest.png",
+     "v3"
+    ]
+   ],
+   "numbers": "Skin follows the soft bones, 0 to 1:\nchest {v2.soft_bust} → {v3.soft_bust}\nbackside {v2.soft_glute} → {v3.soft_glute}",
+   "cover": true
+  },
+  {
+   "title": "Armpits, arms going up",
+   "line": "Shown on the plain test body. Every woman uses the same fix. Measured with arms at 135 degrees.",
+   "pictures": [
+    [
+     "versions/armpit_before.jpg",
+     "Before"
+    ],
+    [
+     "versions/armpit_after.jpg",
+     "After"
+    ]
+   ],
+   "numbers": "Size of shoulder and upper arm:\n122% → 107% of normal",
+   "cover": true
+  },
+  {
+   "title": "Hips and legs",
+   "line": "Better shape, but only a small change under trousers. Right: red is only v3, blue is only v4.",
+   "pictures": [
+    [
+     "versions/v3_hips.png",
+     "v3"
+    ],
+    [
+     "versions/v4_hips.png",
+     "v4"
+    ],
+    [
+     "overlay:v3:v4:hips",
+     "Both"
+    ]
+   ],
+   "numbers": "v3 and v4 overlap {overlay:v3:v4:hips}",
+   "cover": true
+  }
+ ],
+ "faces_note": "Same head, new face pictures.",
+ "faces_missing": "Not built yet: mouth shapes for speech (the 52 face shapes), eyes that follow things, and these faces inside Unreal. Today a face change swaps three pictures: skin, eyelids and iris.",
+ "worked": [
+  [
+   "Start from the measured head",
+   "Her first version was already {v1.jaw_miss}% off, under the limit of 1. The Brawler started at 1.8%."
+  ],
+  [
+   "Save the dials, not the shape",
+   "Her body is the strong type, seed 5, with a few dials. It can be built again at any time."
+  ],
+  [
+   "Hair in layers",
+   "Cap, nape, back, sides, crown, bangs, then a few loose strands. The dark cap hides every gap."
+  ],
+  [
+   "Same face, new person",
+   "Eyes, brows, lips, hair and skin make her different. The chin stays the same."
+  ]
+ ],
+ "wrong": [
+  [
+   "Fixed sizes in an outfit",
+   "Sleeves and choker with fixed sizes were the only things that broke on a strong body."
+  ],
+  [
+   "Too many loose strands",
+   "More than ten looks like straw. She has four."
+  ],
+  [
+   "Hair through the shoulders",
+   "Hair needs blockers for shoulders, upper back and arms, checked halfway along each strand too."
+  ],
+  [
+   "Shoulder plate against the hair",
+   "Her left arm cannot go straight up beside the plate. It goes up more to the front."
+  ]
+ ],
+ "left": [
+  "The owner has not approved the finished design yet.",
+  "From behind, the gap between the trouser legs starts too high, so a speck of underwear shows. The shadows on the seat are patchy.",
+  "She was matched to our head and body guides. There is no drawing of the smith herself to compare with.",
+  "Clothes and armor have no damage states yet, only the undamaged one (D0). There are no separate bones inside the body.",
+  "Her horns, hammer and shoulder plate have not been checked against a reference."
+ ],
+ "foot": "Reference drawings are by other artists, so only our measurements are shown. Jaw off: average miss of the front outline from chin to eyes, in percent of head height (limit 1). Overlap: shared area divided by total area, 1 is perfect. Old versions were drawn again from their saved files or code with today's camera. The triangle count leaves out the ink-line copy. Made with Tools/shared/model_sheet.py.",
+ "versions": [
+  {
+   "id": "v1",
+   "patch": "0.1.10",
+   "date": "2026-12-29",
+   "change": "First version: strong body, horns, layered hair and hammer.",
+   "measured": {
+    "triangles": 132458,
+    "parts": 156,
+    "bones": 62,
+    "height": 1.78,
+    "heads": 7.2,
+    "jaw_miss": 0.38,
+    "overlap_front": 0.994,
+    "overlap_side": 0.988,
+    "soft_bust": 0.95,
+    "soft_glute": 0.34
+   }
+  },
+  {
+   "id": "v2",
+   "patch": "0.1.11",
+   "date": "2026-12-29",
+   "change": "New torso shape. Shirt and apron refitted.",
+   "measured": {
+    "triangles": 132458,
+    "parts": 156,
+    "bones": 62,
+    "height": 1.78,
+    "heads": 7.2,
+    "jaw_miss": 0.17,
+    "overlap_front": 0.996,
+    "overlap_side": 0.988,
+    "soft_bust": 0.95,
+    "soft_glute": 0.34
+   }
+  },
+  {
+   "id": "v3",
+   "patch": "0.1.12",
+   "date": "2026-12-29",
+   "change": "Soft areas set the same way on every body. Same look, better movement.",
+   "measured": {
+    "triangles": 132458,
+    "parts": 156,
+    "bones": 62,
+    "height": 1.78,
+    "heads": 7.2,
+    "jaw_miss": 0.17,
+    "overlap_front": 0.996,
+    "overlap_side": 0.988,
+    "soft_bust": 0.8,
+    "soft_glute": 0.55
+   }
+  },
+  {
+   "id": "v4",
+   "patch": "0.1.13",
+   "date": "2026-12-29",
+   "change": "Better hips, thighs, knees and calves. Trousers refitted.",
+   "measured": {
+    "triangles": 132458,
+    "parts": 156,
+    "bones": 62,
+    "height": 1.78,
+    "heads": 7.2,
+    "jaw_miss": 0.17,
+    "overlap_front": 0.996,
+    "overlap_side": 0.988,
+    "soft_bust": 0.8,
+    "soft_glute": 0.56
+   }
+  }
+ ]
+}

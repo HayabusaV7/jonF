@@ -40,6 +40,21 @@ TSharedPtr<FJfInfo> FJfInfo::Load(const FString& Name)
 	}
 	for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("bones")))
 		O->Bones.Emplace(V->AsObject()->GetStringField(TEXT("name")), (float)V->AsObject()->GetNumberField(TEXT("radius")));
+	const TArray<TSharedPtr<FJsonValue>>* Soft = nullptr;
+	if (J->TryGetArrayField(TEXT("soft"), Soft))
+		for (const TSharedPtr<FJsonValue>& V : *Soft)
+		{
+			TSharedPtr<FJsonObject> P = V->AsObject();
+			FJfSoftSpec S;
+			S.Bone = P->GetStringField(TEXT("bone"));
+			S.Size = (float)P->GetNumberField(TEXT("size"));
+			S.Firm = (float)P->GetNumberField(TEXT("firm"));
+			S.Reach = (float)P->GetNumberField(TEXT("reach"));
+			S.Narrow = (float)P->GetNumberField(TEXT("narrow"));
+			S.Lift = (float)P->GetNumberField(TEXT("lift"));
+			S.Aside = (float)P->GetNumberField(TEXT("aside"));
+			O->Soft.Add(S);
+		}
 	return O;
 }
 
@@ -294,7 +309,13 @@ bool JfCutter::ReadPose(USkeletalMeshComponent* Body, const FJfInfo& Info, FJfMe
 		{
 			uint8 K = 2;
 			for (uint8 k = 0; k < 8; ++k)
-				if (M.MaterialSlotName.ToString().Contains(Names[k]) || M.ImportedMaterialSlotName.ToString().Contains(Names[k])) K = k;
+			{
+				bool bThis = M.MaterialSlotName.ToString().Contains(Names[k]);
+#if WITH_EDITORONLY_DATA
+				bThis |= M.ImportedMaterialSlotName.ToString().Contains(Names[k]);
+#endif
+				if (bThis) K = k;
+			}
 			Order.Add(K);
 		}
 		for (uint8& K : S->Slot) K = Order.IsValidIndex(K) ? Order[K] : K;

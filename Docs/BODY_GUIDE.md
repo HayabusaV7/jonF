@@ -74,7 +74,7 @@ Sheets: `Tools/slicing/pose_sheet.py hips` shows the five sizes and `shapes` sho
 ## Soft body
 `Tools/shared/jelly.py` has two feels:
 
-- **`HUMAN`, for people.** Only the chest and backside are soft. They dent, ripple once or twice and settle in about half a second. The rest of the body moves a few millimeters at most. A blade presses the skin in first, then the skin gives way. Test scene: `Tools/slicing/soft_show.py`, plain and textured side by side.
+- **`HUMAN`, for people.** Only the chest and backside are soft. They dent, ripple once or twice and settle in about half a second. The rest of the body moves a few millimeters at most. A blade presses the skin in first, then the skin gives way. Test scene: `Tools/slicing/soft_show.py`, plain and textured side by side. New scripts should pass `size=body_size(...)`, or every part counts as medium.
 - **`SLIME`, for slime enemies.** The whole body is jello. Test scene: `Tools/slicing/jelly_show.py`. Never use it on people.
 
 The soft areas come from the weights of the `Jiggle_Bust` and `Jiggle_Glute` bones, so check those weights after any change to the chest or hips. The backside weight is .55 over the whole round part and 0 on the front, the lower back and the leg. `check_shapes.py` tests it at every size.
@@ -86,6 +86,18 @@ These extras are off until a script calls them:
 - **Arms.** Arms up lift and flatten the chest, arms back open it, arms across pull it in. This follows the upper arm in `suit_figure.py`, function `tug`.
 - **Squeeze.** Her own arms, walls and floors push soft skin in, and it comes out at the sides. Left and right press into one line and never pass through each other. Firm skin does not give way, so the pose must keep arms out of the ribs.
 - **Movement preset.** `LOOSE` is for a chest with no bra: a bit slower and allowed to move further. It still settles in under a second.
+
+### How soft parts should move
+The same rules hold in films (`jelly.py`, every skin point) and in the game (`Unreal/Source/JonF/JfSoft`, one spring per side):
+
+- **Size decides the speed.** A medium chest wobbles about 4 times per second and settles in half a second. Full: 3 times, .7 seconds. Extra large: 2 times, one second or a little more. The backside is a bit faster. Muscles make both firmer. The size comes from the `bust`, `glutes`, `height` and `muscle` dials by itself.
+- **Volume stays the same.** Moving down makes a part longer and slimmer, pressing in makes it flatter and wider. `soft_spring.py check` measures this on the real skin. Under 1% in normal play, under 2% at the very limit.
+- **No wobble under a touch.** A hand, ball or wall moves the skin, and it only rings after letting go. Pressed-in flesh comes up as a low rim close around the touch.
+- **Her own movement drives it:** landings, steps, turns, shoves and leaning. Standing still means standing still.
+- **It never passes its limit** and slows down smoothly before it, also after many hits in a row.
+- **Never bake chest or backside movement by hand.** The game ignores what a clip does to those four `Jiggle` bones.
+
+All numbers for the game sit in `FJfSoftTune` in `JfSoft.h`, with the same list in `Tools/shared/soft_spring.py`. Change both, then run `python Tools/shared/soft_spring.py`. The ideas come from OpenOPPAI, see `Docs/CREDITS.md`.
 
 Test body: `Tools/slicing/suit_body.py`, a plain, opaque leotard cut from the skin itself. Always use it for these tests (SAFE-2).
 

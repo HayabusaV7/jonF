@@ -10,6 +10,7 @@ class UMaterialInterface;
 class UProceduralMeshComponent;
 class USkeletalMeshComponent;
 class AJfPiece;
+class UJfSoftMesh;
 
 /** What a ray hit on a character: how soft it is there, from 0 for firm to 1 for the chest and backside. */
 struct FJfHit
@@ -50,10 +51,12 @@ public:
 	/** World space. Swipe is the way the blade travels. */
 	bool Slash(const FVector& Eye, const FVector& RayA, const FVector& RayB, const FVector& Swipe, float Reach);
 	bool Trace(const FVector& From, const FVector& Dir, FJfHit& Out) const;
-	/** Dents and ripples the skin around a point. Push in cm. */
+	/** Dents and ripples the skin around a point, and sets the soft parts near it moving. Push in cm. */
 	void Ripple(const FVector& At, const FVector& Push, float Radius);
 	void Shove(const FVector& Dir) { LeanV += FVector2D(Dir.X, Dir.Y) * 40; }
 	bool IsWhole() const { return bWhole; }
+	/** Her chest and backside. See JfSoft.h for the numbers that tune them. */
+	UJfSoftMesh* Soft() const;
 	TSharedPtr<FJfInfo> Info;
 	int32 Welds = 0, FullSize = 1;
 
@@ -64,6 +67,9 @@ private:
 	FVector2D Lean = FVector2D::ZeroVector, LeanV = FVector2D::ZeroVector;
 	FTransform Rest;
 	void PlayOnce(UAnimSequence* Clip);
+	void PlayIdle();
+	/** Only the dent in the material, without moving any bone. */
+	void Dent(const FVector& At, const FVector& Push, float Radius);
 	/** Turns on the shape keys that keep shoulders and armpits right when an arm goes up. */
 	void DriveArms();
 	void SpawnPieces(TArray<FJfChunk>& Chunks, const FTransform& At, const TArray<FJfBone>& Bones, const FVector& Normal, const FVector& Swipe,

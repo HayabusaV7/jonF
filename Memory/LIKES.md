@@ -29,6 +29,7 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: A good variety of women's bodies, slim ones included.
 - 2026-12-29: A variety of butt sizes and leg shapes, soft like the chest, that react to walls, balls, touch and cuts.
 - 2026-12-29: Playable tests in Unreal, not only videos.
+- 2026-12-29: Character sheets that show the whole build: references, head first, every version from one camera, measured fixes, angles and expressions ("This is how we should build character sheets"). For models from any 3D builder.
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.

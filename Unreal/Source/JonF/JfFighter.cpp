@@ -1,4 +1,5 @@
 #include "JfFighter.h"
+#include "JfSoft.h"
 #include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -46,7 +47,7 @@ AJfFighter::AJfFighter()
 	Capsule->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 	Capsule->SetCollisionResponseToChannel(ECC_PhysicsBody, ECR_Ignore);
 	Capsule->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
-	Body = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Body"));
+	Body = CreateDefaultSubobject<UJfSoftMesh>(TEXT("Body"));
 	Body->SetupAttachment(Capsule);
 	Body->SetRelativeLocation(FVector(0, 0, -85));
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -91,7 +92,11 @@ void AJfFighter::BeginPlay()
 		}
 		if (K == 7) Body->ShowMaterialSection(i, i, false, 0);
 	}
-	if (Idle) Body->PlayAnimation(Idle, true);
+	if (Soft())
+		Soft()->Setup(Info->Soft);
+	else
+		UE_LOG(LogTemp, Error, TEXT("JonF soft: %s was saved with the old kind of body. Build the level again with import_unreal.py"), *Who);
+	PlayIdle();
 	// look at the arms after they have moved, not before
 	AddTickPrerequisiteComponent(Body);
 	AddTickPrerequisiteComponent(Ink);
@@ -107,8 +112,9 @@ void AJfFighter::Tick(float Dt)
 	if (ClipLeft > 0)
 	{
 		ClipLeft -= Dt;
-		if (ClipLeft <= 0 && Idle) Body->PlayAnimation(Idle, true);
+		if (ClipLeft <= 0) PlayIdle();
 	}
+	if (Soft()) Soft()->MoveLate();
 	DriveArms();
 	for (int32 i = FMath::CeilToInt(Dt * 120); i > 0; --i)
 	{
@@ -119,9 +125,20 @@ void AJfFighter::Tick(float Dt)
 	const FVector L = GetActorTransform().InverseTransformVectorNoScale(FVector(Lean.X, Lean.Y, 0));
 	Body->SetRelativeRotation(FQuat(FRotator(FMath::Clamp(-L.X, -9., 9.), 0, FMath::Clamp(L.Y, -9., 9.))) * Rest.GetRotation());
 }
+UJfSoftMesh* AJfFighter::Soft() const
+{
+	return Cast<UJfSoftMesh>(Body.Get());
+}
+void AJfFighter::PlayIdle()
+{
+	if (!Idle) return;
+	Body->PlayAnimation(Idle, true);
+	if (Soft()) Soft()->NewClip();
+}
 void AJfFighter::PlayOnce(UAnimSequence* Clip)
 {
 	if (!bWhole || !Clip || ClipLeft > 0) return;
+	if (Soft()) Soft()->NewClip();
 	Body->PlayAnimation(Clip, false);
 	ClipLeft = Clip->GetPlayLength();
 }
@@ -230,9 +247,16 @@ void AJfFighter::Restore()
 	Lean = LeanV = FVector2D::ZeroVector;
 	Body->SetVisibility(true, true);
 	Capsule->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	if (Idle) Body->PlayAnimation(Idle, true);
+	PlayIdle();
+	if (Soft()) Soft()->Calm();
 }
 void AJfFighter::Ripple(const FVector& At, const FVector& Push, float Radius)
+{
+	// the soft part moves away as a whole, so the dent on top of it can be that much shallower
+	const FVector Moved = bWhole && Soft() ? Soft()->Hit(At, Push, Radius) : FVector::ZeroVector;
+	Dent(At, Push - Moved * .45, Radius);
+}
+void AJfFighter::Dent(const FVector& At, const FVector& Push, float Radius)
 {
 	const FString K = FString::FromInt(NextHit);
 	NextHit = (NextHit + 1) % 3;
@@ -343,12 +367,33 @@ bool AJfFighter::Slash(const FVector& Eye, const FVector& RayA, const FVector& R
 			}
 		const double T1 = FPlatformTime::Seconds();
 		TArray<FJfChunk> Ch;
-		if (!JfCutter::Cut(M, {}, Bones, *Info, E, A, B, Reach, Welds, Ch, N)) return false;
+		if (!JfCutter::Cut(M, {}, Bones, *Info, E, A, B, Reach, Welds, Ch, N))
+		{
+			// nothing came apart. If the blade did touch her, she still feels it
+			FJfHit H;
+			if (Soft() && Trace(Eye, (RayA + RayB).GetSafeNormal(), H) && H.Distance < Reach) Soft()->Kick(H.At, Swipe.GetSafeNormal() * 60, 9);
+			return false;
+		}
 		bWhole = false;
 		UE_LOG(LogTemp, Display, TEXT("JonF timing: pose %.0f ms, cut %.0f ms"), (T1 - T0) * 1000, (FPlatformTime::Seconds() - T1) * 1000);
 		Body->SetVisibility(false, true);
 		Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		SpawnPieces(Ch, T, Bones, N, Swipe, true, FVector::ZeroVector);
+		// Pieces have no bones, so their soft parts wobble in the material only: the two nearest to the cut, for about half a second
+		if (Soft() && Pieces.Num())
+		{
+			TArray<FVector> Mid;
+			TArray<float> Size;
+			Soft()->Middles(Mid, Size);
+			const FVector Flat = T.TransformVectorNoScale(N).GetSafeNormal(), From = T.TransformPosition(E);
+			auto Off = [&](int32 i) { return FMath::Abs((Mid[i] - From) | Flat); }; // how far a part is from the plane of the cut
+			TArray<int32> Order;
+			for (int32 i = 0; i < Mid.Num(); ++i)
+				if (Off(i) < 40) Order.Add(i);
+			Order.Sort([&](int32 a, int32 b) { return Off(a) < Off(b); });
+			for (int32 i = 0; i < FMath::Min(2, Order.Num()); ++i)
+				Dent(Mid[Order[i]], Swipe.GetSafeNormal() * FMath::Lerp(2.2, .8, Off(Order[i]) / 40), Size[Order[i]]);
+		}
 		bAny = true;
 	}
 	else

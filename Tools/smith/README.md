@@ -7,5 +7,6 @@ A tall, strong enchanter with small horns. Original design, adult. She uses the 
 | `smith.json` | Her body dials |
 | `body.py` | Loads that body and adds hair bones |
 | `smith.py` | Outfit, horns, hair and colors. Run it to write `smith.npz` |
+| `versions.json`, `versions/`, `faces/` | Her history, texts and extra faces for the character sheet: `python Tools/shared/model_sheet.py sheet Tools/smith out.png` |
 
 Face, skin and underwear come from `Tools/brawler/kit.py` and `paint.py`. Hair comes from `Tools/shared/hair.py`. Render with `Tools/shared/character_render.py`.

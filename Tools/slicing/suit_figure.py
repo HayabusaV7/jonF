@@ -47,7 +47,7 @@ class Figure:
             s.V.append(v); s.F.append(D[f"{i}_t"].astype(int)); s.W.append(W)
         s.bind = [D["bind_"+k] for k in "abto"]; s.bind[2] = s.bind[2][:,None].astype(float); s.bind[3] = s.bind[3][:,None].astype(float); s.hidden = D["hidden"]; s.X0 = s.V[0]; T = s.F[0]
         J = np.zeros((len(s.X0),n)); np.add.at(J,(np.arange(len(J))[:,None],D["0_wi"]),D["0_ww"]); g = lambda k: J[:,s.ix[k]]; s.soft = JL.human_softness(J,s.names); s.arm = s.W[0][:,[i for i, b in enumerate(s.names) if "Arm" in b or "Hand" in b]+list(range(n,n+4))].sum(1); s.leg = s.W[0][:,[i for i, b in enumerate(s.names) if "Leg" in b or "Foot" in b]].sum(1)
-        s.tune = dict(tune or JL.LOOSE,**extra); s.J = s.net = JL.Jelly(s.X0,T,s.soft,**s.tune); s.bust = {k:np.clip(g("Jiggle_Bust_"+k)/.80,0,1) for k in "LR"}; s.glute = {k:np.clip(g("Jiggle_Glute_"+k)/.55,0,1) for k in "LR"}; s.chest = s.bust["L"]+s.bust["R"]; near = (s.soft > .01).astype(float)
+        s.tune = dict(tune or JL.LOOSE,**extra); s.big = JL.body_size(J,s.names,s.M.get("shape")); s.J = s.net = JL.Jelly(s.X0,T,s.soft,**s.tune); s.bust = {k:np.clip(g("Jiggle_Bust_"+k)/.80,0,1) for k in "LR"}; s.glute = {k:np.clip(g("Jiggle_Glute_"+k)/.55,0,1) for k in "LR"}; s.chest = s.bust["L"]+s.bust["R"]; near = (s.soft > .01).astype(float)
         for _ in range(8): near = np.maximum(near,s.J.mean(near[:,None])[:,0] > 1e-9)
         s.sub = np.where(near > 0)[0]; ren = np.full(len(near),-1); ren[s.sub] = np.arange(len(s.sub)); T_ = ren[s.F[0]]; s.Ts = T_[(T_ >= 0).all(1)]; s.trunk = np.where((s.arm[s.sub] < .15)&(s.X0[s.sub][:,2] > .60*s.K))[0]            # the soft layer runs on the soft skin plus 8 rings around it. The rest is pure skeleton
         s._mush0(); s.sh = SH.Shoulders(s.names,s.H,s.T,s.X0,J,T)
@@ -106,9 +106,10 @@ class Figure:
             for a, b, ra, rb in s.limbs(): J.press_limb(a,b,ra,rb,s.trunk)
         for p, n in walls: J.press_wall(np.asarray(p,float)+np.asarray(n)*.0035,n)
         n = s.D[c]@X; J.middle(s.P[c]+s.D[c]@(np.array([0,0,s.H[c][2]])-s.H[c]),n,s.side["L"],s.side["R"],.0036)
+    def sized(s, q): return dict(s.tune,size=s.big[q]) if "size" in s.tune else s.tune                # bigger parts wobble slower
     def start(s, p, on=None):
         s.on = dict(gravity=True,arms=True,**{}); s.on.update(on or {}); q = s.sub; x = s.X0[q][:,0]; ch = s.chest[q]; s.side = {"L":np.where((ch > .02)&(x > 0))[0],"R":np.where((ch > .02)&(x < 0))[0]}
-        s.J = J = JL.Jelly(s.X0[q],s.Ts,s.soft[q],**s.tune); bx, by, bz, _ = s.M["bust"]; gl = (s.T-s.H)[s.ix["Jiggle_Glute_L"]]
+        s.J = J = JL.Jelly(s.X0[q],s.Ts,s.soft[q],**s.sized(q)); bx, by, bz, _ = s.M["bust"]; gl = (s.T-s.H)[s.ix["Jiggle_Glute_L"]]
         for sg, k in ((1,"L"),(-1,"R")): J.lobe(s.bust[k][q],np.array([sg*bx,-bz+.035,by]),-Y,sg*X)
         for sg, k in ((1,"L"),(-1,"R")): J.lobe(s.glute[k][q]*.5,np.array([sg*s.H[s.ix["Jiggle_Glute_L"]][0],.050,.50*s.H[s.ix["Neck"]][2]/.822]),Y,sg*X)
         s.Xs = s.target(p); J.X = s.Xs[q]; J.last = J.X.copy(); J.normals(); J.keep_volume([s.bust["L"][q],s.bust["R"][q],s.glute["L"][q],s.glute["R"][q]]); return s

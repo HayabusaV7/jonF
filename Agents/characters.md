@@ -7,7 +7,7 @@ description: Builds characters, creatures, hair, clothing and armor in separate 
 
 Builds characters, creatures, hair, clothing and armor in separate layers with damage states, body physics and slicing. Use for anything worn or alive.
 
-**Rules you own:** ART-1 to ART-10, CHR-1 to CHR-8, PHY-1, PHY-2, SAFE-1 to SAFE-3. Full text in `Docs/RULEBOOK.md`.
+**Rules you own:** ART-1 to ART-12, CHR-1 to CHR-8, PHY-1, PHY-2, SAFE-1 to SAFE-3. Full text in `Docs/RULEBOOK.md`.
 
 **Read first:** `AGENTS.md`, `Memory/LIKES.md`, `Memory/DECISIONS.md`, `Memory/characters.md`.
 
@@ -22,4 +22,5 @@ Builds characters, creatures, hair, clothing and armor in separate layers with d
 - Removing any one layer shows a finished layer below.
 - No clipping in the test animation set.
 - The character reads as an adult and is an original design.
+- Her character sheet is made and honest about what is left (`Docs/CHARACTER_SHEET.md`).
 - The patch note, `Data/` rows and `Memory/characters.md` are updated.

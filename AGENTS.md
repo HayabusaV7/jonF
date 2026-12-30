@@ -8,7 +8,7 @@ Applies to Claude, Astra, Superbot and any other model. Full rules: `Docs/RULEBO
 3. Check `Data/assets.csv`. If `locked_by` names another model, do not edit that asset. Otherwise put your name there first, and clear it when you finish.
 
 ## Rules nobody may break
-1. **One art style.** Low-poly hands, feet and hard shapes; smooth, rounded, detailed bodies. Follow `Docs/ART_GUIDE.md`. (ART-1 to ART-5) Every head and chin follows `Docs/HEAD_GUIDE.md`. (ART-9) Every woman starts from the base in `Docs/BODY_GUIDE.md`. (ART-10) Hair follows `Docs/HAIR_GUIDE.md`. (ART-11)
+1. **One art style.** Low-poly hands, feet and hard shapes; smooth, rounded, detailed bodies. Follow `Docs/ART_GUIDE.md`. (ART-1 to ART-5) Every head and chin follows `Docs/HEAD_GUIDE.md`. (ART-9) Every woman starts from the base in `Docs/BODY_GUIDE.md`. (ART-10) Hair follows `Docs/HAIR_GUIDE.md`. (ART-11) Every finished character, from any 3D tool, has a sheet as in `Docs/CHARACTER_SHEET.md`. (ART-12)
 2. **Everything comes apart.** Body, flesh, bones, hair, clothing, armor, weapon parts, and building pieces are separate, labeled meshes. Never merge clothing or armor into a body, or furniture into a building. Every part is a closed shape, so a blade can cut anything anywhere. (CHR-1, CHR-3, WPN-6, WLD-3)
 3. **Everything is labeled** with the names in `Docs/PIPELINE.md`. No `Cube.001`. (PRP-1)
 4. **Nothing floats, clips, phases or jitters.** Every object touches a floor, wall, ceiling or another prop. (WLD-4, PHY-6)
@@ -43,6 +43,7 @@ Open your sector's agent file and follow it as your role. Do the same with any s
 5. Run `python Tools/check_repo.py`, then commit with a message that says what changed.
 
 ## Where things are on the owner's PC
+**Full list of programs, folders and current projects: `Docs/WHERE_THINGS_ARE.md`.** The short version:
 - Repo: https://github.com/HayabusaV7/jonF (working copy of the files: `E:\Game Dev\Jon F`)
 - **The game is made in Unreal 5.8:** `E:\Game Dev\JonF\JonF.uproject`. Its C++ code is in this repo under `Unreal/Source`. Read `Unreal/README.md` first.
 - **Models are made in Blender** and exported with `Tools/unreal`. Never build a model straight in Unreal.

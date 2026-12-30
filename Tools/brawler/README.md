@@ -10,6 +10,7 @@ The tavern brawler mouse woman, built on the shared female base in `Tools/female
 | `brawler.py` | Her outfit. Run it to write `brawler.npz` |
 | `brawler_motion.py` | Pose, hops, spin and spring physics |
 | `brawler_render.py` | Builds `Blender/Brawler.blend`, then renders the stills and the physics clip |
+| `versions.json`, `versions/`, `faces/` | Her history, texts and extra faces for the character sheet: `python Tools/shared/model_sheet.py sheet Tools/brawler out.png` |
 
 `Tools/mouse/mouse_blender.py` turns `brawler.npz` into labeled, skinned meshes.
 

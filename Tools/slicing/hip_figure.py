@@ -67,7 +67,7 @@ class HipFigure(sf.Figure):
         return p
     # ------------------------------------------------------------ soft layer
     def start(s, p, on=None):
-        super().start(p,on); q = s.sub; J = s.J; s.J = HP.SoftBody(s.X0[q],s.Ts,s.soft[q],**s.tune); s.J.lobes = J.lobes; s.J.X, s.J.last, s.J.vol = J.X, J.last, J.vol; s.J.normals(); x = s.X0[q][:,0]; g = s.glute["L"][q]+s.glute["R"][q]; near = (g > .02)|((s.soft[q] < .5)&(np.abs(x) < .05*s.K)&(s.X0[q][:,1] > .03)&(s.X0[q][:,2] < s.H[s.ix["LeftUpLeg"]][2]+.08*s.K)); s.cheek = {"L":np.where(near&(x > 1e-4))[0],"R":np.where(near&(x < -1e-4))[0]}; return s
+        super().start(p,on); q = s.sub; J = s.J; s.J = HP.SoftBody(s.X0[q],s.Ts,s.soft[q],**s.sized(q)); s.J.lobes = J.lobes; s.J.X, s.J.last, s.J.vol = J.X, J.last, J.vol; s.J.normals(); x = s.X0[q][:,0]; g = s.glute["L"][q]+s.glute["R"][q]; near = (g > .02)|((s.soft[q] < .5)&(np.abs(x) < .05*s.K)&(s.X0[q][:,1] > .03)&(s.X0[q][:,2] < s.H[s.ix["LeftUpLeg"]][2]+.08*s.K)); s.cheek = {"L":np.where(near&(x > 1e-4))[0],"R":np.where(near&(x < -1e-4))[0]}; return s
     def calves(s):
         """Her own calves and heels as capsules, for squatting and kneeling."""
         o = []; K = s.K

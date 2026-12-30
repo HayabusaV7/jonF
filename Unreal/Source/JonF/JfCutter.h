@@ -11,11 +11,21 @@ struct FJfPart
 	FColor Color = FColor::Black;
 	int32 Host = -1;
 };
+/** One soft area, such as Jiggle_Bust_L. Size 1 is medium, Firm 1 is normal. Reach: from the base of the bone to the middle of the part, in cm. */
+struct FJfSoftSpec
+{
+	FString Bone;
+	float Size = 1, Firm = 1, Reach = 8;
+	/** How much slimmer it gets per bit of length, per cm up and per cm aside. Measured on her skin by soft_spring.py, so the skin keeps its volume.
+	 */
+	float Narrow = 1.3f, Lift = .025f, Aside = 0;
+};
 struct FJfInfo
 {
 	TArray<FJfPart> Parts;
 	FColor Skin = FColor(240, 180, 143);
 	TArray<TPair<FString, float>> Bones;
+	TArray<FJfSoftSpec> Soft; // may be empty for characters exported before it existed
 	static TSharedPtr<FJfInfo> Load(const FString& Name);
 };
 

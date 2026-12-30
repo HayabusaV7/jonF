@@ -1,0 +1,305 @@
+{
+ "name": "Brawler",
+ "line": "Tavern brawler mouse woman. An adult and an original design, built on our shared base body.",
+ "pose": "Brawler",
+ "hip": 1,
+ "accent": "#c2431c",
+ "dark": "#2b2233",
+ "tint": "#f3e4d9",
+ "normal_face": "Normal (grin)",
+ "reference_note": "Our measured guides.",
+ "versions_note": "Same camera and pose. The jaw is measured against the head guide.",
+ "fixes": [
+  {
+   "title": "Jaw from the front",
+   "line": "Built from the guide's numbers instead of by eye. Red is only the guide, blue is only the model.",
+   "pictures": [
+    [
+     "versions/v2_outline_front.png",
+     "v2"
+    ],
+    [
+     "versions/v8_outline_front.png",
+     "v8"
+    ]
+   ],
+   "numbers": "{v2.jaw_miss}% off → {v8.jaw_miss}% off\nOverlap {v2.overlap_front} → {v8.overlap_front}"
+  },
+  {
+   "title": "Face from the side",
+   "line": "The front alone is not enough. The blue that is left is her nose, which the guide leaves out.",
+   "pictures": [
+    [
+     "versions/v2_outline_side.png",
+     "v2"
+    ],
+    [
+     "versions/v8_outline_side.png",
+     "v8"
+    ]
+   ],
+   "numbers": "Overlap {v2.overlap_side} → {v8.overlap_side}"
+  },
+  {
+   "title": "Grown-up proportions",
+   "line": "Moved to the base body. No woman may be under 6 heads tall. Drawn from the numbers.",
+   "pictures": [
+    [
+     "heads:v3",
+     "v3"
+    ],
+    [
+     "heads:v4",
+     "v4"
+    ]
+   ],
+   "numbers": "{v3.heads} → {v4.heads} heads tall"
+  },
+  {
+   "title": "Torso and soft areas",
+   "line": "A slope from the collarbone with a round lower half. Later the skin was tied to its soft bones again.",
+   "pictures": [
+    [
+     "versions/v5_chest.png",
+     "v5"
+    ],
+    [
+     "versions/v7_chest.png",
+     "v7"
+    ]
+   ],
+   "numbers": "Skin follows the soft bones, 0 to 1:\nchest {v5.soft_bust} → {v7.soft_bust}\nbackside {v5.soft_glute} → {v7.soft_glute}",
+   "cover": true
+  },
+  {
+   "title": "Armpits, arms going up",
+   "line": "Shown on the plain test body. Every woman uses the same fix. Measured with arms at 135 degrees.",
+   "pictures": [
+    [
+     "versions/armpit_before.jpg",
+     "Before"
+    ],
+    [
+     "versions/armpit_after.jpg",
+     "After"
+    ]
+   ],
+   "numbers": "Size of shoulder and upper arm:\n122% → 107% of normal",
+   "cover": true
+  },
+  {
+   "title": "Hips and legs",
+   "line": "Better shape, but only a small change under trousers. Right: red is only v7, blue is only v8.",
+   "pictures": [
+    [
+     "versions/v7_hips.png",
+     "v7"
+    ],
+    [
+     "versions/v8_hips.png",
+     "v8"
+    ],
+    [
+     "overlay:v7:v8:hips",
+     "Both"
+    ]
+   ],
+   "numbers": "v7 and v8 overlap {overlay:v7:v8:hips}",
+   "cover": true
+  }
+ ],
+ "faces_note": "Same head, new face pictures.",
+ "faces_missing": "Not built yet: mouth shapes for speech (the 52 face shapes), eyes that follow things, and these faces inside Unreal. Today a face change swaps three pictures: skin, eyelids and iris.",
+ "worked": [
+  [
+   "Measure instead of judging by eye",
+   "Two versions by eye left the jaw {v1.jaw_miss}% and {v2.jaw_miss}% off. The guide's numbers gave {v3.jaw_miss}% in one step."
+  ],
+  [
+   "Match the side as well as the front",
+   "Side overlap went from {v2.overlap_side} to {v3.overlap_side} with the same guide."
+  ],
+  [
+   "One base body for every woman",
+   "Clothes are cut from the body's own surface, so nothing pokes through."
+  ],
+  [
+   "A few big hair locks",
+   "Large shapes read better than many small ones. One big shape, her ears, makes her easy to spot."
+  ]
+ ],
+ "wrong": [
+  [
+   "Clothes hid a bad body",
+   "The plain gray view showed rippled legs and a shelf at the hips. Look at it plain first."
+  ],
+  [
+   "Softness was lost without a sign",
+   "The chest followed its soft bones at only {v6.soft_bust} until someone measured it. It is now {v7.soft_bust}."
+  ],
+  [
+   "Changing only the cloth",
+   "In a crouch, skin showed through. Skin, underwear and trousers need the same bone weights."
+  ],
+  [
+   "Trusting a still picture",
+   "Hair, armpits and knees only failed in a jump. Always test in motion."
+  ]
+ ],
+ "left": [
+  "The owner has not approved the finished look yet.",
+  "She was matched to our head and body guides. There is no drawing of the Brawler herself to compare with.",
+  "Her big side lock covers part of her left eye from the front, so some faces read best from her right.",
+  "Clothes have no damage states yet, only the undamaged one (D0). There are no separate bones inside the body."
+ ],
+ "foot": "Reference drawings are by other artists, so only our measurements are shown. Jaw off: average miss of the front outline from chin to eyes, in percent of head height (limit 1). Overlap: shared area divided by total area, 1 is perfect. Old versions were drawn again from their saved files or code with today's camera. The triangle count leaves out the ink-line copy. Made with Tools/shared/model_sheet.py.",
+ "versions": [
+  {
+   "id": "v1",
+   "patch": "0.1.3",
+   "date": "2026-12-29",
+   "change": "First concept, picked from three looks.",
+   "measured": {
+    "triangles": 85044,
+    "parts": 91,
+    "bones": 75,
+    "height": 1.71,
+    "heads": 5.1,
+    "jaw_miss": 1.83,
+    "overlap_front": 0.952,
+    "overlap_side": 0.941,
+    "soft_bust": 0.35,
+    "soft_glute": 0.25
+   },
+   "head_only": "Head only: the old body was about 5 heads tall, which is under our limit of 6, so it is retired."
+  },
+  {
+   "id": "v2",
+   "patch": "0.1.4",
+   "date": "2026-12-29",
+   "change": "Softer cheeks and a smaller smile, judged by eye. The jaw moved further from the guide.",
+   "measured": {
+    "triangles": 88032,
+    "parts": 91,
+    "bones": 75,
+    "height": 1.71,
+    "heads": 5.1,
+    "jaw_miss": 2.37,
+    "overlap_front": 0.947,
+    "overlap_side": 0.944,
+    "soft_bust": 0.36,
+    "soft_glute": 0.25
+   },
+   "head_only": "Head only, same reason."
+  },
+  {
+   "id": "v3",
+   "patch": "0.1.5",
+   "date": "2026-12-29",
+   "change": "Head built from the measured guide.",
+   "measured": {
+    "triangles": 88296,
+    "parts": 93,
+    "bones": 75,
+    "height": 1.72,
+    "heads": 5.0,
+    "jaw_miss": 0.13,
+    "overlap_front": 0.997,
+    "overlap_side": 0.988,
+    "soft_bust": 0.36,
+    "soft_glute": 0.25
+   },
+   "head_only": "Head only, same reason."
+  },
+  {
+   "id": "v4",
+   "patch": "0.1.8",
+   "date": "2026-12-29",
+   "change": "Rebuilt on the shared base body. Every piece of clothing refitted.",
+   "measured": {
+    "triangles": 111410,
+    "parts": 92,
+    "bones": 75,
+    "height": 1.57,
+    "heads": 6.5,
+    "jaw_miss": 0.1,
+    "overlap_front": 0.997,
+    "overlap_side": 0.988,
+    "soft_bust": 0.41,
+    "soft_glute": 0.16
+   }
+  },
+  {
+   "id": "v5",
+   "patch": "0.1.9",
+   "date": "2026-12-29",
+   "change": "Clothes can follow any body. Fuller underwear below, so little shows here.",
+   "measured": {
+    "triangles": 111410,
+    "parts": 92,
+    "bones": 75,
+    "height": 1.57,
+    "heads": 6.5,
+    "jaw_miss": 0.09,
+    "overlap_front": 0.998,
+    "overlap_side": 0.988,
+    "soft_bust": 0.41,
+    "soft_glute": 0.16
+   }
+  },
+  {
+   "id": "v6",
+   "patch": "0.1.11",
+   "date": "2026-12-29",
+   "change": "New torso shape. The top now reaches below the chest.",
+   "measured": {
+    "triangles": 111410,
+    "parts": 92,
+    "bones": 75,
+    "height": 1.57,
+    "heads": 6.5,
+    "jaw_miss": 0.09,
+    "overlap_front": 0.998,
+    "overlap_side": 0.988,
+    "soft_bust": 0.41,
+    "soft_glute": 0.16
+   }
+  },
+  {
+   "id": "v7",
+   "patch": "0.1.12",
+   "date": "2026-12-29",
+   "change": "Soft areas follow their bones again. Same look, better movement.",
+   "measured": {
+    "triangles": 111410,
+    "parts": 92,
+    "bones": 75,
+    "height": 1.57,
+    "heads": 6.5,
+    "jaw_miss": 0.09,
+    "overlap_front": 0.998,
+    "overlap_side": 0.988,
+    "soft_bust": 0.8,
+    "soft_glute": 0.55
+   }
+  },
+  {
+   "id": "v8",
+   "patch": "0.1.13",
+   "date": "2026-12-29",
+   "change": "Better hips, thighs, knees and calves. Trousers refitted.",
+   "measured": {
+    "triangles": 111418,
+    "parts": 92,
+    "bones": 75,
+    "height": 1.57,
+    "heads": 6.5,
+    "jaw_miss": 0.09,
+    "overlap_front": 0.998,
+    "overlap_side": 0.988,
+    "soft_bust": 0.8,
+    "soft_glute": 0.56
+   }
+  }
+ ]
+}

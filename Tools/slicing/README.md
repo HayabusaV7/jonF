@@ -26,4 +26,4 @@
 The same cutter runs in the game: `Unreal/Source/JonF/JfCutter.cpp`. If you change the rules here, change them there too.
 `test_anywhere.py` can also take level pieces as a `meshes.txt`. The only one so far came from the retired Clay test room.
 
-Shared parts, in `Tools/shared`: `jelly.py` (soft areas), `hips.py` (seat and thighs against benches, walls and hands), `shoulder.py` (armpits and shoulders when an arm goes up).
+Shared parts, in `Tools/shared`: `jelly.py` (soft areas), `soft_spring.py` (the same feel with one spring per side, for the game), `hips.py` (seat and thighs against benches, walls and hands), `shoulder.py` (armpits and shoulders when an arm goes up).

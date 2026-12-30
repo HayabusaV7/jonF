@@ -31,7 +31,7 @@ def skin(f):
 def cloth(i, f): skin(f); return SHO.dress(WEAR.get(i),at(i,f))
 IX = {i:inv[off[k]:off[k+1]] for k, i in enumerate(FL)}
 for i, p in enumerate(P): p["v"] = skin(20)[IX[i]] if i in IX else cloth(i,20)
-SOFT = JL.human_softness(np.concatenate([P[i]["w"] for i in FL])[first],NAMES); X0 = skin(20); J0 = JL.Jelly(X0,T,SOFT,**JL.HUMAN); ARM = np.concatenate([P[i]["w"][:,[k for k, n in enumerate(NAMES) if "Arm" in n or "Hand" in n or "Shoulder" in n]].sum(1) for i in FL])[first]
+SOFT = JL.human_softness(np.concatenate([P[i]["w"] for i in FL])[first],NAMES); X0 = skin(20); BIG = JL.body_size(np.concatenate([P[i]["w"] for i in FL])[first],NAMES,M.get("shape")); J0 = JL.Jelly(X0,T,SOFT,**JL.HUMAN); ARM = np.concatenate([P[i]["w"][:,[k for k, n in enumerate(NAMES) if "Arm" in n or "Hand" in n or "Shoulder" in n]].sum(1) for i in FL])[first]
 print("soft skin points",int((SOFT > .3).sum()),"of",len(SOFT),flush=True)
 HARD = lambda n: n.split("_")[0] in ("Pouch","Choker") or any(k in n for k in ("Buckle","Stud","Pocket")); FOL = {i:None if n.split("_")[0] in ("Hair","Ear","Tail","Head","Eye","Eyelids","Boot") else JL.Follow(X0,P[i]["v"],HARD(n)) for i, n in enumerate(NM) if i not in FL}
 # ---------------------------------------------------------------- looks
@@ -106,7 +106,7 @@ for i, p in enumerate(P):
     elif p["name"].startswith("Underwear"): c = covered(p["v"],JL.Jelly(p["v"],p["t"],np.zeros(len(p["v"]))).N,p["t"],[a for a, n in enumerate(NM) if n in ("Top_D0","Pants_D0","Top")]); k = c[p["t"]].any(1); q["t"], q["uv"] = p["t"][~k], p["uv"][~k]
     if len(q["t"]): BODY[i] = o = twin(mesh(q,"Live_"+p["name"],MATS[p["name"]],sc.collection),shade(p["name"]),p["name"] not in MASKED); o["masked"] = p["name"] in MASKED
 J = None
-def start(f): global J; J = JL.Jelly(skin(f),T,SOFT,**JL.HUMAN)
+def start(f): global J; J = JL.Jelly(skin(f),T,SOFT,**dict(JL.HUMAN,size=BIG))
 def body(f, dt=1/30, lean=None):
     b = (lambda x: x) if lean is None else (lambda x: x+np.outer(np.clip(x[:,2]/HT,0,1.2)**1.6,lean)); J.step(b(skin(f)),dt); Y = J.points()
     C_ = {i:b(cloth(i,f))+(FOL[i](J.u) if FOL[i] else 0) for i in range(len(NM)) if i not in IX and (i in BODY or WEAR.get(i))}; Y = SHO.tuck(BELOW,Y,C_)

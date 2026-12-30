@@ -29,11 +29,14 @@ vector = lambda m, n, v, x, y: X(m,unreal.MaterialExpressionVectorParameter,x,y,
 lin = lambda h: [((int(h[i:i+2],16)/255+.055)/1.055)**2.4 if int(h[i:i+2],16) > 10 else int(h[i:i+2],16)/255/12.92 for i in (0,2,4)]
 f3 = lambda h: "float3(%.4f,%.4f,%.4f)" % tuple(lin(h)); LIGHT = "normalize(float3(.82,.36,.46))"          # the same light as in Blender for a woman who faces +X
 # ------------------------------------------------------------------ soft areas: up to three recent hits, each a dent that springs back and ripples outward
+# The dent has a low rim around it, because flesh that is pressed in comes up next to the touch. G^4*4/3-G/3 holds exactly as much above the skin as below it.
+# Several hits add up with a smooth limit of 8 cm. Both ideas are from OpenOPPAI by NyxYujin, see Docs/CREDITS.md. JfSoft moves the whole part, this is only the surface.
 WAVE = """float3 U=float3(0,0,0); float3 At[3]={A0.xyz,A1.xyz,A2.xyz}; float T0[3]={A0.w,A1.w,A2.w}; float4 Pu[3]={P0,P1,P2};
 for(int i=0;i<3;i++){ float t=Now-T0[i]; if(t<=0||t>1.7) continue; float d=length(P-At[i]); float R=max(Pu[i].w,1); float a=0;
- if(t<.055) a=sin(3.14159*t/.055)*exp(-d*d/(R*R*.55)); 
- float s=t-.045-d/260; if(s>0) a-=.62*sin(27.6*s)*exp(-4.4*s)*exp(-d*d/(R*R*3.2));
+ if(t<.055){ float G=exp(-d*d/(R*R*2.2)); float G4=G*G; G4*=G4; a=sin(3.14159*t/.055)*(1.3333*G4-.3333*G); }
+ float s=t-.045-d/260; if(s>0) a-=.50*sin(27.6*s)*exp(-4.4*s)*exp(-d*d/(R*R*3.2));
  U+=Pu[i].xyz*a*lerp(.10,1,saturate(Soft*1.15)); }
+float Len=length(U); if(Len>.01) U*=8*tanh(Len/8)/Len;
 """
 def hits(m, x, y):
     ins = {}

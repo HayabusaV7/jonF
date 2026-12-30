@@ -2,6 +2,33 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.15",
+      "date": "2026-12-29",
+      "title": "Live jiggle, character sheets and new faces",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Soft parts now move live in the game. They react to hops, landings, foam balls and near misses, and bigger shapes wobble slower.",
+          "for_ai": "Unreal/Source/JonF/JfSoft.*. Same sums in Tools/shared/soft_spring.py. Ideas from OpenOPPAI (MIT), see Docs/CREDITS.md."
+        },
+        {
+          "type": "added",
+          "text": "Every finished character now has a character sheet with all angles, versions, fixes and faces.",
+          "for_ai": "Rule ART-12, Docs/CHARACTER_SHEET.md, Skills/character-sheet, Tools/shared/model_sheet.py."
+        },
+        {
+          "type": "added",
+          "text": "The Brawler and the Smith have seven new faces each: blink, happy, surprised, angry, sad, wink and deadpan. They are not in the game yet.",
+          "for_ai": "Tools/shared/expressions.py, pictures in Tools/<name>/faces."
+        },
+        {
+          "type": "added",
+          "text": "A page that tells every AI helper where programs and projects are.",
+          "for_ai": "Docs/WHERE_THINGS_ARE.md, linked from AGENTS.md and README.md."
+        }
+      ]
+    },
+    {
       "version": "0.1.14",
       "date": "2026-12-29",
       "title": "Cleaner poses and new tools",

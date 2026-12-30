@@ -1,5 +1,6 @@
 #include "JfPlayer.h"
 #include "JfFighter.h"
+#include "JfSoft.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -525,7 +526,50 @@ void AJfGameMode::AutoTest()
 	Add(.3f, [&] { P->StretchAll(); });
 	Add(2.2f, [&] { P->SwingAt(-12); });
 	Add(.35f, [&] { Shot(TEXT("20_cut_overhead")); });
-	Add(1.f, [&] { C->ConsoleCommand(TEXT("quit")); });
+	// how the chest and backside move by themselves. Look for "JonF soft" in the log
+	Add(1.2f, [&] { P->ResetAll(); });
+	Add(.3f, [&] { Stand(F[0], 200, 35, -6); });
+	Add(1.7f, [&] { P->HopAll(); });
+	Add(1.36f, // the first landing is 1.40 s into the clip, the second 2.80 s
+		[&]
+		{
+			for (AJfFighter* A : F)
+				if (A->Soft()) A->Soft()->Record(TEXT("landing"), 1.5f);
+		});
+	Add(.07f, [&] { Shot(TEXT("21_jiggle_a")); });
+	Add(.08f, [&] { Shot(TEXT("21_jiggle_b")); });
+	Add(.12f, [&] { Shot(TEXT("21_jiggle_c")); });
+	Add(5.2f, // idle again: one clean knock downward, to read speed and settling from
+		[&]
+		{
+			for (AJfFighter* A : F)
+				if (A->Soft())
+				{
+					TArray<FVector> Mid;
+					TArray<float> Size;
+					A->Soft()->Middles(Mid, Size);
+					A->Soft()->Record(TEXT("knock"), 1.5f);
+					for (const FVector& M : Mid) A->Soft()->Kick(M, FVector(0, 0, -60), 6);
+				}
+		});
+	Add(1.8f, // and a foam ball from the front
+		[&]
+		{
+			TArray<FVector> Mid;
+			TArray<float> Size;
+			if (F[0]->Soft()) F[0]->Soft()->Middles(Mid, Size);
+			Stand(F[0], 170, 15, 0);
+			if (Mid.Num()) C->SetControlRotation((Mid[0] - P->Eye->GetComponentLocation()).Rotation());
+		});
+	Add(.3f,
+		[&]
+		{
+			P->ThrowBall();
+			if (F[0]->Soft()) F[0]->Soft()->Record(TEXT("ball"), 1.6f);
+		});
+	Add(.17f, [&] { Shot(TEXT("22_ball_a")); });
+	Add(.10f, [&] { Shot(TEXT("22_ball_b")); });
+	Add(2.f, [&] { C->ConsoleCommand(TEXT("quit")); });
 	while (Step < S.Num() && T >= S[Step].At)
 	{
 		S[Step].Do();

@@ -22,6 +22,7 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 |---|---|
 | `JfCutter` | Cuts a character or a piece of one anywhere, and paints the cut face. Same rules as `Tools/slicing/slicer.py` |
 | `JfFighter` | A test target (`AJfFighter`) and the pieces she falls into (`AJfPiece`) |
+| `JfSoft` | Live movement of the chest and backside. All feel numbers are in `FJfSoftTune` at the top of `JfSoft.h`. `Tools/shared/soft_spring.py` does the same sums and tests them |
 | `JfPlayer` | First-person sword and foam ball, on-screen help, and the self-test |
 
 Tuning numbers sit at the top of `JfPlayer.cpp`: reach, swing time and field of view.
@@ -34,4 +35,4 @@ If it says it cannot find `NetFxSDK`, install Microsoft's ".NET Framework 4.8 De
 After editing, run `clang-format -i *.cpp *.h`. The style file is next to the code.
 
 ## Test
-Add `-game -RenderOffscreen -JfTest` and it plays by itself and saves pictures in `Saved/JfTest`.
+Add `-game -RenderOffscreen -JfTest` and it plays by itself and saves pictures in `Saved/JfTest`. Lines with `JonF soft` in the log show how far each soft part is from rest, in cm, after a landing, a knock and a ball.

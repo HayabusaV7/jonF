@@ -2,6 +2,23 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.15: Live jiggle, character sheets and new faces
+_2026-12-29_
+
+**Added**
+
+- Soft parts now move live in the game. They react to hops, landings, foam balls and near misses, and bigger shapes wobble slower.
+- Every finished character now has a character sheet with all angles, versions, fixes and faces.
+- The Brawler and the Smith have seven new faces each: blink, happy, surprised, angry, sad, wink and deadpan. They are not in the game yet.
+- A page that tells every AI helper where programs and projects are.
+
+**Notes for AI models**
+
+- Unreal/Source/JonF/JfSoft.*. Same sums in Tools/shared/soft_spring.py. Ideas from OpenOPPAI (MIT), see Docs/CREDITS.md.
+- Rule ART-12, Docs/CHARACTER_SHEET.md, Skills/character-sheet, Tools/shared/model_sheet.py.
+- Tools/shared/expressions.py, pictures in Tools/<name>/faces.
+- Docs/WHERE_THINGS_ARE.md, linked from AGENTS.md and README.md.
+
 ## 0.1.14: Cleaner poses and new tools
 _2026-12-29_
 
