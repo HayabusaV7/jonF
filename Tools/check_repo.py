@@ -1,6 +1,7 @@
 """Checks labels, databases, patch notes, rule IDs and secrets. Exits 1 on a problem."""
 import csv
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -18,6 +19,15 @@ SUPPORT = re.compile(r"^(floor|wall|ceiling|prop:.+)$")
 def read(name):
     with open(ROOT / "Data" / name, encoding="utf-8", newline="") as f:
         return list(csv.DictReader(f))
+
+
+def files(top):
+    """Every file under top. Never enters a private Superbot folder (TEAM-7)."""
+    for folder, dirs, names in os.walk(top):
+        dirs[:] = [d for d in dirs if "superbot" not in d.lower() and d != ".git"]
+        for name in names:
+            if "superbot" not in name.lower():
+                yield Path(folder) / name
 
 
 def main():
@@ -47,7 +57,7 @@ def main():
 
     rules = set(re.findall(r"^- \*\*([A-Z]+-\d+)\*\*", (ROOT / "Docs/RULEBOOK.md").read_text(encoding="utf-8"), re.M))
     skip = {".git", "Blender", "Exports", "Audio", "Unreal"}
-    for p in ROOT.rglob("*"):
+    for p in files(ROOT):
         rel = p.relative_to(ROOT)
         if not p.is_file() or rel.parts[0] in skip or p.suffix not in {".md", ".json", ".csv", ".py", ".txt", ".ini"}:
             continue

@@ -13,7 +13,7 @@ For every AI model (Claude, Astra, Superbot) that works on the owner's Windows P
 | Git | `D:\Git\cmd\git.exe` | |
 | Node.js | `C:\Program Files\nodejs` | |
 | Nedo cloth simulator | `E:\Game Dev\Tools\Nedo` | See `Skills/bake-cloth-nedo` |
-| Superbot | `E:\Game Dev\superbot` (its workspace) | Its own folder. Other models leave it alone |
+| Superbot | `E:\Game Dev\superbot` (its workspace) | Private. Claude never enters it (TEAM-7) |
 | Also installed | Audacity, Premiere Pro, After Effects, OBS Studio, Epic Games Launcher, Steam | Find them in the Start menu |
 
 Connected to Claude: Unreal, Blender, ElevenLabs, Venice AI, ForgeGUI and Roblox Studio. Keys are set up in those tools. Never ask for them or write them down.

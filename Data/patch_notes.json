@@ -2,6 +2,18 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.16",
+      "date": "2026-12-29",
+      "title": "Superbot's folder is private",
+      "changes": [
+        {
+          "type": "added",
+          "text": "New team rule: Claude stays out of everything labeled Superbot.",
+          "for_ai": "Rule TEAM-7 and AGENTS.md rule 12. Tools/check_repo.py skips the folder. Any new script that walks folders must skip it too."
+        }
+      ]
+    },
+    {
       "version": "0.1.15",
       "date": "2026-12-29",
       "title": "Live jiggle, character sheets and new faces",

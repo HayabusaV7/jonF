@@ -19,6 +19,7 @@ Applies to Claude, Astra, Superbot and any other model. Full rules: `Docs/RULEBO
 9. **Leave work editable.** Keep the source file with its live modifiers. Never deliver only a baked or merged result. (TEAM-4)
 10. **Every character is an adult and an original design.** Underwear is the last layer. (SAFE-1 to SAFE-3)
 11. **Look at it before you call it done.** Render or play it, compare screenshots, fix it, repeat. Report what you did not test.
+12. **Claude stays out of `Superbot`.** Any folder or file with that name, on GitHub or on the PC, is private. Do not open, list, search, copy, change, import, commit or sync it. Only the owner can lift this, in chat. (TEAM-7)
 
 ## Sectors
 | Sector | Agent file | Memory |

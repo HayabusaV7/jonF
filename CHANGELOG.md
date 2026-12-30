@@ -2,6 +2,17 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.16: Superbot's folder is private
+_2026-12-29_
+
+**Added**
+
+- New team rule: Claude stays out of everything labeled Superbot.
+
+**Notes for AI models**
+
+- Rule TEAM-7 and AGENTS.md rule 12. Tools/check_repo.py skips the folder. Any new script that walks folders must skip it too.
+
 ## 0.1.15: Live jiggle, character sheets and new faces
 _2026-12-29_
 
