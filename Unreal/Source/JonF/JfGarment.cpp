@@ -60,14 +60,14 @@ void AJfGarment::Build(AJfFighter* From, const TSharedPtr<FJfHang>& In, AJfPiece
 	bOnPiece = InPiece != nullptr;
 	Fixed = Space;
 	const FJfIsle& Is = Hang->Isle;
-	for (const FJfFace& F : Hang->Faces)
+	for (const FJfSection& F : Hang->Faces)
 	{
 		Cloth->CreateMeshSection_LinearColor(F.Slot, F.V, F.T, F.N, F.A, F.B, F.C, F.D, {}, {}, false);
 		if (From->Looks[F.Slot]) Cloth->SetMaterial(F.Slot, From->Looks[F.Slot]);
 	}
 	if (Hang->Ink.T.Num())
 	{
-		const FJfFace& F = Hang->Ink;
+		const FJfSection& F = Hang->Ink;
 		Ink->CreateMeshSection_LinearColor(0, F.V, F.T, F.N, F.A, F.B, F.C, F.D, {}, {}, false);
 		if (From->InkLook) Ink->SetMaterial(0, From->InkLook);
 	}
@@ -103,7 +103,7 @@ void AJfGarment::Build(AJfFighter* From, const TSharedPtr<FJfHang>& In, AJfPiece
 void AJfGarment::Draw(const FTransform& At, bool bPlaced)
 {
 	TArray<FVector> IV, IN_;
-	for (const FJfFace& F : Hang->Faces)
+	for (const FJfSection& F : Hang->Faces)
 	{
 		TArray<FVector> V, N;
 		V.SetNumUninitialized(F.Point.Num());

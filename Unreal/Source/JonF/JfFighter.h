@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "JfFace.h"
 #include "JfShape.h"
 #include "JfFighter.generated.h"
 class UAnimSequence;
@@ -62,12 +63,27 @@ public:
 	void Ripple(const FVector& At, const FVector& Push, float Radius);
 	void Shove(const FVector& Dir) { LeanV += FVector2D(Dir.X, Dir.Y) * 40; }
 	bool IsWhole() const { return bWhole; }
+	// eyes and expressions, in JfFace.cpp
+	FJfFace Face;
+	/** Something is going on over there: she looks at it for a while. */
+	void Notice(const FVector& At, float Seconds);
+	/** A ball hit her. */
+	void Struck(const FVector& At);
+	/** The middle between her eyes, in the world. */
+	FVector EyesAt() const;
 	/** Her chest and backside. See JfSoft.h for the numbers that tune them. */
 	UJfSoftMesh* Soft() const;
 	TSharedPtr<FJfInfo> Info;
 	int32 Welds = 0, FullSize = 1;
 
 private:
+	void BeginFace();
+	void LiveFace(float Dt);
+	void ShowFace();
+	FVector WatchAt = FVector::ZeroVector;
+	FVector2D Aside = FVector2D::ZeroVector;
+	float Watch = 0, Glance = 3, Unseen = 9, Closeness = 0;
+	bool bKnown = false, bAway = false;
 	bool bWhole = true;
 	int32 NextHit = 0;
 	float ClipLeft = 0; // seconds until the hop or the stretch is over and she idles again

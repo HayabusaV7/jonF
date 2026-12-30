@@ -2,6 +2,20 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.19: Eyes and faces
+_2026-12-30_
+
+**Added**
+
+- Characters look at you. Their eyes move first, then the head follows. They also watch flying balls and friends who get hurt, blink, and look away now and then.
+- 13 moods for the Brawler and the Smith, such as angry, surprised, bored and winking. They react to swings, cut clothes, the ball, a slash at a friend and you coming close. Each of them in her own way.
+- Press E to see every face in turn.
+
+**Notes for AI models**
+
+- JfFace.h and JfFace.cpp, AJfFighter::LiveFace, UJfSoftMesh::Nod for the head.
+- Tools/shared/expressions.py --game paints T_<Name>_Faces.png. MOODS and ACTS are there, Tools/<name>/temper.json changes the reactions of one character. export_fbx.py puts them into the parts list.
+
 ## 0.1.18: Smooth cuts
 _2026-12-30_
 

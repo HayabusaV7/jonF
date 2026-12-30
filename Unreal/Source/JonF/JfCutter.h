@@ -39,13 +39,15 @@ struct FJfSoftSpec
 	 */
 	float Narrow = 1.3f, Lift = .025f, Aside = 0;
 };
+struct FJfFaceSet;
 struct FJfInfo
 {
 	TArray<FJfPart> Parts;
 	TArray<FJfLayer> Layers;
 	FColor Skin = FColor(240, 180, 143);
 	TArray<TPair<FString, float>> Bones;
-	TArray<FJfSoftSpec> Soft; // may be empty for characters exported before it existed
+	TArray<FJfSoftSpec> Soft;	 // may be empty for characters exported before it existed
+	TSharedPtr<FJfFaceSet> Face; // null for characters exported before it existed
 	static TSharedPtr<FJfInfo> Load(const FString& Name);
 };
 

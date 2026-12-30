@@ -14,6 +14,7 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | 1 / 2 | Sword / foam ball |
 | T | Plain or textured |
 | F | Slow motion |
+| E | Shows the next face |
 | B | Blood on or off. Off at first, and remembered |
 | H / G | Hop / stretch the arms |
 | R | Put everyone back together |
@@ -29,6 +30,7 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | `JfDrape` | Soft cloth for cut clothes. Same rules as `Tools/slicing/drape.py` |
 | `JfGarment`, `JfWear.cpp` | A cut garment on her, on a piece of her or on the floor, and the code that hangs it there |
 | `JfShape` | Everything a slash needs, worked out in the background: the cut, the clothes and the finished shapes |
+| `JfFace` | Eyes that follow things, blinking, head turns and moods. Moods and reactions come from her parts list, so new ones need no code |
 | `JfBlood` | The blood setting and a small cartoon splash |
 | `JfPlayer` | First-person sword and foam ball, on-screen help, and the self-test |
 
@@ -43,3 +45,5 @@ After editing, run `clang-format -i *.cpp *.h`. The style file is next to the co
 
 ## Test
 Add `-game -RenderOffscreen -JfTest` and it plays by itself and saves pictures in `Saved/JfTest`. Pictures 30 to 34 show clothes coming apart. Lines with `JonF layer` say what still held after each cut, and lines with `JonF cloth` give the points and milliseconds of each garment. Lines with `JonF soft` in the log show how far each soft part is from rest, in cm, after a landing, a knock and a ball.
+
+Add `-JfFace` as well and it only tests eyes and faces, about 50 seconds. Every mood is shown close up, then the player walks round her.

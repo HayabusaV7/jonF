@@ -24,7 +24,7 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 - **ART-10** Every woman starts from the female base body in `Docs/BODY_GUIDE.md`: a petite grown woman, 6.5 heads tall. Other body types and random bodies come from its dials in `Tools/female/body_shape.py`, never under 6 heads. `Tools/female/check_body.py` and `check_shapes.py` must pass.
 - **ART-11** Hair is built in layered clumps, as measured in `Docs/HAIR_GUIDE.md`, with `Tools/shared/hair.py`. Every clump is separate.
 - **ART-12** "This is how we should build character sheets. If you ever use other 3D builders ensure all are built with this in mind." Every finished character has a character sheet: reference, assembly, every version from one camera, fixes with measured numbers, eight angles, expressions, lessons and what is still different. This covers Blender, ForgeGUI, Astra, and bought or generated models. *How: `Docs/CHARACTER_SHEET.md` and `Tools/shared/model_sheet.py`. A model without a sheet is not finished.*
-- **ART-7** Eyes have detailed irises and move to look at things.
+- **ART-7** Eyes have detailed irises and move to look at things. *How: faces are painted pictures, never bent meshes. `Tools/shared/expressions.py` paints them and `JfFace` in Unreal moves the eyes, blinks, turns the head and picks the mood.*
 
 ## 3. Characters and creatures (CHR)
 - **CHR-0** The game is first person. The player sees their own arms, weapon and body, and the full character in mirrors, cutscenes and the character maker.

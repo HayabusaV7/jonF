@@ -9,6 +9,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "ReferenceSkeleton.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
@@ -99,6 +100,7 @@ void AJfFighter::BeginPlay()
 		Soft()->Setup(Info->Soft);
 	else
 		UE_LOG(LogTemp, Error, TEXT("JonF soft: %s was saved with the old kind of body. Build the level again with import_unreal.py"), *Who);
+	BeginFace();
 	PlayIdle();
 	// look at the arms after they have moved, not before
 	AddTickPrerequisiteComponent(Body);
@@ -118,6 +120,7 @@ void AJfFighter::Tick(float Dt)
 		if (ClipLeft <= 0) PlayIdle();
 	}
 	if (Soft()) Soft()->MoveLate();
+	LiveFace(Dt);
 	DriveArms();
 	for (int32 i = FMath::CeilToInt(Dt * 120); i > 0; --i)
 	{
@@ -148,10 +151,12 @@ void AJfFighter::PlayOnce(UAnimSequence* Clip)
 void AJfFighter::DoHop()
 {
 	PlayOnce(Hop);
+	Face.Feel(TEXT("hop"));
 }
 void AJfFighter::DoStretch()
 {
 	PlayOnce(Stretch);
+	Face.Feel(TEXT("stretch"));
 }
 void AJfFighter::DriveArms()
 {
@@ -258,6 +263,9 @@ void AJfFighter::Restore()
 	Capsule->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	PlayIdle();
 	if (Soft()) Soft()->Calm();
+	const bool bWasOut = Face.bOut;
+	Face.Reset();
+	if (bWasOut) Face.Feel(TEXT("back"));
 }
 void AJfFighter::Ripple(const FVector& At, const FVector& Push, float Radius)
 {
@@ -403,6 +411,7 @@ void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& R
 		bNear = FVector::Dist(P, Q) < 62;
 	}
 	if (!bNear) return;
+	Face.Feel(TEXT("swing"));
 	DriveArms(); // so the shape keys belong to the very pose that is cut
 	const FTransform T = Body->GetComponentTransform();
 	const TSharedPtr<FJfJob> J = Begin(FJfJob::EKind::Whole, T, bHeavy);
@@ -507,11 +516,20 @@ void AJfFighter::Part(FJfJob& J, const FVector& Swipe)
 	if (!J.Pieces.Num()) // she stays in one piece. Her clothes may not
 	{
 		if (J.bCut) Redress(J, Swipe);
+		if (J.bCut || J.bHit) Face.Feel(J.bCut ? TEXT("clothes") : TEXT("touch"));
 		if (J.bHit) Ripple(J.Hit.At, Swipe.GetSafeNormal() * (.5f + 2 * J.Hit.Soft), 9);
 		return;
 	}
 	const FVector E = T.InverseTransformPosition(J.Eye), N = J.N;
 	bWhole = false;
+	Face.Feel(TEXT("cut"));
+	ShowFace();
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) // her friend saw that
+		if (*It != this && It->IsWhole() && FVector::Dist(It->GetActorLocation(), GetActorLocation()) < 700)
+		{
+			It->Notice(GetActorLocation() + FVector(0, 0, 20), 2.6f);
+			It->Face.Feel(TEXT("friend"));
+		}
 	Body->SetVisibility(false, true);
 	Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	DropWear(nullptr);
@@ -633,7 +651,7 @@ AJfPiece::AJfPiece()
 	Ink->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Ink->SetCastShadow(false);
 }
-static void JfShow(UProceduralMeshComponent* To, int32 Section, const FJfFace& F)
+static void JfShow(UProceduralMeshComponent* To, int32 Section, const FJfSection& F)
 {
 	To->CreateMeshSection_LinearColor(Section, F.V, F.T, F.N, F.A, F.B, F.C, F.D, {}, {}, false);
 }
@@ -642,7 +660,7 @@ void AJfPiece::Build(AJfFighter* From, const TSharedPtr<FJfShape>& In, const TAr
 	Owner_ = From;
 	Shape = In;
 	Bones = InBones;
-	for (const FJfFace& F : Shape->Faces)
+	for (const FJfSection& F : Shape->Faces)
 	{
 		JfShow(Skin, F.Slot, F);
 		if (From->Looks[F.Slot]) Skin->SetMaterial(F.Slot, From->Looks[F.Slot]);

@@ -2,6 +2,27 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.19",
+      "date": "2026-12-30",
+      "title": "Eyes and faces",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Characters look at you. Their eyes move first, then the head follows. They also watch flying balls and friends who get hurt, blink, and look away now and then.",
+          "for_ai": "JfFace.h and JfFace.cpp, AJfFighter::LiveFace, UJfSoftMesh::Nod for the head."
+        },
+        {
+          "type": "added",
+          "text": "13 moods for the Brawler and the Smith, such as angry, surprised, bored and winking. They react to swings, cut clothes, the ball, a slash at a friend and you coming close. Each of them in her own way.",
+          "for_ai": "Tools/shared/expressions.py --game paints T_<Name>_Faces.png. MOODS and ACTS are there, Tools/<name>/temper.json changes the reactions of one character. export_fbx.py puts them into the parts list."
+        },
+        {
+          "type": "added",
+          "text": "Press E to see every face in turn."
+        }
+      ]
+    },
+    {
       "version": "0.1.18",
       "date": "2026-12-30",
       "title": "Smooth cuts",

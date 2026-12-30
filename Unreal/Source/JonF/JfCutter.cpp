@@ -1,4 +1,5 @@
 #include "JfCutter.h"
+#include "JfFace.h"
 #include "JfLayers.h"
 #include "Animation/MorphTarget.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -81,6 +82,15 @@ TSharedPtr<FJfInfo> FJfInfo::Load(const FString& Name)
 		UE_LOG(LogTemp, Warning, TEXT("JonF: %s has no layer table. Run Tools/unreal/layer_data.py on her parts list"), *Name);
 	for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("bones")))
 		O->Bones.Emplace(V->AsObject()->GetStringField(TEXT("name")), (float)V->AsObject()->GetNumberField(TEXT("radius")));
+	O->Face = FJfFaceSet::Load(J);
+	if (O->Face)
+		for (int32 i = 0; i < O->Parts.Num(); ++i)
+		{
+			const FString& N = O->Parts[i].Name;
+			if (N == TEXT("Eye_L_Iris")) O->Face->PartL = i;
+			if (N == TEXT("Eye_R_Iris")) O->Face->PartR = i;
+			if (N == TEXT("Eyelids")) O->Face->PartLids = i;
+		}
 	const TArray<TSharedPtr<FJsonValue>>* Soft = nullptr;
 	if (J->TryGetArrayField(TEXT("soft"), Soft))
 		for (const TSharedPtr<FJsonValue>& V : *Soft)

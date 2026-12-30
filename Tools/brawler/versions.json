@@ -109,7 +109,7 @@
   }
  ],
  "faces_note": "Same head, new face pictures.",
- "faces_missing": "Not built yet: mouth shapes for speech (the 52 face shapes), eyes that follow things, and these faces inside Unreal. Today a face change swaps three pictures: skin, eyelids and iris.",
+ "faces_missing": "In the game the eyes follow you, she blinks, and she has 13 moods. Not built yet: mouth shapes for speech.",
  "worked": [
   [
    "Measure instead of judging by eye",

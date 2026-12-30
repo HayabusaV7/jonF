@@ -32,7 +32,7 @@ TArray<FVector> JfShape::Spread(const TArray<FVector>& P, int32 Want)
 	}
 	return O;
 }
-static void JfInk(FJfFace& Ink, const FJfFace& F)
+static void JfInk(FJfSection& Ink, const FJfSection& F)
 {
 	const int32 B0 = Ink.V.Num();
 	Ink.V.Append(F.V);
@@ -72,13 +72,13 @@ void FJfShape::Make(const FJfInfo& Info, const FJfSewn* Sewn, const TSet<int32>&
 	int32 Many[7] = {0};
 	for (uint8 S : Mesh.Slot)
 		if (S < 7) ++Many[S];
-	TArray<FJfFace> Made;
+	TArray<FJfSection> Made;
 	Made.SetNum(7);
 	ParallelFor(7,
 				[&](int32 S)
 				{
 					if (!Many[S]) return;
-					FJfFace& F = Made[S];
+					FJfSection& F = Made[S];
 					F.Slot = S;
 					TArray<int32> Map;
 					Map.Init(-1, NV);
@@ -108,7 +108,7 @@ void FJfShape::Make(const FJfInfo& Info, const FJfSewn* Sewn, const TSet<int32>&
 						}
 					}
 				});
-	for (FJfFace& F : Made)
+	for (FJfSection& F : Made)
 	{
 		if (!F.T.Num()) continue;
 		if (F.Slot != 6) JfInk(Ink, F);
@@ -246,7 +246,7 @@ void FJfHang::Make(const FJfInfo& Info, FJfIsle&& In)
 	Map.SetNumUninitialized(M.Num());
 	for (int32 S = 0; S < 7; ++S)
 	{
-		FJfFace F;
+		FJfSection F;
 		F.Slot = S;
 		for (int32& m : Map) m = -1;
 		for (int32 t = 0; t < M.Slot.Num(); ++t)

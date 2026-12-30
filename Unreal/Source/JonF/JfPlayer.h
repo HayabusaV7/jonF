@@ -32,6 +32,8 @@ public:
 	void ToggleSlow();
 	void HopAll();
 	void StretchAll();
+	/** Shows every face in turn, for six seconds. */
+	void NextFace();
 	bool bAim = false, bBall = false, bPlain = false, bSlow = false;
 	float AimAngle = 0;
 	FString Note;
@@ -51,6 +53,7 @@ private:
 	void UseBall();
 	void Land();
 	void Speed();
+	int32 FaceNow = 0;
 	float SwingT = -1, SwingAngle = 0, Freeze = 0;
 	FVector CutEye, CutA, CutB, CutWay; // where the blade passes, set when the swing starts
 	float Held = -1;					// how long the click has been held, in real seconds
@@ -67,6 +70,8 @@ public:
 	AJfBall();
 	virtual void Tick(float Dt) override;
 	void Launch(const FVector& Dir);
+	/** In the air or rolling. Lying still is not worth a look. */
+	bool Moving() const;
 	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UStaticMeshComponent> Ball;
 
 private:

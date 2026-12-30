@@ -5,7 +5,7 @@
  * on its way. */
 
 /** One mesh section with one material. */
-struct FJfFace
+struct FJfSection
 {
 	int32 Slot = 0;
 	TArray<FVector> V, N;
@@ -19,8 +19,8 @@ struct FJfShape
 {
 	FJfMesh Mesh;
 	TArray<FJfCap> Caps;
-	TArray<FJfFace> Faces;
-	FJfFace Ink;
+	TArray<FJfSection> Faces;
+	FJfSection Ink;
 	TArray<TArray<FVector>> Hulls; // simple shapes for the physics
 	TArray<FVector> Spread;		   // a few points that cover all of it
 	FJfCloud Cloud;				   // what cloth can lie on
@@ -39,8 +39,8 @@ struct FJfHang
 	TArray<FVector3f> Worn, Out;
 	TArray<FVector> Pos;
 	TArray<FJfMix> Src;
-	TArray<FJfFace> Faces;
-	FJfFace Ink;
+	TArray<FJfSection> Faces;
+	FJfSection Ink;
 	void Make(const FJfInfo& Info, FJfIsle&& In);
 };
 /** One thing that hangs or falls after a cut: soft cloth, or something hard. */

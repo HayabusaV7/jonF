@@ -100,6 +100,9 @@ public:
 
 	virtual void TickComponent(float Dt, ELevelTick Type, FActorComponentTickFunction* Function) override;
 	virtual void FinalizeBoneTransform() override;
+	/** How far she turns her head on top of what the clip does, in degrees to her left and up. A third of it is in the neck. */
+	FVector2D HeadTurn = FVector2D::ZeroVector;
+	FTransform HeadRaw, HeadRest; // her head as the clip has it, and at rest
 	/** Only used with JF_SOFT_LATE. */
 	void MoveLate();
 
@@ -110,6 +113,12 @@ private:
 	float LogLeft = 0, LogTime = 0;
 	int32 LogFrame = 0;
 	void Move(TArray<FTransform>& Pose);
+	void Nod(TArray<FTransform>& Pose);
+	int32 Neck = INDEX_NONE, Head = INDEX_NONE;
+	TArray<int32> NeckTree, HeadTree; // each with everything that hangs on it, such as hair and ears
+	TArray<FTransform> Saved;		  // the same bones before they were turned
+	FTransform HeadAfter;
+	bool bNodded = false;
 	float Near(const FJfSoftArea& A, const FVector& At, float Radius) const;
 	FVector PushAll(const FVector& At, const FVector& Push, float Radius, float Seconds, bool bKnock);
 };

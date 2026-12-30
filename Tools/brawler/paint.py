@@ -75,6 +75,9 @@ def make_face(P):
     def iris(X, Y):
         z = E.get("iris",1); x, y = (np.abs(hx_(X))-ex0+.0010)/z, (hy_(Y)-ey0+.0004)/z; r = np.hypot(x/.0152,y/.0182); lo, md, hi, dk = (rgb(k) for k in P["eye"]); g = np.clip((y+.0182)/.0364,0,1)[...,None]; c = np.where(g < .5,lo*(1-2*g)+md*2*g,md*(2-2*g)+hi*(2*g-1)); c[r > .84] = dk; c[(np.abs(np.modf((np.arctan2(y,x)/np.pi+1)*8)[0]-.5) < .10)&(r > .55)&(r < .84)&(y < 0)] = lo
         c[np.hypot(x/.0062,(y-.0010)/.0086) < 1] = dk*.6; s = hx_(X)-np.sign(X)*ex0; c[(np.abs(s+.0062)/.0052+np.abs(y-.0066)/.0066) < 1] = 1; c[np.hypot((s-.0066)/.0026,(y+.0080)/.0026) < 1] = 1; return np.dstack([c,((r < 1)&~shut(hx_(X))).astype(float)])
+    def white(X, Y):                                       # where the eye is open. The game uses it so a moving iris never slides onto the skin
+        x, y = hx_(X), hy_(Y); ex, ey, t, b = eye(x,y); return (np.abs(ex) < w_)&(ey < t)&(ey > b)&~shut(x)
+    face.white = white
     return face, lid, iris
 def cloth(b, l, d, seam=None, s=1):
     b, l, d = rgb(b), rgb(l), rgb(d)

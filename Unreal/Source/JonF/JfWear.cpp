@@ -150,7 +150,7 @@ void AJfFighter::HideParts()
 	float Bits[12] = {0};
 	for (int32 p = 0; p < FMath::Min(Taken.Num(), 264); ++p)
 		if (Taken[p]) Bits[p / 22] += (float)(1 << (p % 22));
-	bool bKnown = true;
+	bool bThere = true;
 	auto Tell = [&](UMaterialInstanceDynamic* L)
 	{
 		if (!L) return;
@@ -158,13 +158,13 @@ void AJfFighter::HideParts()
 		for (int32 k = 0; k < 3; ++k)
 		{
 			FLinearColor Old;
-			bKnown &= L->GetVectorParameterValue(FHashedMaterialParameterInfo(Names[k]), Old);
+			bThere &= L->GetVectorParameterValue(FHashedMaterialParameterInfo(Names[k]), Old);
 			L->SetVectorParameterValue(Names[k], FLinearColor(Bits[k * 4], Bits[k * 4 + 1], Bits[k * 4 + 2], Bits[k * 4 + 3]));
 		}
 	};
 	for (UMaterialInstanceDynamic* L : Looks) Tell(L);
 	Tell(InkLook);
-	if (!bKnown)
+	if (!bThere)
 		UE_LOG(LogTemp, Error,
 			   TEXT("JonF: the materials cannot hide parts yet, so cut clothes show twice. Run import_unreal.py with JONF_ONLY=level"));
 }

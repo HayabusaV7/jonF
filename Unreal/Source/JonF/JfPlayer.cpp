@@ -102,6 +102,7 @@ void AJfPlayer::SetupPlayerInputComponent(UInputComponent* In)
 	In->BindKey(EKeys::R, IE_Pressed, this, &AJfPlayer::ResetAll);
 	In->BindKey(EKeys::H, IE_Pressed, this, &AJfPlayer::HopAll);
 	In->BindKey(EKeys::G, IE_Pressed, this, &AJfPlayer::StretchAll);
+	In->BindKey(EKeys::E, IE_Pressed, this, &AJfPlayer::NextFace);
 }
 void AJfPlayer::Forward(float V)
 {
@@ -262,6 +263,17 @@ void AJfPlayer::HopAll()
 {
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) It->DoHop();
 }
+void AJfPlayer::NextFace()
+{
+	++FaceNow;
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It)
+		if (It->Face.Set)
+		{
+			It->Face.Show(FaceNow % It->Face.Set->Moods.Num(), 6);
+			Note = It->Face.Set->Moods[FaceNow % It->Face.Set->Moods.Num()].Name;
+			NoteLeft = 1.6f;
+		}
+}
 void AJfPlayer::StretchAll()
 {
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) It->DoStretch();
@@ -327,6 +339,10 @@ void AJfPlayer::Tick(float Dt)
 }
 
 // ------------------------------------------------------------------------------------------------ foam ball
+bool AJfBall::Moving() const
+{
+	return !bFree || (Ball->IsSimulatingPhysics() && Ball->GetPhysicsLinearVelocity().Size() > 40);
+}
 AJfBall::AJfBall()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -387,6 +403,7 @@ void AJfBall::Tick(float Dt)
 		SetActorLocation(At - Dir * 6.2f);
 		const float Deep = .5f + 3.6f * Soft;
 		Target->Ripple(At, Dir * Deep, 8.5f);
+		Target->Struck(At);
 		if (Target->IsWhole())
 			Target->Shove(Dir);
 		else
@@ -436,7 +453,7 @@ void AJfHud::DrawHUD()
 						TEXT("Hold left click, then let go: heavy slash, cuts through everything"),
 						TEXT("Hold right click: slow down and aim a heavy cut, then left click"),
 						TEXT("1 sword   2 foam ball   T plain or textured   F slow motion   B blood on or off"),
-						TEXT("H hop   G stretch   R put them back together   WASD move   Space jump")};
+						TEXT("H hop   G stretch   E next face   R put them back together   WASD move   Space jump")};
 	float Y = H - 150 * S;
 	for (const TCHAR* X : L)
 	{
@@ -472,7 +489,7 @@ void AJfGameMode::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	T += Dt / FMath::Max(GetWorldSettings()->GetEffectiveTimeDilation(), .001f);
-	static const bool bTest = FParse::Param(FCommandLine::Get(), TEXT("JfTest"));
+	static const bool bTest = FParse::Param(FCommandLine::Get(), TEXT("JfTest")) || FParse::Param(FCommandLine::Get(), TEXT("JfFace"));
 	if (bTest) AutoTest();
 }
 /** Plays by itself and takes pictures: UnrealEditor.exe JonF.uproject Slash_Test -game -JfTest */
@@ -503,6 +520,86 @@ void AJfGameMode::AutoTest()
 		t += Wait;
 		S.Add({t, MoveTemp(D)});
 	};
+	if (FParse::Param(FCommandLine::Get(), TEXT("JfFace"))) // only eyes and faces, about 50 seconds
+	{
+		// Turn: how far round her the player stands. Up: how far above or below her eyes
+		auto Near = [&](AJfFighter* A, float Back, float Turn, float Up)
+		{
+			const FVector D = A->GetActorForwardVector().RotateAngleAxis(Turn, FVector::UpVector), E = A->EyesAt();
+			const FVector To = E + D * Back + FVector(0, 0, Up);
+			P->GetCharacterMovement()->DisableMovement();
+			P->SetActorLocation(To - (P->Eye->GetComponentLocation() - P->GetActorLocation()));
+			C->SetControlRotation((E - To).Rotation());
+			if (P->Hand) P->Hand->SetVisibility(false, true);
+		};
+		for (int32 w = 0; w < 2; ++w)
+		{
+			const FString Tag = w ? TEXT("smith") : TEXT("brawler");
+			auto Snap = [&, Tag](const FString& N, float Wait) { Add(Wait, [=, this] { Shot(*(Tag + TEXT("_") + N)); }); };
+			Add(.4f, [=] { Near(F[w], 52, 0, 0); });
+			Snap(TEXT("00_usual"), 1.6f);
+			if (F[w]->Face.Set)
+				for (int32 m = 0; m < F[w]->Face.Set->Moods.Num(); ++m)
+				{
+					Add(.15f, [=] { F[w]->Face.Show(m, .9f); });
+					Snap(FString::Printf(TEXT("1%02d_%s"), m, *F[w]->Face.Set->Moods[m].Name), .35f);
+				}
+			const struct
+			{
+				const TCHAR* Name;
+				float Back, Turn, Up;
+			} Spots[] = {{TEXT("20_from_her_right"), 70, 35, 0}, {TEXT("21_far_right"), 80, 70, 0},	  {TEXT("22_from_her_left"), 70, -35, 0},
+						 {TEXT("23_far_left"), 80, -70, 0},		 {TEXT("24_from_below"), 60, 0, -34}, {TEXT("25_from_above"), 60, 0, 34},
+						 {TEXT("26_behind"), 90, 165, 5}};
+			for (const auto& Q : Spots)
+			{
+				Add(.2f, [=] { Near(F[w], Q.Back, Q.Turn, Q.Up); });
+				Snap(FString(Q.Name) + TEXT("_a"), .12f); // the eyes are there already, the head is still on its way
+				Snap(FString(Q.Name) + TEXT("_b"), 1.f);
+			}
+			// she watches from the front while the player stands aside: the camera stays, only what she looks at moves
+			Add(.2f, [=] { Near(F[w], 60, 0, 0); });
+			for (int32 k = 0; k < 4; ++k)
+			{
+				const FVector2D Way[] = {{60, 0}, {-60, 0}, {0, 45}, {0, -45}};
+				const TCHAR* N[] = {TEXT("30_eyes_her_right"), TEXT("31_eyes_her_left"), TEXT("32_eyes_up"), TEXT("33_eyes_down")};
+				Add(.8f,
+					[=]
+					{
+						const FVector D = F[w]->GetActorForwardVector(), R = D ^ FVector::UpVector;
+						F[w]->Notice(F[w]->EyesAt() + D * 100 - R * Way[k].X + FVector(0, 0, Way[k].Y), .7f);
+					});
+				Snap(FString(N[k]) + TEXT("_a"), .13f);
+				Snap(FString(N[k]) + TEXT("_b"), .5f);
+			}
+			Add(.6f, [=] { Near(F[w], 110, 12, 0); });
+			Add(.6f, [=] { P->ThrowBall(); });
+			Snap(TEXT("40_ball_a"), .16f);
+			Snap(TEXT("40_ball_b"), .6f);
+			Snap(TEXT("40_ball_c"), .9f);
+		}
+		Add(.6f, [=] { P->HopAll(); });
+		Add(.62f, [&] { Shot(TEXT("50_hop")); });
+		Add(6.f,
+			[=]
+			{
+				Near(F[1], 170, 0, 0);
+				F[0]->Slash(P->Eye->GetComponentLocation(), (F[0]->GetActorLocation() - P->Eye->GetComponentLocation()).GetSafeNormal(),
+							(F[0]->GetActorLocation() + FVector(0, 0, 30) - P->Eye->GetComponentLocation()).GetSafeNormal(), FVector::UpVector, 1,
+							false);
+				F[0]->Face.Feel(TEXT("clothes"));
+				F[1]->Notice(F[0]->EyesAt(), 2);
+				F[1]->Face.Feel(TEXT("friend"));
+			});
+		Add(1.f, [&] { Shot(TEXT("51_friend")); });
+		Add(1.f, [&] { C->ConsoleCommand(TEXT("quit")); });
+		while (Step < S.Num() && T >= S[Step].At)
+		{
+			S[Step].Do();
+			++Step;
+		}
+		return;
+	}
 	Add(0,
 		[&]
 		{

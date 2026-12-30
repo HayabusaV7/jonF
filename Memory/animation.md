@@ -5,3 +5,7 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: The body is sculpted standing, so only the change in gravity counts. Leaning, lying down and raised arms each need their own shape change.
 - 2026-12-29: Longer times width squared does not keep the volume of a skinned chest or backside, because the ribs behind it stay put. It was off by up to 24%. Measure how much slimmer it must get on the real skin.
 - 2026-12-29: Neighboring skin points with very different damping start to tremble. Even out the damping first.
+- 2026-12-30: Eyes: move the iris picture inside the painted eye opening and cut it off with a mask of the eye white. No bones needed. About 1 cm to the side and 0.6 cm up is the most that looks right.
+- 2026-12-30: Eyes jump first, the head follows slower and only for more than 7 degrees. Each eye aims by itself, so they turn in when something is close. A look away now and then stops it from being a stare.
+- 2026-12-30: Pick eyes and mouth separately. Every open pair of eyes needs its own half closed and closed picture with the same brows, or the brows jump in a blink.
+- 2026-12-30: A bone turned after the clip must be put back first when Unreal reuses the old pose, or the head keeps turning. See `UJfSoftMesh::Nod`.

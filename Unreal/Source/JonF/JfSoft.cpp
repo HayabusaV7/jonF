@@ -106,6 +106,18 @@ void UJfSoftMesh::Setup(const TArray<FJfSoftSpec>& Specs)
 		for (; i != INDEX_NONE; i = Skeleton.GetParentIndex(i)) T = T * Pose[i];
 		return T;
 	};
+	Neck = Skeleton.FindBoneIndex(TEXT("Neck"));
+	Head = Skeleton.FindBoneIndex(TEXT("Head"));
+	NeckTree.Reset();
+	HeadTree.Reset();
+	bNodded = false;
+	if (Head != INDEX_NONE) HeadRest = HeadRaw = RestOf(Head);
+	for (int32 i = 0; i < Skeleton.GetNum(); ++i)
+		for (int32 k = i; k != INDEX_NONE; k = Skeleton.GetParentIndex(k))
+		{
+			if (k == Head) HeadTree.Add(i);
+			if (k == Neck) NeckTree.Add(i);
+		}
 	static const TCHAR* Names[] = {TEXT("Jiggle_Bust_L"), TEXT("Jiggle_Bust_R"), TEXT("Jiggle_Glute_L"), TEXT("Jiggle_Glute_R")};
 	int32 Listed = 0;
 	for (int32 n = 0; n < 4; ++n)
@@ -275,11 +287,42 @@ void UJfSoftMesh::TickComponent(float Dt, ELevelTick Type, FActorComponentTickFu
 	Pending += Dt; // used up when the new pose is ready, which may be a little later
 	Super::TickComponent(Dt, Type, Function);
 }
+void UJfSoftMesh::Nod(TArray<FTransform>& Pose)
+{
+	if (Head == INDEX_NONE || Neck == INDEX_NONE || !Pose.IsValidIndex(NeckTree.Last())) return;
+	if (bNodded && Pose[Head].Equals(HeadAfter, 1e-3)) // no new pose since the last time, so this one is already turned: put it back first
+		for (int32 i = 0; i < NeckTree.Num(); ++i) Pose[NeckTree[i]] = Saved[i];
+	Saved.SetNum(NeckTree.Num());
+	for (int32 i = 0; i < NeckTree.Num(); ++i) Saved[i] = Pose[NeckTree[i]];
+	HeadRaw = Pose[Head];
+	bNodded = HeadTurn.SizeSquared() > .001;
+	if (!bNodded) return;
+	// she faces +Y at rest, with +X to her left
+	const FQuat From = HeadRaw.GetRotation() * HeadRest.GetRotation().Inverse();
+	const FVector Ahead = From.RotateVector(FVector(0, 1, 0)), Left = From.RotateVector(FVector(1, 0, 0)), Up = From.RotateVector(FVector(0, 0, 1));
+	const double Y = FMath::DegreesToRadians(HeadTurn.X), P = FMath::DegreesToRadians(HeadTurn.Y);
+	const FVector Side = Ahead * FMath::Cos(Y) + Left * FMath::Sin(Y);
+	const FQuat All = FQuat::FindBetweenNormals(Side, Side * FMath::Cos(P) + Up * FMath::Sin(P)) * FQuat::FindBetweenNormals(Ahead, Side);
+	const FQuat Low = FQuat::Slerp(FQuat::Identity, All, .35), High = All * Low.Inverse();
+	auto Turn = [&](const TArray<int32>& Tree, int32 Root, const FQuat& Q)
+	{
+		const FVector Mid = Pose[Root].GetLocation();
+		for (int32 i : Tree)
+		{
+			Pose[i].SetLocation(Mid + Q.RotateVector(Pose[i].GetLocation() - Mid));
+			Pose[i].SetRotation((Q * Pose[i].GetRotation()).GetNormalized());
+		}
+	};
+	Turn(NeckTree, Neck, Low);
+	Turn(HeadTree, Head, High);
+	HeadAfter = Pose[Head];
+}
 void UJfSoftMesh::FinalizeBoneTransform()
 {
 #if !JF_SOFT_LATE
 	if (bLive && Areas.Num()) Move(GetEditableComponentSpaceTransforms());
 #endif
+	Nod(GetEditableComponentSpaceTransforms());
 	Super::FinalizeBoneTransform();
 }
 void UJfSoftMesh::MoveLate()

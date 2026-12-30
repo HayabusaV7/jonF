@@ -1,0 +1,6 @@
+{
+ "notice": [["Wink", 1.1], ["Smile", 1.2]],
+ "close": [["Wary", 0.9], ["Smile", 1.4]],
+ "swing": [["Surprised", 0.5], ["Shout", 0.7]],
+ "clothes": [["Surprised", 0.5], ["Angry", 1.6], ["Shout", 1.2], ["Angry", 1.4]]
+}
