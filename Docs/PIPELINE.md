@@ -25,6 +25,19 @@ Every labeled asset also gets a row in `Data/assets.csv`.
 | 4 Armor | Chest, shoulders, arms, legs, helmet | Clothing |
 | 5 Hair and accessories | Swappable | |
 
+### How each garment is worn (CHR-10)
+Every clothing part in `<Name>_Parts` has `garment`, `role` and `on`. Every garment has a row in `layers`. `Tools/unreal/layer_data.py` fills them in from the part names.
+
+| Field | Values |
+|---|---|
+| `garment` | The piece of clothing the part belongs to, such as `Top`. Empty for skin, hair and ears |
+| `role` | `cloth`, `strap` (holds it up) or `ride` (small hard bit such as a buckle) |
+| `on` | For a ride: number of the part it is fixed to |
+| `stuff` | `cloth`, `leather` or `plate` (stays stiff) |
+| `layer` | 0 underwear, 1 shirt, top, trousers, 2 apron, boots, gloves, 3 jacket, belt, 4 armor |
+| `under` | The belt that presses it on |
+| `clips` | Where a plate is fixed: `front`, `back`, `left`, `right` |
+
 - All layers share one skeleton, so any outfit fits any body of that type.
 - Meshes are closed (watertight), or slicing leaves holes.
 - Seams between body parts share the same edge vertices and normals, so they do not show.

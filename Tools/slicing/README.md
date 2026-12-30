@@ -20,9 +20,11 @@
 | `hip_figure.py`, `leg_sheet.py` | Leg and seat poses on the suited body |
 | `dressed.py`, `hip_show.py` | Seat and thigh test on a finished character: walk, sit, wall, foam ball, paddle, knife, cuts |
 | `shoulder_sheet.py` | Shoulders and armpits from arms down to overhead, before and after |
+| `layers.py`, `drape.py` | What still holds after a cut, and soft cloth for what does not. Needs scipy and numba |
+| `layer_sheet.py`, `layer_show.py` | Contact sheet of clothes coming apart |
 | `cut_look.py` | What cut faces look like: flesh, wood, metal, glass, stone, cloth |
 
-`Tools/shared/slice_ready.py` runs inside every character build and stops it if a part has a hole.
+`Tools/shared/slice_ready.py` runs inside every character build and stops it if a part has a hole. `Tools/shared/cover.py` does the same if underwear shows, and `Tools/shared/check_cover.py` looks again in 17 poses.
 The same cutter runs in the game: `Unreal/Source/JonF/JfCutter.cpp`. If you change the rules here, change them there too.
 `test_anywhere.py` can also take level pieces as a `meshes.txt`. The only one so far came from the retired Clay test room.
 

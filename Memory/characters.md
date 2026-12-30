@@ -48,5 +48,12 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: Set the edge of soft weights from the distance to the soft shape, in meters. A share of its size missed the fullest part on small sizes.
 - 2026-12-29: Measured on the old models: the second Brawler head was judged "softer" by eye and was further from the guide (2.4% against 1.8%). Building from the numbers gave 0.1%.
 - 2026-12-29: Faces are three pictures on one head: Face, Lids and Iris. `Tools/shared/expressions.py` paints new ones. Bangs hide brows, so lids and mouth must carry the feeling.
-- 2026-12-29: Smith's trousers: the gap between the legs starts too high at the back and shows a speck of underwear. Not fixed yet.
+- 2026-12-29: Smith's trousers showed underwear because the leg gap began at a fixed height, 1.5 cm above the end of the underwear on the strong body. Measure such heights on the body (`seam_y`), never type them in.
 - 2026-12-29: The .npz files are not in Git. Old versions can be built again from the commit of that patch.
+- 2026-12-29: To know if a garment still holds, walk round the limb along the cloth and add up the turns. A slit has no width, so looking at the outline misses it.
+- 2026-12-29: Simulate thick cloth as one net shared by both sides. Its thickness then cannot collapse.
+- 2026-12-29: Pants_D0 and the boots are filled blocks with lids inside the body. Cloth made this way needs its lids dropped and an inside added before it can come loose. Build new clothes with an inside, like the tops.
+- 2026-12-29: Patchy toon shadow on cloth comes from flat shading on uneven triangles. Take the normals from the shape itself (`pants_part`).
+- 2026-12-29: Underwear straps must be narrower and thinner than the straps over them, and lie inside them, or they show when she bends.
+- 2026-12-29: Past a right angle at the hip, plain bone weights fold the groin over itself. Changing only the trousers' weights moves the fault from squat to sitting. Use the corrected hips.
+- 2026-12-29: Cloth that spans a gap needs bone weights that change slowly across it (`pants_w`). Quick changes look fine standing and crumple in a hop, so look at hop frames too.

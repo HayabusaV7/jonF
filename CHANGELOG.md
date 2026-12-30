@@ -2,6 +2,32 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.17: Clothes and armor come apart on their own
+_2026-12-30_
+
+**Added**
+
+- Clothes and armor are separate layers when cut. Cut a strap and the part that still holds hangs and folds, while the loose part falls and stays on the ground.
+- Quick click is a light slash that cuts only clothes and armor. Hold and let go for a heavy one that cuts through everything.
+- Blood on cuts can be turned on or off with B. It starts off.
+- An automatic check looks at every character from 60 sides in 17 poses and reports underwear that shows.
+
+**Changed**
+
+- A cut is worked out while the sword is still swinging, so the game stops for a much shorter moment when it lands.
+
+**Fixed**
+
+- Slanted cuts through the chest no longer leave a character in one piece.
+- The Smith's trousers have a proper seam and clean shadows from behind, and no underwear shows. The Brawler's trousers got the same cut, and her bra straps no longer peek out.
+
+**Notes for AI models**
+
+- Rule CHR-10. Unreal/Source/JonF/JfLayers, JfDrape, JfGarment, JfWear. Python version in Tools/slicing/layers.py and drape.py. Data from Tools/unreal/layer_data.py.
+- AJfFighter::Ready, IsReady and Slash. FJfCap::Bake makes the texture on the game thread.
+- trousers(), seam_y(), pants_w() and pants_part() in Tools/brawler/kit.py. Rebuild both .npz files and export them to Unreal again.
+- Tools/shared/cover.py stops a build, check_cover.py does the poses. Known note: deep squat and run with plain bone weights only.
+
 ## 0.1.16: Superbot's folder is private
 _2026-12-29_
 

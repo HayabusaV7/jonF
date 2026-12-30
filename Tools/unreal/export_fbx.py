@@ -9,7 +9,7 @@ Material slots, always in this order: Skin Face Cloth Hair Metal Glow Mask Hidde
 Shape keys Arm_<L or R>_<Back, Side, Diagonal or Front>_<raise> and Arm_<L or R>_Up_180, and Arm_<L or R>_Roll... for an arm rolled around its length, put shoulders and armpits right when an arm goes up, see arm_keys.py. The game sets them."""
 import bpy, sys, os, json, math, numpy as np
 T_ = os.path.join(os.path.dirname(os.path.abspath(__file__)),".."); sys.path[:0] = [os.path.join(T_,d) for d in ("slicing","shared","mouse","brawler")]
-import mouse_blender as mb, brawler_motion as mm, character as C, slicer as S, jelly as JL, soft_spring as SS, arm_keys as AK, io_scene_fbx.export_fbx_bin as FB
+import layer_data, mouse_blender as mb, brawler_motion as mm, character as C, slicer as S, jelly as JL, soft_spring as SS, arm_keys as AK, io_scene_fbx.export_fbx_bin as FB
 from mathutils.bvhtree import BVHTree; from mathutils import Vector; from PIL import Image
 npz, out = sys.argv[1:3]; os.makedirs(out,exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = 30; sc.unit_settings.scale_length = 1.0
 rig, col = mb.build(npz,sc,0,False); D, M = C.load(npz); WHO = M["name"]; mm.ATT = 1. if WHO == "Brawler" else -1.; act = mm.apply(rig,WHO); FIG = AK.Figure(npz); NAMES = [b[0] for b in M["bones"]]
@@ -94,5 +94,6 @@ for n in ("Idle","Hop","Stretch"):
     a = rig.animation_data.action = bpy.data.actions[f"AN_{WHO}_{n}"]; R_ = []
     for f in range(0,int(a.frame_range[1])+1,6): sc.frame_set(f); bpy.context.view_layer.update(); R_.append(AK.compare(FIG,KEYS,FIG.pose_of(rig),area)[0])
     R_ = np.array(R_); print(WHO,n,"keys against shoulder.py, mm: skin mean %.2f worst %.2f (without keys %.2f %.2f), clothes mean %.2f worst %.2f (without keys %.2f %.2f)" % tuple(g for c in range(0,8,2) for g in (R_[:,c].mean(),R_[:,c+1].max())),flush=True)
-json.dump(dict(name=WHO,sheet=[W,H],skin=[int(c) for c in D["T_Skin"][...,:3].reshape(-1,3).mean(0)],parts=parts,bones=[dict(name=k,radius=r*100) for k, r in C.RADIUS],soft=SS.areas(D,M)),open(os.path.join(out,f"{WHO}_Parts.json"),"w"),indent=1)
+WORN, ROWS = layer_data.layers(M["parts"],M.get("layers")); [p.update(a) for p, a in zip(parts,WORN)]                     # how her clothes are worn, so they can come apart layer by layer
+json.dump(dict(name=WHO,layers=ROWS,sheet=[W,H],skin=[int(c) for c in D["T_Skin"][...,:3].reshape(-1,3).mean(0)],parts=parts,bones=[dict(name=k,radius=r*100) for k, r in C.RADIUS],soft=SS.areas(D,M)),open(os.path.join(out,f"{WHO}_Parts.json"),"w"),indent=1)
 print(WHO,"points",len(V),"triangles",len(F),"hidden",int((SM == 7).sum()),"soft points",int((so > .1).sum()),"sheet",W,H,{f:os.path.getsize(os.path.join(out,f))//1024 for f in sorted(os.listdir(out)) if WHO in f})

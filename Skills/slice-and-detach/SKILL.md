@@ -39,9 +39,40 @@ Every model we make can be cut wherever the blade passes, not only at joints (CH
 4. Close each hole and paint skin, flesh and bone rings.
 5. Give each chunk a simple hull and hand it to physics.
 
+## Clothes come apart layer by layer (CHR-10)
+A light slash cuts only armor and clothes. A heavy one goes through everything. After either, each garment is judged by itself.
+
+| It is still held if | Example |
+|---|---|
+| it goes round the body or a limb as a closed loop | a top, trousers, a sleeve, a glove |
+| an uncut strap still joins two of its ends | a top on one strap, an apron |
+| a belt presses it on, and the belt still goes round | the lower half of the apron |
+| it is a plate with a whole clip | a shoulder plate. With one clip left it swings on that one |
+
+- **Held:** only the part near the cut comes alive. It folds and droops, and fades to fixed where the garment is still tight.
+- **Loose:** the whole garment becomes soft cloth, or a solid piece if it is a plate, and falls by itself with a slight push. It stays on the floor, asleep, until the level is left.
+- Buckles, pockets, rivets and tools ride along. Each half stays only if it still holds the spot where it was fixed.
+- Underwear never comes loose. It is only cut together with the body under it. Skin that underwear covers is never drawn.
+
+### Add a new character
+1. Use the part names in `Tools/unreal/layer_data.py`, such as `Top_D0`, `Top_Straps`, `Belt_Buckle`. Then nothing else is needed.
+2. For other names, put `garment`, `role` (cloth, strap or ride) and `on` (the part it is fixed to) into the part's entry, and extra garments into `layers` in the npz `meta`.
+3. `export_fbx.py` writes the table into the parts list. For a list that already exists: `python Tools/unreal/layer_data.py her.npz Her_Parts.json`. Read what it prints and check every row.
+4. `python Tools/slicing/layer_sheet.py <folder> out.png` draws the test cuts. Look at every row: no spikes, nothing floats, underwear covers.
+
+### Where it is
+| Python | Unreal | What |
+|---|---|---|
+| `layers.py` | `JfLayers`, `JfCutter` | What was cut, what still holds, what comes alive |
+| `drape.py` | `JfDrape` | The cloth |
+| `layer_show.py` | `JfGarment`, `JfWear.cpp` | Hanging it up, letting it fall, drawing it |
+
+The sums and numbers are the same in both. Change both or neither.
+
 ## Known limits
-- Tested in Blender only. It is not in the game yet.
+- Loose cloth does not touch other loose cloth, and does not push bodies.
+- A garment moves on at most 520 points, so folds are never smaller than about 2 to 4 cm.
 - The full cut takes about half a second to a second and a half in Python. Splitting is about 10 to 20 ms of that. Finding chunks and closing holes must be made faster, or prepared ahead, before it runs mid-fight.
 - Cut torso pieces wobble in the jelly test. Limbs, hair and tails still do not go limp.
 - Bones are painted on the cut face. There are no separate bone meshes yet (CHR-1).
-- Damage states D1 and D2 are not modeled yet. Clothes come off whole.
+- Damage states D1 and D2 are not modeled yet.

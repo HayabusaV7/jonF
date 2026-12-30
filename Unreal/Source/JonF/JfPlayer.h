@@ -21,8 +21,11 @@ public:
 	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UCameraComponent> Eye;
 	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<USceneComponent> Hand;
 	UPROPERTY(VisibleAnywhere, Category = "JonF") TArray<TObjectPtr<UStaticMeshComponent>> Sword;
-	/** Angle in degrees on the screen, 0 is left to right. */
-	void SwingAt(float Angle);
+	/** Angle in degrees on the screen, 0 is left to right. A light swing cuts clothes and gear, a heavy one goes through everything. */
+	void SwingAt(float Angle, bool bHeavy);
+	/** How far a held click has charged, 0 to 1. A heavy swing needs 1. */
+	float Charge() const;
+	void ToggleBlood();
 	void ThrowBall();
 	void ResetAll();
 	void TogglePlain();
@@ -40,6 +43,8 @@ private:
 	void Yaw(float V);
 	void Pitch(float V);
 	void Fire();
+	void FireUp();
+	float PickAngle();
 	void AimOn();
 	void AimOff();
 	void UseSword();
@@ -47,7 +52,9 @@ private:
 	void Land();
 	void Speed();
 	float SwingT = -1, SwingAngle = 0, Freeze = 0;
-	bool bLanded = false, bFlip = false;
+	FVector CutEye, CutA, CutB, CutWay; // where the blade passes, set when the swing starts
+	float Held = -1;					// how long the click has been held, in real seconds
+	bool bLanded = false, bFlip = false, bHeavySwing = true;
 	FVector2D Drift = FVector2D::ZeroVector;
 };
 

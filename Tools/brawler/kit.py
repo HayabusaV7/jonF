@@ -47,6 +47,29 @@ def on(P0, off=0.0, base=None):
     for _ in range(40): g = np.stack([base(p+o)-base(p-o) for o in np.eye(3,dtype=np.float32)*.002],-1); g /= np.linalg.norm(g); p = p-g*base(p)[...,None]*.9
     n = g[0].astype(float); up = np.array([0,1,0.])-n*n[1]; up /= np.linalg.norm(up); return p[0]+n*off, np.stack([np.cross(up,n),up,n],1)
 at = lambda c: (lambda v: np.repeat(skin(np.array([c],np.float32),noarm=True),len(v),0))
+# ---------------------------------------------------------------- trousers
+def seam_y(drop=.036):
+    """Height where two trouser legs join: a little below the lowest point underwear can reach on this body."""
+    h = np.arange(y(.43),y(.52),.001); P = np.stack(np.meshgrid([0.],h,np.arange(-.14,.12,.004),indexing="ij"),-1)[0].astype(np.float32); return float(h[(d_under(P) < .0034).any(1)][0])-drop
+def trousers(us, off, top, hem, out=0.0, gap=.0035):
+    """Shared cut for every pair of trousers. us: (height, looseness) down the leg. off: how far the cloth stands off hips, seat and thighs. top, hem: waist and ankle, as height fractions.
+    Returns the whole garment and the same shape without waist, hem and leg gap, for things that sit on the cloth."""
+    lc = lambda u: V(float((LO(u)+LI(u))/2*T),y(u),float((LF(u)+LB(u))/2*T)); lr = lambda u: float((LO(u)-LI(u))/2*T); SY = seam_y(); wide = .55*float(GC[0])
+    lg = lambda P: path(P,[(lc(u)+V(out,0,0),lr(u)+b) for u, b in us],.05)
+    def pb(P):                                                  # skin plus cloth, joined with a loose leg that takes over above the knee
+        Y = Y_(P); c = wide*ss(SY-.110,SY+.010,Y)*ss(y(.552),y(.522),Y); q = np.concatenate([np.sqrt(P[...,:1]**2+c[...,None]**2),P[...,1:]],-1).astype(np.float32)          # in the middle it takes the shape a little further out, so seat and thighs are bridged like cloth does, easing out below the seam
+        k = .026+.044*np.exp(-((Y-FOLD_Y+.015)/.045)**2)*ss(.005,-.045,Z_(P))*ss(GC[0]+.065,GC[0]+.015,absx(P))                                                                  # cloth hangs from the seat to the thigh, so the fold below it turns into a soft slope
+        return sm(np.minimum(d_under(P),d_under(q))-off+.060*ss(y(.375),y(.330),Y),np.minimum(lg(P),lg(q)),k)
+    slit = lambda P: np.hypot(X_(P),np.maximum(Y_(P)-(SY-gap),0))-gap                                                    # a round-topped gap, so the seam is an arch and not a step
+    return (lambda P: np.maximum(smx(pb(P),-slit(P),.010),np.maximum(Y_(P)-y(top),y(hem)-Y_(P)))), pb
+def pants_w(v):
+    """Bone weights for trousers: the same as the skin, except over the middle of the seat, which the cloth spans. There it takes the weights from a little further out and passes slowly from left to right. A quick change there crumples the cloth in a hop."""
+    v = np.asarray(v,float); w = skin(v,noarm=True); q = v.copy(); q[:,0] = np.sqrt(v[:,0]**2+(.55*GC[0])**2); u = skin(q,noarm=True); l = ss(-.80*GC[0],.80*GC[0],v[:,0]); SY = seam_y()
+    for n, i in BI.items():
+        if not n.startswith("Left") and not n.endswith("_L"): continue
+        j = BI["Right"+n[4:] if n[:4] == "Left" else n[:-1]+"R"]; t = u[:,i]+u[:,j]; u[:,i], u[:,j] = t*l, t*(1-l)
+    m = (ss(.005,-.045,v[:,2])*ss(SY+.010,SY+.060,v[:,1]))[:,None]; return w*(1-m)+u*m
+def pants_part(name, fn, lo, hi, tris, tex="Pants"): sm_part(name,fn,lo,hi,.0050,tris,tex,W=pants_w,nfix=lambda v, n: n)                 # normals come from the shape itself, not from the triangles, so the toon shadow has a clean edge
 # ---------------------------------------------------------------- body pieces
 def body_parts():
     v, t = solid(d_body,(0,0,-.20),(.46,1.50,.22),.0050,46000); n = grad(d_body,v); t = orient(v,t,n); W_ = skin(v); c = v[t].mean(1); ax, ay = np.abs(c[:,0]), c[:,1]; q = np.stack([ax,ay,c[:,2]],1); L = c[:,0] >= 0
@@ -58,7 +81,9 @@ def body_parts():
     sm_part("Head_Flesh",d_head,(0,1.38,-.17*max(1,SH["ribs"]*1.08)),(.12,1.75,.12),.0028,11000,"Face",W=lambda v: only("Head",v),nfix=face_n,uv=head_uv,ol=.0024)
     patch("Eyelids",0,EY+.010*KS,.236*KS,.150*KS,.0014,"Lids",44,28)
     for s, m in (("L",1),("R",-1)): patch(f"Eye_{s}_Iris",EX*m,EY,.074*KS,.080*KS,.0007,"Iris")
-    bra = lambda P: np.maximum(np.maximum(d_trunk(P)-.0034,-(d_trunk(P)+.005)),np.maximum(min(y(.6750),BUST_LOW+.002)-P[...,1],np.minimum(np.maximum(P[...,1]-np.where(P[...,2] > 0,y(.7255)+.60*np.minimum(absx(P),.064)-.62*np.maximum(absx(P)-.070,0),y(.716)),absx(P)-.17*max(1,SH["ribs"]*1.08)),np.maximum(np.maximum(P[...,1]-y(.850),y(.71)-P[...,1]),np.abs(absx(P)-.066)-.0070))))
+    def bra(P):                                                 # the straps are narrow and thin, so the straps of a top always hide them, also when she bends
+        up = np.where(P[...,2] > .012,y(.7255)+.60*np.minimum(absx(P),.064)-.62*np.maximum(absx(P)-.070,0),y(.716)); d = d_trunk(P); cut = np.minimum(np.maximum(P[...,1]-up,absx(P)-.17*max(1,SH["ribs"]*1.08)),np.maximum(np.maximum(P[...,1]-y(.850),y(.71)-P[...,1]),np.abs(absx(P)-.066)-.0050))
+        return np.maximum(np.maximum(d-.0034+.0014*ss(0,.012,P[...,1]-up),-(d+.005)),np.maximum(min(y(.6750),BUST_LOW+.002)-P[...,1],cut))
     brief = lambda P: np.maximum(np.maximum(d_under(P)-.0034,-(d_under(P)+.005)),np.maximum(P[...,1]-y(.548),brief_low(P)-P[...,1]))
     na = lambda v: skin(v,noarm=True); sm_part("Underwear_Top",bra,(0,BUST_LOW-.03,-.14),(.24,1.47,.24),.0036,8000,"Under",W=na,ol=.0012); sm_part("Underwear_Bottom",brief,(0,.74,-.19),(.20,.97,.12),.0036,6000,"Under",W=na,ol=.0012)
 def face_n(v, n):

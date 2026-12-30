@@ -30,6 +30,7 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: A variety of butt sizes and leg shapes, soft like the chest, that react to walls, balls, touch and cuts.
 - 2026-12-29: Playable tests in Unreal, not only videos.
 - 2026-12-29: Character sheets that show the whole build: references, head first, every version from one camera, measured fixes, angles and expressions ("This is how we should build character sheets"). For models from any 3D builder.
+- 2026-12-29: Clothes and armor that come apart by themselves when sliced. The cut part falls, the rest folds or peels a bit. Light hits cut only clothes and armor, heavy hits cut everything. Fallen clothes stay on the ground. Blood on or off in settings.
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.

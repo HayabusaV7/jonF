@@ -1,8 +1,10 @@
 #include "JfCutter.h"
+#include "JfLayers.h"
 #include "Animation/MorphTarget.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/Texture2D.h"
+#include "ReferenceSkeleton.h"
 #include "TextureResource.h"
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "Rendering/SkeletalMeshLODRenderData.h"
@@ -36,8 +38,47 @@ TSharedPtr<FJfInfo> FJfInfo::Load(const FString& Name)
 		R.bSmooth = P->GetBoolField(TEXT("smooth"));
 		R.Host = (int32)P->GetNumberField(TEXT("host"));
 		R.Color = Color(P->GetArrayField(TEXT("color")));
+		P->TryGetNumberField(TEXT("on"), R.On);
+		FString Word;
+		if (P->TryGetStringField(TEXT("role"), Word))
+		{
+			R.bStrap = Word == TEXT("strap");
+			R.bRide = Word == TEXT("ride");
+		}
+		P->TryGetStringField(TEXT("garment"), R.Garment);
 		O->Parts.Add(R);
 	}
+	// how each garment is worn, from Tools/unreal/layer_data.py. An older list has none, and then clothes stay on the skin they sit on
+	const TArray<TSharedPtr<FJsonValue>>* Rows = nullptr;
+	if (J->TryGetArrayField(TEXT("layers"), Rows))
+	{
+		TArray<FString> Under;
+		for (const TSharedPtr<FJsonValue>& V : *Rows)
+		{
+			TSharedPtr<FJsonObject> P = V->AsObject();
+			FJfLayer L;
+			L.Name = P->GetStringField(TEXT("name"));
+			const FString Stuff = P->GetStringField(TEXT("stuff"));
+			L.Stuff = Stuff == TEXT("plate") ? EJfStuff::Plate : Stuff == TEXT("leather") ? EJfStuff::Leather : EJfStuff::Cloth;
+			L.Order = (int32)P->GetNumberField(TEXT("layer"));
+			for (const TSharedPtr<FJsonValue>& C : P->GetArrayField(TEXT("clips"))) L.Clips.Add(C->AsString());
+			Under.Add(P->GetStringField(TEXT("under")));
+			O->Layers.Add(L);
+		}
+		for (int32 i = 0; i < O->Layers.Num(); ++i)
+			for (int32 k = 0; k < O->Layers.Num(); ++k)
+				if (!Under[i].IsEmpty() && O->Layers[k].Name == Under[i]) O->Layers[i].Under = k;
+		for (FJfPart& R : O->Parts)
+			for (int32 k = 0; k < O->Layers.Num(); ++k)
+				if (!R.Garment.IsEmpty() && O->Layers[k].Name == R.Garment)
+				{
+					R.Layer = k;
+					R.bUnder = O->Layers[k].Order == 0;
+					R.bWorn = !R.bUnder;
+				}
+	}
+	else
+		UE_LOG(LogTemp, Warning, TEXT("JonF: %s has no layer table. Run Tools/unreal/layer_data.py on her parts list"), *Name);
 	for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("bones")))
 		O->Bones.Emplace(V->AsObject()->GetStringField(TEXT("name")), (float)V->AsObject()->GetNumberField(TEXT("radius")));
 	const TArray<TSharedPtr<FJsonValue>>* Soft = nullptr;
@@ -56,6 +97,105 @@ TSharedPtr<FJfInfo> FJfInfo::Load(const FString& Name)
 			O->Soft.Add(S);
 		}
 	return O;
+}
+
+// ------------------------------------------------------------------------------------------------ points
+FJfMix FJfMix::Between(const FJfMix& A, const FJfMix& B, float F)
+{
+	int32 At[6];
+	float Share[6];
+	int32 N = 0;
+	for (int32 s = 0; s < 2; ++s)
+		for (int32 k = 0; k < 3; ++k)
+		{
+			const FJfMix& M = s ? B : A;
+			if (M.At[k] < 0 || M.Share[k] <= 0) continue;
+			int32 i = 0;
+			while (i < N && At[i] != M.At[k]) ++i;
+			if (i == N)
+			{
+				At[N] = M.At[k];
+				Share[N++] = 0;
+			}
+			Share[i] += M.Share[k] * (s ? F : 1 - F);
+		}
+	FJfMix O; // the three that count most. There are never more in one triangle, except by rounding
+	float Sum = 0;
+	for (int32 k = 0; k < 3; ++k)
+	{
+		int32 B0 = -1;
+		for (int32 i = 0; i < N; ++i)
+			if (At[i] >= 0 && (B0 < 0 || Share[i] > Share[B0])) B0 = i;
+		if (B0 < 0) break;
+		O.At[k] = At[B0];
+		O.Share[k] = Share[B0];
+		Sum += Share[B0];
+		At[B0] = -1;
+	}
+	if (Sum > 0)
+		for (float& x : O.Share) x /= Sum;
+	return O;
+}
+int32 FJfMesh::AddFrom(const FJfMesh& M, int32 i) // M may be this very mesh, so every value is copied first
+{
+	auto Take = [i](auto& To, const auto& From, auto Else)
+	{
+		if (From.IsValidIndex(i)) Else = From[i];
+		To.Add(MoveTemp(Else));
+	};
+	const bool bFlat = M.Flat.Num() > 0;
+	const FVector3f F = M.Worn(i);
+	Take(Pos, M.Pos, FVector3f::ZeroVector);
+	Take(UV0, M.UV0, FVector2f::ZeroVector);
+	Take(UV1, M.UV1, FVector2f::ZeroVector);
+	Take(UV2, M.UV2, FVector2f::ZeroVector);
+	Take(UV3, M.UV3, FVector2f::ZeroVector);
+	Take(Part, M.Part, (uint8)0);
+	Take(Weld, M.Weld, (int32)0);
+	Take(Ref, M.Ref, (int32)0);
+	Take(RefDist, M.RefDist, 0.f);
+	Take(Org, M.Org, (int32)0);
+	Take(Pair, M.Pair, (int32)-1);
+	Take(Seam, M.Seam, (int32)-1);
+	Take(Rim, M.Rim, (uint8)0);
+	Take(Src, M.Src, FJfMix());
+	if (bFlat || Flat.Num())
+	{
+		while (Flat.Num() < Pos.Num() - 1) Flat.Add(FVector3f(Pos[Flat.Num()]));
+		Flat.Add(F);
+	}
+	return Pos.Num() - 1;
+}
+int32 FJfMesh::AddBetween(const FJfMesh& M, int32 a, int32 b, float F, const FVector& At, int32 InWeld)
+{
+	const int32 i = AddFrom(M, F < .5f ? a : b);
+	Pos[i] = FVector3f(At);
+	UV0[i] = FMath::Lerp(M.UV0[a], M.UV0[b], F);
+	UV1[i] = FMath::Lerp(M.UV1[a], M.UV1[b], F);
+	UV2[i] = FMath::Lerp(M.UV2[a], M.UV2[b], F);
+	UV3[i] = FMath::Lerp(M.UV3[a], M.UV3[b], F);
+	Weld[i] = InWeld;
+	Pair[i] = Seam[i] = -1;
+	Rim[i] = JfRimNone;
+	if (Flat.Num()) Flat[i] = FMath::Lerp(M.Worn(a), M.Worn(b), F);
+	if (Src.Num() && M.Src.Num()) Src[i] = FJfMix::Between(M.Src[a], M.Src[b], F);
+	return i;
+}
+void FJfMesh::Append(const FJfMesh& M, bool bAll)
+{
+	TArray<int32> Ren;
+	Ren.Init(-1, M.Num());
+	for (int32 t = 0; t < M.Slot.Num(); ++t)
+	{
+		const int32 a = M.Tri[t * 3], b = M.Tri[t * 3 + 1], c = M.Tri[t * 3 + 2];
+		if (!bAll && M.Rim.Num() && M.Rim[a] == JfRimFiller && M.Rim[b] == JfRimFiller && M.Rim[c] == JfRimFiller) continue;
+		for (int32 v : {a, b, c})
+		{
+			if (Ren[v] < 0) Ren[v] = AddFrom(M, v);
+			Tri.Add(Ren[v]);
+		}
+		Slot.Add(M.Slot[t]);
+	}
 }
 
 namespace
@@ -97,6 +237,8 @@ namespace
 		TArray<uint8> Part, Slot;
 		TArray<int32> Weld, Ref, Tri;
 		TArray<float> RefDist;
+		TArray<FJfMix> Src;
+		TSharedPtr<FJfSewn> Sewn;
 		int32 Welds = 0;
 		const void* Source = nullptr;
 	};
@@ -320,6 +462,45 @@ bool JfCutter::ReadPose(USkeletalMeshComponent* Body, const FJfInfo& Info, FJfMe
 		}
 		for (uint8& K : S->Slot) K = Order.IsValidIndex(K) ? Order[K] : K;
 		ReadKeys(Asset, N, S->Keys);
+		// how her clothes are sewn and held
+		TArray<FJfBone> Rested;
+		const FReferenceSkeleton& Sk = Asset->GetRefSkeleton();
+		auto RestOf = [&](int32 i)
+		{
+			FTransform T;
+			for (; i != INDEX_NONE; i = Sk.GetParentIndex(i)) T = T * Sk.GetRefBonePose()[i];
+			return T.GetLocation();
+		};
+		for (int32 b = 0; b < Sk.GetNum(); ++b)
+		{
+			if (Sk.GetBoneName(b).ToString().StartsWith(TEXT("Jiggle"))) continue;
+			FVector End = RestOf(b);
+			for (int32 c = b + 1; c < Sk.GetNum(); ++c)
+				if (Sk.GetParentIndex(c) == b && !Sk.GetBoneName(c).ToString().StartsWith(TEXT("Jiggle")))
+				{
+					End = RestOf(c);
+					break;
+				}
+			Rested.Add({RestOf(b), End, 1.f, Sk.GetBoneName(b)});
+		}
+		S->Sewn = JfLayers::Prepare(Info, P, S->Part, S->Weld, S->Welds, S->Tri, Rested);
+		// the ends of trousers made as one filled block lie inside her body. Nobody ever sees them, so they are left out here
+		TArray<int32> Tri;
+		TArray<uint8> Slot;
+		for (int32 t = 0; t < S->Slot.Num(); ++t)
+		{
+			if (S->Sewn->Lid[t]) continue;
+			Tri.Append({S->Tri[t * 3], S->Tri[t * 3 + 1], S->Tri[t * 3 + 2]});
+			Slot.Add(S->Slot[t]);
+		}
+		S->Tri = MoveTemp(Tri);
+		S->Slot = MoveTemp(Slot);
+		S->Src.SetNum(N);
+		for (int32 i = 0; i < N; ++i)
+		{
+			S->Src[i].At[0] = i;
+			S->Src[i].Share[0] = 1;
+		}
 	}
 	TArray<FMatrix44f> M;
 	Body->GetCurrentRefToLocalMatrices(M, 0);
@@ -335,8 +516,108 @@ bool JfCutter::ReadPose(USkeletalMeshComponent* Body, const FJfInfo& Info, FJfMe
 	Out.RefDist = S->RefDist;
 	Out.Tri = S->Tri;
 	Out.Slot = S->Slot;
+	Out.Org = S->Weld;
+	Out.Src = S->Src;
+	Out.Flat.Reset();
+	Out.Pair.SetNumUninitialized(Out.Part.Num());
+	Out.Seam.SetNumUninitialized(Out.Part.Num());
+	Out.Rim.SetNumZeroed(Out.Part.Num());
+	for (int32 i = 0; i < Out.Part.Num(); ++i)
+	{
+		Out.Pair[i] = S->Sewn->Pair[S->Weld[i]];
+		Out.Seam[i] = S->Sewn->Seam[S->Weld[i]];
+	}
 	OutWelds = S->Welds;
 	return Out.Pos.Num() == Out.Part.Num();
+}
+const FJfSewn* JfCutter::Sewn(const USkeletalMeshComponent* Body)
+{
+	const USkeletalMesh* Asset = Body ? Body->GetSkeletalMeshAsset() : nullptr;
+	const TSharedPtr<FStatic>* S = Asset ? Known.Find(FObjectKey(Asset)) : nullptr;
+	return S && *S ? (*S)->Sewn.Get() : nullptr;
+}
+
+// ------------------------------------------------------------------------------------------------ following the bones
+bool FJfFollow::Init(USkeletalMeshComponent* Body, const TArray<FJfMix>& In)
+{
+	const USkeletalMesh* Asset = Body ? Body->GetSkeletalMeshAsset() : nullptr;
+	const FSkeletalMeshRenderData* RD = Body ? Body->GetSkeletalMeshRenderData() : nullptr;
+	const TSharedPtr<FStatic>* S = Asset ? Known.Find(FObjectKey(Asset)) : nullptr;
+	if (!RD || !S || !*S) return false;
+	const FSkeletalMeshLODRenderData& L = RD->LODRenderData[0];
+	const FSkinWeightVertexBuffer& Skin = *Body->GetSkinWeightBuffer(0);
+	Points = In;
+	TMap<int32, int32> Ren;
+	TArray<int32> Used;
+	for (FJfMix& M : Points)
+		for (int32 k = 0; k < 3; ++k)
+		{
+			if (M.At[k] < 0) continue;
+			const int32* n = Ren.Find(M.At[k]);
+			M.At[k] = n ? *n : Ren.Add(M.At[k], Used.Add(M.At[k]));
+		}
+	for (int32 v : Used)
+	{
+		Rest.Add(L.StaticVertexBuffers.PositionVertexBuffer.VertexPosition(v));
+		FHold H;
+		H.First = Bone.Num();
+		for (const FSkelMeshRenderSection& Sec : L.RenderSections)
+		{
+			if (v < (int32)Sec.BaseVertexIndex || v >= (int32)(Sec.BaseVertexIndex + Sec.NumVertices)) continue;
+			for (uint32 k = 0; k < Skin.GetMaxBoneInfluences(); ++k)
+			{
+				const float W = Skin.GetBoneWeight(v, k);
+				if (W <= 0) continue;
+				Bone.Add(Sec.BoneMap[Skin.GetBoneIndex(v, k)]);
+				Weight.Add(W);
+				++H.Num;
+			}
+			break;
+		}
+		float Sum = 0;
+		for (int32 k = 0; k < H.Num; ++k) Sum += Weight[H.First + k];
+		for (int32 k = 0; k < H.Num; ++k) Weight[H.First + k] /= FMath::Max(Sum, 1e-6f);
+		Hold.Add(H);
+	}
+	for (const FShapeKey& K : (*S)->Keys)
+	{
+		FKey Q;
+		Q.Name = K.Name;
+		for (int32 i = 0; i < K.At.Num(); ++i)
+			if (const int32* n = Ren.Find(K.At[i]))
+			{
+				Q.At.Add(*n);
+				Q.Move.Add(K.Move[i]);
+			}
+		if (Q.At.Num()) Keys.Add(MoveTemp(Q));
+	}
+	return true;
+}
+void FJfFollow::Now(USkeletalMeshComponent* Body, const TArray<FMatrix44f>& Bones, TArray<FVector3f>& Out)
+{
+	Moved = Rest;
+	for (const FKey& K : Keys)
+	{
+		const float On = Body->GetMorphTarget(K.Name);
+		if (FMath::Abs(On) < 1e-4f) continue;
+		for (int32 i = 0; i < K.At.Num(); ++i) Moved[K.At[i]] += K.Move[i] * On;
+	}
+	Placed.SetNumUninitialized(Rest.Num());
+	for (int32 i = 0; i < Rest.Num(); ++i)
+	{
+		FVector3f P = FVector3f::ZeroVector;
+		for (int32 k = Hold[i].First, End = k + Hold[i].Num; k < End; ++k) P += FVector3f(Bones[Bone[k]].TransformPosition(Moved[i])) * Weight[k];
+		Placed[i] = P;
+	}
+	Out.SetNumUninitialized(Points.Num());
+	for (int32 i = 0; i < Points.Num(); ++i)
+	{
+		const FJfMix& M = Points[i];
+		FVector3f P = Placed[M.At[0]] * M.Share[0];
+		if (M.At[1] >= 0) P += Placed[M.At[1]] * M.Share[1];
+		if (M.At[2] >= 0) P += Placed[M.At[2]] * M.Share[2];
+		Out[i] = P;
+	}
 }
 
 namespace
@@ -354,6 +635,7 @@ namespace
 		bool bCut = false;
 	};
 	using FLine = TArray<FVector2D>;
+	constexpr double JfLightDepth = 1.6; // a light slash goes this far past the first skin it meets, in cm
 
 	/** Joins loose segments into outlines. Outlines with a gap, left by an earlier cut, are closed with a straight line. */
 	void Chain(const FLoop& L, const TMap<int32, FVector2D>& P, TArray<FLine>& Fill, TArray<TPair<FVector2D, FVector2D>>& Edge)
@@ -462,6 +744,12 @@ namespace
 					}
 				Hit.Sort([](const TPair<double, int32>& a, const TPair<double, int32>& b) { return a.Key < b.Key; });
 				int32 Wind = 0;
+				for (const auto& Q : Hit) Wind += Q.Value;
+				if (Hit.Num() % 2 || Wind) // the outline has a gap on this row: take the row below, or a needle would stick out
+				{
+					if (y) FMemory::Memcpy(&Mask[y * W], &Mask[(y - 1) * W], W);
+					continue;
+				}
 				for (int32 i = 0; i + 1 < Hit.Num(); ++i)
 				{
 					Wind += Hit[i].Value;
@@ -543,16 +831,9 @@ namespace
 					Img[i] = K;
 				}
 		}
-		Out.Texture = UTexture2D::CreateTransient(W, H, PF_B8G8R8A8);
-		if (!Out.Texture) return false;
-		Out.Texture->SRGB = true;
-		Out.Texture->Filter = TF_Bilinear;
-		Out.Texture->AddressX = Out.Texture->AddressY = TA_Clamp;
-		Out.Texture->NeverStream = true;
-		FTexture2DMipMap& Mip = Out.Texture->GetPlatformData()->Mips[0];
-		FMemory::Memcpy(Mip.BulkData.Lock(LOCK_READ_WRITE), Img.GetData(), W * H * 4);
-		Mip.BulkData.Unlock();
-		Out.Texture->UpdateResource();
+		Out.Art = MoveTemp(Img);
+		Out.Wide = W;
+		Out.High = H;
 		const FVector A = C + X * Lo.X + Y * Lo.Y, B = C + X * Hi.X + Y * Lo.Y, D = C + X * Hi.X + Y * Hi.Y, E = C + X * Lo.X + Y * Hi.Y;
 		Out.Pos = {A, B, D, A, D, E};
 		Out.UV = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
@@ -562,6 +843,9 @@ namespace
 	bool ClipCap(const FJfCap& In, const FVector& C, const FVector& N, bool bFront, FJfCap& Out)
 	{
 		Out.Texture = In.Texture;
+		Out.Art = In.Art;
+		Out.Wide = In.Wide;
+		Out.High = In.High;
 		Out.Normal = In.Normal;
 		const double Sg = bFront ? 1 : -1;
 		struct FV
@@ -594,8 +878,23 @@ namespace
 	}
 } // namespace
 
+void FJfCap::Bake()
+{
+	if (Texture || Art.Num() != Wide * High || !Art.Num()) return;
+	Texture = UTexture2D::CreateTransient(Wide, High, PF_B8G8R8A8);
+	if (!Texture) return;
+	Texture->SRGB = true;
+	Texture->Filter = TF_Bilinear;
+	Texture->AddressX = Texture->AddressY = TA_Clamp;
+	Texture->NeverStream = true;
+	FTexture2DMipMap& Mip = Texture->GetPlatformData()->Mips[0];
+	FMemory::Memcpy(Mip.BulkData.Lock(LOCK_READ_WRITE), Art.GetData(), Art.Num() * sizeof(FColor));
+	Mip.BulkData.Unlock();
+	Texture->UpdateResource();
+	Art.Empty();
+}
 bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJfBone>& Bones, const FJfInfo& Info, const FVector& C,
-				   const FVector& RayA, const FVector& RayB, float Reach, int32& Welds, TArray<FJfChunk>& Out, FVector& N)
+				   const FVector& RayA, const FVector& RayB, float Reach, bool bHeavy, int32& Welds, TArray<FJfChunk>& Out, FJfWear& Wear, FVector& N)
 {
 	const FVector Fan = RayA ^ RayB;
 	if (Fan.Size() < .02) return false;
@@ -632,6 +931,7 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 		int32 W;
 	};
 	TArray<FMid> Mid;
+	TArray<int32> MidOf; // one split edge for every new weld
 	TMap<uint64, int32> EdgeV, EdgeW;
 	TMap<int32, FVector> At;
 	TArray<FSeg> Seg;
@@ -657,6 +957,7 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 			W = NW++;
 			EdgeW.Add(KW, W);
 			At.Add(W, FMath::Lerp(FVector(G.Pos[Lo]), FVector(G.Pos[Hi]), (double)F));
+			MidOf.Add(Mid.Num());
 		}
 		const int32 I = NV + Mid.Add({Lo, Hi, F, W});
 		EdgeV.Add(K, I);
@@ -725,28 +1026,117 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 		U.Join(a, WOf(Tri[t * 3 + 1]) * 2 + s);
 		U.Join(a, WOf(Tri[t * 3 + 2]) * 2 + s);
 	}
-	bool bAny = false;
-	for (auto& L : Loops)
+	const int32 NewW = NW - Welds;
+	TArray<bool> Torn; // new points where the blade really parted things
+	Torn.Init(false, NewW);
+	TArray<uint8> PartW;
+	PartW.SetNumZeroed(NewW);
+	for (const FSeg& S : Seg) PartW[S.A - Welds] = PartW[S.B - Welds] = S.Part;
+	auto Worn = [&](uint8 P) { return Info.Parts[P].bWorn; };
+	// a light slash stops at the first skin or underwear along every line of sight
+	constexpr int32 Bins = 400;
+	TArray<double> Stop;
+	const FVector Side0 = N ^ A;
+	const double Arc = FMath::Max(1e-3, (double)FMath::Atan2(B | Side0, B | A));
+	auto BinOf = [&](const FVector& V)
+	{ return FMath::Clamp((int32)FMath::FloorToInt((FMath::Atan2(V | Side0, V | A) / Arc * .94 + .03) * Bins), 0, Bins - 1); };
+	if (!bHeavy)
 	{
-		L.Value.bCut = L.Value.In * 2 > L.Value.Seg.Num();
-		if (L.Value.bCut)
-			bAny = true;
-		else
-			for (const FSeg& S : L.Value.Seg)
+		Stop.Init(1e9, Bins);
+		for (const FSeg& S : Seg)
+			if (Info.Parts[S.Part].bBody || Info.Parts[S.Part].bFlesh || Info.Parts[S.Part].bUnder)
 			{
-				U.Join(S.A * 2, S.A * 2 + 1);
-				U.Join(S.B * 2, S.B * 2 + 1);
+				const FVector P = At[S.A] - C, Q = At[S.B] - C;
+				for (int32 k = 0; k <= 8; ++k)
+				{
+					const FVector V = P + (Q - P) * (k / 8.);
+					double& D0 = Stop[BinOf(V)];
+					D0 = FMath::Min(D0, V.Size());
+				}
 			}
 	}
-	if (!bAny) return false;
-	TSet<int32> Torn;
-	for (auto& L : Loops)
-		if (L.Value.bCut)
-			for (const FSeg& S : L.Value.Seg)
+	bool bAny = false, bBond = false;
+	for (auto& K : Loops)
+	{
+		FLoop& L = K.Value;
+		const bool bMost = L.In * 2 > L.Seg.Num();
+		if (!Worn(L.Part))
+		{
+			L.bCut = bHeavy && bMost;
+			if (Info.Parts[L.Part].bUnder)
 			{
-				Torn.Add(U.Find(S.A * 2));
-				Torn.Add(U.Find(S.A * 2 + 1));
+				L.bCut = false; // decided below, once it is known how the body comes apart
+				bBond |= bHeavy && bMost;
 			}
+			else if (L.bCut)
+				for (const FSeg& S : L.Seg) Torn[S.A - Welds] = Torn[S.B - Welds] = true;
+			continue;
+		}
+		for (const FSeg& S : L.Seg)
+			for (int32 W : {S.A, S.B})
+			{
+				const FVector V = At[W] - C;
+				if (bHeavy ? bMost || Near(At[W]) : Near(At[W]) && V.Size() < Stop[BinOf(V)] + JfLightDepth) Torn[W - Welds] = true;
+			}
+	}
+	auto Mend = [&](int32 w) { U.Join((Welds + w) * 2, (Welds + w) * 2 + 1); };
+	for (int32 w = 0; w < NewW; ++w)
+		if (!Torn[w] && !Info.Parts[PartW[w]].bUnder) Mend(w);
+	// underwear is only ever cut together with the body under it
+	auto Parted = [&](const FVector& P) // did the body come apart at the cut point closest to P
+	{
+		double Bd = 25;
+		bool bApart = false;
+		for (int32 w = 0; w < NewW; ++w)
+		{
+			const FJfPart& Q = Info.Parts[PartW[w]];
+			if (!Q.bBody && !Q.bFlesh) continue;
+			const double d = FVector::DistSquared(At[Welds + w], P);
+			if (d >= Bd) continue;
+			Bd = d;
+			bApart = Torn[w] && U.Find((Welds + w) * 2) != U.Find((Welds + w) * 2 + 1);
+		}
+		return bApart;
+	};
+	for (auto& K : Loops)
+	{
+		FLoop& L = K.Value;
+		if (!Info.Parts[L.Part].bUnder) continue;
+		int32 Apart = 0, All = 0;
+		if (bBond)
+			for (const FSeg& S : L.Seg)
+			{
+				const FMid& M = Mid[MidOf[S.A - Welds]];
+				const int32 Ra = G.Ref[M.Lo], Rb = G.Ref[M.Hi];
+				if (D[Ra] == None || D[Rb] == None || (D[Ra] > 0) == (D[Rb] > 0)) continue; // both on one side of the blade: says nothing
+				++All;
+				Apart += U.Find(Ra * 2 + (D[Ra] > 0)) != U.Find(Rb * 2 + (D[Rb] > 0));
+			}
+		if (bBond && All < 3) // too few to tell, so look at the body right under it
+			for (int32 i = 0; i < L.Seg.Num(); i += FMath::Max(1, L.Seg.Num() / 9))
+			{
+				++All;
+				Apart += Parted(At[L.Seg[i].A]);
+			}
+		L.bCut = Apart * 2 > All;
+		if (L.bCut)
+			for (const FSeg& S : L.Seg) Torn[S.A - Welds] = Torn[S.B - Welds] = true;
+	}
+	bool bClothes = false;
+	for (int32 w = 0; w < NewW; ++w)
+	{
+		bAny |= Torn[w];
+		bClothes |= Torn[w] && Worn(PartW[w]);
+		if (!Torn[w] && Info.Parts[PartW[w]].bUnder) Mend(w);
+	}
+	if (!bAny) return false;
+	TSet<int32> TornSet;
+	for (int32 w = 0; w < NewW; ++w)
+		if (Torn[w])
+		{
+			TornSet.Add(U.Find((Welds + w) * 2));
+			TornSet.Add(U.Find((Welds + w) * 2 + 1));
+		}
 	// clothes, hair and gear go with the flesh they sit on
 	struct FIsle
 	{
@@ -757,6 +1147,7 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 	TMap<int32, FIsle> Isles;
 	for (int32 t = 0; t < Total; ++t)
 	{
+		if (Worn(PartOf(Tri[t * 3]))) continue; // clothes are judged by JfLayers
 		const int32 R = U.Find(WOf(Tri[t * 3]) * 2 + Side[t]);
 		FIsle& I = Isles.FindOrAdd(R);
 		if (!I.V.Num())
@@ -805,7 +1196,7 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 		};
 		const FJfPart& Q = Info.Parts[O.Part];
 		int32 K = Best(Strong);
-		if (K < 0 && Torn.Contains(O.R)) return;
+		if (K < 0 && TornSet.Contains(O.R) && !Q.bUnder) return;
 		if (K >= 0 && Q.Kind == TEXT("Cloth"))
 		{
 			const int32 Lead = Strong[K];
@@ -839,13 +1230,15 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 		TMap<int32, int32> Fast;
 		for (int32 t = 0; t < Total; ++t)
 		{
+			if (Worn(PartOf(Tri[t * 3]))) continue;
 			const int32 R = U.Find(WOf(Tri[t * 3]) * 2 + Side[t]);
 			int32* K = Fast.Find(R);
 			if (!K) K = &Fast.Add(R, Top(R));
 			Comp.FindOrAdd(*K).Add(t);
 		}
 	}
-	if (Comp.Num() < 2) return false;
+	if (Comp.Num() < 2 && !bClothes) return false;
+	TMap<int32, int32> ChunkOf;
 	const FVector X = (N ^ (FMath::Abs(N.Z) < .9 ? FVector::UpVector : FVector::ForwardVector)).GetSafeNormal(), Y = N ^ X;
 	TArray<int32> Remap;
 	Remap.Init(-1, NV + Mid.Num());
@@ -860,6 +1253,7 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 				break;
 			}
 		if (!bMeat && List.Num() < 14 && Comp.Num() > 2) continue;
+		ChunkOf.Add(K.Key, Out.Num());
 		FJfChunk& H = Out.AddDefaulted_GetRef();
 		FJfMesh& M = H.Mesh;
 		H.bFront = Side[List[0]] != 0;
@@ -879,30 +1273,11 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 		{
 			Remap[i] = -1;
 			if (i < NV)
-			{
-				M.Pos.Add(G.Pos[i]);
-				M.UV0.Add(G.UV0[i]);
-				M.UV1.Add(G.UV1[i]);
-				M.UV2.Add(G.UV2[i]);
-				M.UV3.Add(G.UV3[i]);
-				M.Part.Add(G.Part[i]);
-				M.Weld.Add(G.Weld[i]);
-				M.Ref.Add(G.Ref[i]);
-				M.RefDist.Add(G.RefDist[i]);
-			}
+				M.AddFrom(G, i);
 			else
 			{
 				const FMid& Q = Mid[i - NV];
-				const int32 S = Q.F < .5f ? Q.Lo : Q.Hi;
-				M.Pos.Add(FVector3f(At[Q.W]));
-				M.UV0.Add(FMath::Lerp(G.UV0[Q.Lo], G.UV0[Q.Hi], Q.F));
-				M.UV1.Add(FMath::Lerp(G.UV1[Q.Lo], G.UV1[Q.Hi], Q.F));
-				M.UV2.Add(FMath::Lerp(G.UV2[Q.Lo], G.UV2[Q.Hi], Q.F));
-				M.UV3.Add(FMath::Lerp(G.UV3[Q.Lo], G.UV3[Q.Hi], Q.F));
-				M.Part.Add(G.Part[S]);
-				M.Weld.Add(Q.W);
-				M.Ref.Add(G.Ref[S]);
-				M.RefDist.Add(G.RefDist[S]);
+				M.AddBetween(G, Q.Lo, Q.Hi, Q.F, At[Q.W], Q.W);
 			}
 		}
 		for (const FJfCap& Cp : Caps)
@@ -940,7 +1315,7 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 		{
 			TArray<const FLoop*> Ls;
 			for (auto& L : Loops)
-				if (L.Value.bCut && Top(U.Find(L.Value.Seg[0].A * 2 + s)) == K.Key) Ls.Add(&L.Value);
+				if (L.Value.bCut && !Worn(L.Value.Part) && Top(U.Find(L.Value.Seg[0].A * 2 + s)) == K.Key) Ls.Add(&L.Value);
 			FJfCap Cp;
 			if (Ls.Num() && PaintCap(Ls, At, C, N, X, Y, Bones, Info, Cp))
 			{
@@ -949,6 +1324,58 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 			}
 		}
 	}
-	Welds = NW;
-	return Out.Num() > 1;
+	// the clothes, with every point on a cut edge once for each side
+	TArray<uint8> Layer; // 1: this garment was touched, or the belt that holds it was
+	Layer.SetNumZeroed(Info.Layers.Num());
+	const bool bApart = ChunkOf.Num() > 1 || !Out.Num();
+	for (int32 w = 0; w < NewW; ++w)
+		if (Torn[w] && Worn(PartW[w])) Layer[Info.Parts[PartW[w]].Layer] = 1;
+	for (int32 k = 0; k < Layer.Num(); ++k)
+		if (Info.Layers[k].Under >= 0 && Layer[Info.Layers[k].Under] == 1 && !Layer[k]) Layer[k] = 2;
+	for (int32 k = 0; k < Layer.Num(); ++k)
+		if (Info.Layers[k].Under >= 0 && Layer[k] && !Layer[Info.Layers[k].Under])
+			Layer[Info.Layers[k].Under] = 3; // comes along so the garment can feel it
+	TMap<int64, int32> Done;
+	FJfMesh& M = Wear.Mesh;
+	for (int32 t = 0; t < Total; ++t)
+	{
+		const FJfPart& P = Info.Parts[PartOf(Tri[t * 3])];
+		if (!P.bWorn || (!bApart && !Layer[P.Layer])) continue;
+		M.Slot.Add(Slot[t]);
+		for (int32 k = 0; k < 3; ++k)
+		{
+			const int32 i = Tri[t * 3 + k], s = Side[t];
+			const bool bCut = i >= NV && Torn[Mid[i - NV].W - Welds];
+			const int64 Key = (int64)i * 2 + (bCut ? s : 0);
+			if (const int32* n = Done.Find(Key))
+			{
+				M.Tri.Add(*n);
+				continue;
+			}
+			int32 n;
+			if (i < NV)
+			{
+				n = M.AddFrom(G, i);
+				const bool bHere = D[G.Weld[i]] > 0; // what lies on the other side of the blade is no longer next to it
+				for (TArray<int32>* L : {&M.Pair, &M.Seam})
+				{
+					int32& w = (*L)[n];
+					if (w >= 0 && (!D.IsValidIndex(w) || D[w] == None || (D[w] > 0) != bHere)) w = -1;
+				}
+			}
+			else
+			{
+				const FMid& Q = Mid[i - NV];
+				n = M.AddBetween(G, Q.Lo, Q.Hi, Q.F, At[Q.W], Q.W + (bCut && s ? NewW : 0));
+				if (bCut) M.Rim[n] = s ? JfRimNewUp : JfRimNewDown;
+			}
+			Done.Add(Key, n);
+			M.Tri.Add(n);
+			const int32 R = M.Ref[n];
+			const int32* H = D.IsValidIndex(R) && D[R] != None ? ChunkOf.Find(Top(U.Find(R * 2 + (D[R] > 0)))) : nullptr;
+			Wear.Host.Add(H ? *H : -1);
+		}
+	}
+	Welds = NW + NewW;
+	return true;
 }

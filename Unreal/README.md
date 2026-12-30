@@ -8,11 +8,13 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 
 | Key | What it does |
 |---|---|
-| Left click | Slash. Move the mouse as you click to choose the direction |
-| Hold right click | Slow down and turn the cutting line, then left click |
+| Left click | Light slash: cuts clothes and armor, never the body. Move the mouse as you click to choose the direction |
+| Hold left click 0.35 s, let go | Heavy slash: through everything |
+| Hold right click | Slow down and turn the cutting line, then left click for a heavy cut |
 | 1 / 2 | Sword / foam ball |
 | T | Plain or textured |
 | F | Slow motion |
+| B | Blood on or off. Off at first, and remembered |
 | H / G | Hop / stretch the arms |
 | R | Put everyone back together |
 | WASD, Space | Move, jump |
@@ -23,6 +25,10 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | `JfCutter` | Cuts a character or a piece of one anywhere, and paints the cut face. Same rules as `Tools/slicing/slicer.py` |
 | `JfFighter` | A test target (`AJfFighter`) and the pieces she falls into (`AJfPiece`) |
 | `JfSoft` | Live movement of the chest and backside. All feel numbers are in `FJfSoftTune` at the top of `JfSoft.h`. `Tools/shared/soft_spring.py` does the same sums and tests them |
+| `JfLayers` | Which clothes still hold after a cut, and which come loose. Same rules as `Tools/slicing/layers.py` |
+| `JfDrape` | Soft cloth for cut clothes. Same rules as `Tools/slicing/drape.py` |
+| `JfGarment`, `JfWear.cpp` | A cut garment on her, on a piece of her or on the floor, and the code that hangs it there |
+| `JfBlood` | The blood setting and a small cartoon splash |
 | `JfPlayer` | First-person sword and foam ball, on-screen help, and the self-test |
 
 Tuning numbers sit at the top of `JfPlayer.cpp`: reach, swing time and field of view.
@@ -35,4 +41,4 @@ If it says it cannot find `NetFxSDK`, install Microsoft's ".NET Framework 4.8 De
 After editing, run `clang-format -i *.cpp *.h`. The style file is next to the code.
 
 ## Test
-Add `-game -RenderOffscreen -JfTest` and it plays by itself and saves pictures in `Saved/JfTest`. Lines with `JonF soft` in the log show how far each soft part is from rest, in cm, after a landing, a knock and a ball.
+Add `-game -RenderOffscreen -JfTest` and it plays by itself and saves pictures in `Saved/JfTest`. Pictures 30 to 34 show clothes coming apart. Lines with `JonF layer` say what still held after each cut, and lines with `JonF cloth` give the points and milliseconds of each garment. Lines with `JonF soft` in the log show how far each soft part is from rest, in cm, after a landing, a knock and a ball.

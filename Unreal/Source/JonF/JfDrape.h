@@ -1,0 +1,91 @@
+#pragma once
+#include "JfLayers.h"
+
+/** What cloth can lie on: points spread over a body, or a piece of one, with the way out. They sit in the space of the body and move with it. */
+struct FJfCloud
+{
+	/** Takes skin, underwear and clothes out of a mesh. Gone: welds of clothes that hang loose, so nothing lies on them. */
+	void Build(const FJfInfo& Info, const FJfMesh& M, const TSet<int32>& Gone);
+	/** The closest point on something that lies further in than Order. Out: which way leads off it. */
+	bool Closest(const FVector3f& V, int32 Order, FVector3f& At, FVector3f& Out) const;
+	/** For a moving body: new places for all points. */
+	void Move(const TArray<FVector3f>& Place);
+	FBox Box = FBox(ForceInit);
+	TArray<FJfMix> Src; // so the points can follow the bones
+	int32 Num() const { return P.Num(); }
+
+private:
+	TArray<FVector3f> P, N;
+	TArray<int32> Order_;
+	TArray<FIntVector> Tri; // two neighbors of each point, to turn its direction with the body
+	FJfNear Near;
+};
+/** One thing a garment can touch: its points, and where it is now. */
+struct FJfTouch
+{
+	const FJfCloud* Cloud = nullptr;
+	FTransform At;
+};
+
+/** Soft cloth for clothes that were cut (CHR-10). Tools/slicing/drape.py does the same sums. Change both or neither.
+ * Position based: in every step the points fall, then the links between them, the pins, her skin and the floor push them back into place. Everything
+ * is in the world, relative to Origin. */
+class FJfCloth
+{
+public:
+	/** Home: where every point of the net belongs, in the world. Start: where it is now, or empty. */
+	void Begin(const FJfIsle& Isle, EJfStuff Stuff, int32 InOrder, const TArray<FVector>& Home, const TArray<FVector>& Start, const FVector& Push);
+	/** Moves on by Dt. Home may have moved since. */
+	void Step(float Dt, const TArray<FVector>& Home, const TArray<FJfTouch>& Touch, float Floor);
+	/** Works out how far each point has turned. Needed before Place. */
+	void Turn();
+	/** Where a drawn point is. Worn: where it would be if nothing had been cut, in the world. */
+	FVector Place(const FJfBind& B, const FVector& Worn) const;
+	FVector Facing(const FJfBind& B, const FVector& Normal) const;
+	/** The turn and place of a small hard part. */
+	void PlaceRides(const TArray<FJfRide>& Rides);
+	/** Lifts drawn points out of the body and the floor. The net is coarse, so round shapes could show between its points. */
+	void KeepOut(TArray<FVector>& P, const TArray<FVector>& N, const TArray<FJfBind>& B, const TArray<FJfTouch>& Touch, float Floor);
+	bool bAsleep = false;
+	float Age = 0;
+	double Ms = 0, Worst = 0; // time the last step took, and the longest
+	int32 Free = 0;			  // points that move
+	void Wake()
+	{
+		bAsleep = false;
+		Calm = 0;
+		Age = FMath::Min(Age, 3.f);
+	}
+	/** For checks: the most any link is stretched. */
+	float Stretch() const;
+	FVector Middle() const;
+
+private:
+	struct FTurn // three rows
+	{
+		FVector3f X = FVector3f(1, 0, 0), Y = FVector3f(0, 1, 0), Z = FVector3f(0, 0, 1);
+		FVector3f operator*(const FVector3f& V) const { return FVector3f(X | V, Y | V, Z | V); }
+	};
+	void TurnOne(const TArray<FVector3f>& From, const TArray<FVector3f>& To, int32 i, const TArray<int32>& Around, int32 First, int32 End, FTurn& R,
+				 int32 Rounds) const;
+	void Match(TArray<FVector3f>& Q);
+	FVector Origin = FVector::ZeroVector;
+	TArray<FVector3f> X, V, H, Pin, Out, At, Off; // now, speed, home, last target, way out, skin below, its way out
+	TArray<float> Alive, Hold, Need, Clear, LinkLen, FoldLen;
+	TArray<FIntPoint> Link, Fold;
+	TArray<int32> NearAt, NearTo, All;
+	TArray<FTurn> R;
+	TArray<FVector3f> SkinAt, SkinOff; // by drawn point
+	TArray<uint8> bSkin;
+	int32 Round = 0;
+	struct FRide
+	{
+		FTurn R;
+		FVector3f From = FVector3f::ZeroVector, To = FVector3f::ZeroVector;
+	};
+	TArray<FRide> Rides_;
+	FTurn Whole;
+	float Bend = .05f, Squash = .35f, Peel = 1.6f, Drag = 1.1f, Calm = 0, Left = 0;
+	int32 Order = 1;
+	bool bHard = false;
+};

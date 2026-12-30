@@ -1,7 +1,7 @@
 """The guild smith: a tall, strong enchanter with small horns. Body: the 'strong' type. Hair: hair.py, style 'shag'. Every piece is separate, closed and removable."""
 import sys, pathlib; sys.path.append(str(pathlib.Path(__file__).resolve().parent.parent/"brawler"))
 from paint import *
-import paint as PT, hair as HR, slice_ready, json, os
+import paint as PT, hair as HR, slice_ready, cover, json, os
 SKIN = "a4684a"; tone(SKIN,blush="c65a48",light="cf9468",shade="7c4a38"); PT.LIP[:] = [rgb("7d2f34"),rgb("a14a48"),rgb("e09a86")]
 A0, F0, HD = J["Arm"], J["ForeArm"], J["Hand"]; q_ = lambda P: np.stack([absx(P),Y_(P),Z_(P)],-1); al = lambda P: (q_(P)-HD)@d2; al2 = lambda P: (q_(P)-A0)@d1
 noarm = lambda v: skin(v,noarm=True); gl = lambda P: sm(d_arm(P),d_hand(P),.012)
@@ -28,8 +28,7 @@ def outfit():
     shirt = shell(d_trunk,.0080,.004,lambda P: np.maximum(np.maximum(y(.5500)-Y_(P),Y_(P)-y(.8400)),hole(P))); sm_part("Shirt_D0",shirt,(0,.92,-.17),(.22,1.47,.21),.0044,9000,"Shirt",W=noarm)
     sm_part("Shirt_Collar",shell(d_body,.0110,.003,lambda P: np.maximum(np.abs(Y_(P)-y(.8330))-.0125,absx(P)-.0470)),(0,1.39,-.09),(.07,1.47,.06),.0030,700,"Trim",W=noarm,smooth=False,ol=.0020)
     # trousers, tucked into the boots
-    us = ((.505,.008),(.440,.012),(.360,.016),(.290,.020),(.235,.020),(.190,.012)); lg = lambda P: path(P,[(lc(u)+V(.003,0,0),lr(u)+b) for u, b in us],.05)
-    pb = lambda P: sm(np.maximum(d_under(P)-.0125,y(.452)-Y_(P)),lg(P),.026); pa = lambda P: np.maximum(np.maximum(pb(P),np.maximum(Y_(P)-y(.5640),y(.175)-Y_(P))),.0030-absx(P)*(Y_(P) < y(.470))-(Y_(P) >= y(.470))); sm_part("Pants_D0",pa,(0,.27,-.20),(.26,1.00,.17),.0050,4200,"Pants",W=noarm,smooth=False)
+    pa, pb = trousers(((.505,.008),(.440,.012),(.360,.016),(.290,.020),(.235,.020),(.190,.012)),.0125,.5640,.175,.003); pants_part("Pants_D0",pa,(0,.27,-.20),(.26,1.00,.17),7000)
     for s, n in ((1,"L"),(-1,"R")):                             # iron knee plates
         k = J["Leg"]*[s,1,1]; f = float(on((abs(k[0]),k[1]+.004,.12),.0085,pb)[0][2]); W_ = (lambda n_: (lambda v: only(n_+"Leg",v)*.5+only(n_+"UpLeg",v)*.5))("Left" if s > 0 else "Right"); hard(f"Knee_{n}",*boxm((k[0],k[1]+.004,f),(.076,.092,.020),rx(-.05),.78),W_,"Iron"); hard(f"Knee_{n}_Ridge",*boxm((k[0],k[1]+.004,f+.012),(.022,.080,.012),rx(-.05),.7),W_,"Trim",.0014)
     # leather apron: a bib and a split skirt that follows the thighs
@@ -84,6 +83,7 @@ def save(path_, dressed=True):
     head_extras(); S_ = spec(P); used = {p["tex"] for p in PARTS}; tex = {k: np.asarray(image(S_[k])) for k in used}; k_ = PETITE; z = lambda a: None if a is None else np.stack([a[:,0],-a[:,2],a[:,1]],1).astype(np.float32); arr = {}
     meta = {"name":P["name"],"label":"SK_Smith","shape":SH,"parts":[],"bones":[[n,par,(z(a[None])[0]*k_).tolist(),(z(b[None])[0]*k_).tolist()] for n,par,a,b in B],"tex":sorted(used),"mask":["Lids","Iris"]}
     cut_ = slice_ready.stamp([(p["name"],p["v"],p["t"]) for p in PARTS])
+    if dressed: cover.stamp([(p["name"],p["v"],p["t"]) for p in PARTS])
     for i, p in enumerate(PARTS):
         w, h, x0, y0 = S_[p["tex"]][1]; idx = np.argsort(-p["W"],1)[:,:4]; ww = np.take_along_axis(p["W"],idx,1); ww = ww/np.maximum(ww.sum(1,keepdims=True),1e-9); arr.update({f"{i}_v":z(p["v"])*k_,f"{i}_t":p["t"].astype(np.int32),f"{i}_uv":np.stack([(p["uv"][:,0]-x0)/w,(p["uv"][:,1]-y0)/h],1).astype(np.float32),f"{i}_wi":idx.astype(np.int16),f"{i}_ww":ww.astype(np.float32)})
         if p["n"] is not None: arr[f"{i}_n"] = z(p["n"])

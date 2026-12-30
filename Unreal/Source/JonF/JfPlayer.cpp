@@ -1,5 +1,6 @@
 #include "JfPlayer.h"
 #include "JfFighter.h"
+#include "JfBlood.h"
 #include "JfSoft.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -19,6 +20,7 @@
 #include "UnrealClient.h"
 
 static constexpr float JfReach = 240.f, JfSwing = .30f, JfFov = 90.f;
+static constexpr float JfHoldFor = .35f, JfSwingLight = .22f; // hold the click this long for a heavy swing. A light one is quicker
 
 // ------------------------------------------------------------------------------------------------ player
 AJfPlayer::AJfPlayer()
@@ -87,6 +89,8 @@ void AJfPlayer::SetupPlayerInputComponent(UInputComponent* In)
 	In->BindAxisKey(EKeys::Gamepad_LeftY, this, &AJfPlayer::Forward);
 	In->BindAxisKey(EKeys::Gamepad_LeftX, this, &AJfPlayer::Side);
 	In->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AJfPlayer::Fire);
+	In->BindKey(EKeys::LeftMouseButton, IE_Released, this, &AJfPlayer::FireUp);
+	In->BindKey(EKeys::B, IE_Pressed, this, &AJfPlayer::ToggleBlood);
 	In->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AJfPlayer::AimOn);
 	In->BindKey(EKeys::RightMouseButton, IE_Released, this, &AJfPlayer::AimOff);
 	In->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ACharacter::Jump);
@@ -159,37 +163,59 @@ void AJfPlayer::Fire()
 		return;
 	}
 	if (SwingT >= 0) return;
-	float A = AimAngle;
-	if (!bAim)
+	if (bAim) // an aimed cut is always a heavy one
 	{
-		if (Drift.Size() > 1.2f)
-			A = FMath::RadiansToDegrees(FMath::Atan2(Drift.Y, Drift.X));
-		else
-		{
-			A = bFlip ? 155.f : 25.f;
-			A = -A;
-			bFlip = !bFlip;
-		}
+		SwingAt(AimAngle, true);
+		return;
 	}
-	SwingAt(A);
+	Held = 0;
 }
-void AJfPlayer::SwingAt(float A)
+void AJfPlayer::FireUp()
 {
-	SwingAngle = A;
+	if (Held < 0) return;
+	const bool bHeavy = Held >= JfHoldFor;
+	Held = -1;
+	if (!bBall && SwingT < 0) SwingAt(PickAngle(), bHeavy);
+}
+float AJfPlayer::Charge() const
+{
+	return Held < 0 ? 0.f : FMath::Clamp(Held / JfHoldFor, 0.f, 1.f);
+}
+/** The way the mouse is moving, or left and right by turns. */
+float AJfPlayer::PickAngle()
+{
+	if (bAim) return AimAngle;
+	if (Drift.Size() > 1.2f) return FMath::RadiansToDegrees(FMath::Atan2(Drift.Y, Drift.X));
+	bFlip = !bFlip;
+	return bFlip ? -25.f : -155.f;
+}
+void AJfPlayer::SwingAt(float Angle, bool bHeavy)
+{
+	SwingAngle = Angle;
 	SwingT = 0;
 	bLanded = false;
+	bHeavySwing = bHeavy;
+	Held = -1;
+	const FVector O = Eye->GetComponentLocation(), F = Eye->GetForwardVector(), R = Eye->GetRightVector(), U = Eye->GetUpVector();
+	const float A = FMath::DegreesToRadians(SwingAngle);
+	const float Wide = bHeavySwing ? .62f : .42f;
+	const FVector D = R * FMath::Cos(A) + U * FMath::Sin(A), Ra = (F - D * Wide).GetSafeNormal(), Rb = (F + D * Wide).GetSafeNormal();
+	CutEye = O;
+	CutA = Ra;
+	CutB = Rb;
+	CutWay = D;
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) // the cut is worked out while the blade is still on its way
+		if (It->IsWhole() && FVector::Dist(It->GetActorLocation(), O) < JfReach + 250) It->Ready(O, Ra, Rb, JfReach, bHeavySwing);
 }
 void AJfPlayer::Land()
 {
-	const FVector O = Eye->GetComponentLocation(), F = Eye->GetForwardVector(), R = Eye->GetRightVector(), U = Eye->GetUpVector();
-	const float A = FMath::DegreesToRadians(SwingAngle);
-	const FVector D = R * FMath::Cos(A) + U * FMath::Sin(A), Ra = (F - D * .62).GetSafeNormal(), Rb = (F + D * .62).GetSafeNormal();
 	bool bHit = false;
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It)
-		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), O) < JfReach + 250) bHit |= It->Slash(O, Ra, Rb, D, JfReach);
+		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), CutEye) < JfReach + 250)
+			bHit |= It->Slash(CutEye, CutA, CutB, CutWay, JfReach, bHeavySwing);
 	if (bHit)
 	{
-		Freeze = .055f;
+		Freeze = bHeavySwing ? .055f : .03f;
 		Speed();
 	}
 }
@@ -216,6 +242,15 @@ void AJfPlayer::TogglePlain()
 	Note = bPlain ? TEXT("Plain models") : TEXT("Textured models");
 	NoteLeft = 1.5f;
 }
+void AJfPlayer::ToggleBlood()
+{
+	UJfSettings* S = UJfSettings::Get();
+	if (!S) return;
+	S->bBlood = !S->bBlood;
+	S->Keep();
+	Note = S->bBlood ? TEXT("Blood on") : TEXT("Blood off");
+	NoteLeft = 1.5f;
+}
 void AJfPlayer::ToggleSlow()
 {
 	bSlow = !bSlow;
@@ -237,6 +272,7 @@ void AJfPlayer::Tick(float Dt)
 	const float Real = FMath::Min(.05f, Dt / FMath::Max(GetWorldSettings()->GetEffectiveTimeDilation(), .001f));
 	Drift *= FMath::Exp(-Real * 14);
 	NoteLeft -= Real;
+	if (Held >= 0) Held += Real;
 	if (Freeze > 0)
 	{
 		Freeze -= Real;
@@ -266,17 +302,21 @@ void AJfPlayer::Tick(float Dt)
 		P = FVector(48, 0, -16) - S * 22;
 		D = (FVector(.35, 0, .25) - S).GetSafeNormal();
 	}
+	if (SwingT < 0) P += FVector(-14, 8, 6) * Charge(); // drawn back while the click is held
 	if (SwingT >= 0)
 	{
 		SwingT += Freeze > 0 ? Real * .15f : Real;
-		const float K = SwingT / JfSwing, A = FMath::DegreesToRadians(SwingAngle);
+		const float K = SwingT / (bHeavySwing ? JfSwing : JfSwingLight), A = FMath::DegreesToRadians(SwingAngle);
 		const FVector S(0, FMath::Cos(A), FMath::Sin(A));
 		const float E = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(K / .45f, 0.f, 1.f)),
 					G = K < .45f ? 1 : 1 - FMath::SmoothStep(0.f, 1.f, FMath::Clamp((K - .45f) / .55f, 0.f, 1.f));
 		const FVector Tip = FVector(120, 0, 0) + S * FMath::Lerp(-120.f, 120.f, E), H = FVector(40, 10, -22) + S * FMath::Lerp(-14.f, 14.f, E);
 		P = FMath::Lerp(P, H, G);
 		D = FMath::Lerp(D, (Tip - H).GetSafeNormal(), G).GetSafeNormal();
-		if (!bLanded && K > .22f)
+		bool bReady = true;
+		if (!bLanded && K > .22f && K < .8f) // if the sums need a little longer, it lands a few frames later instead of making the game wait
+			for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) bReady &= It->IsReady();
+		if (!bLanded && K > .22f && bReady)
 		{
 			bLanded = true;
 			Land();
@@ -392,16 +432,22 @@ void AJfHud::DrawHUD()
 		for (const FVector2D& D : {FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1)})
 			DrawLine(C.X + D.X * 7 * S, C.Y + D.Y * 7 * S, C.X + D.X * 14 * S, C.Y + D.Y * 14 * S, Ink, 2 * S);
 	}
-	const TCHAR* L[] = {TEXT("Left click: slash. Move the mouse as you click to choose the direction"),
-						TEXT("Hold right click: slow down and aim the cut, then left click"),
-						TEXT("1 sword   2 foam ball   T plain or textured   F slow motion"),
+	const TCHAR* L[] = {TEXT("Left click: light slash, cuts clothes and armor. Move the mouse as you click to choose the direction"),
+						TEXT("Hold left click, then let go: heavy slash, cuts through everything"),
+						TEXT("Hold right click: slow down and aim a heavy cut, then left click"),
+						TEXT("1 sword   2 foam ball   T plain or textured   F slow motion   B blood on or off"),
 						TEXT("H hop   G stretch   R put them back together   WASD move   Space jump")};
-	float Y = H - 124 * S;
+	float Y = H - 150 * S;
 	for (const TCHAR* X : L)
 	{
 		DrawText(X, FLinearColor(0, 0, 0, .6f), 25 * S, Y + 1.5f * S, F, 1.25f * S);
 		DrawText(X, Ink, 24 * S, Y, F, 1.25f * S);
 		Y += 26 * S;
+	}
+	if (P->Charge() > 0) // fills while the click is held, and turns orange when the swing will be heavy
+	{
+		DrawRect(FLinearColor(0, 0, 0, .45f), C.X - 31 * S, C.Y + 29 * S, 62 * S, 8 * S);
+		DrawRect(P->Charge() >= 1 ? Hot : Ink, C.X - 30 * S, C.Y + 30 * S, 60 * S * P->Charge(), 6 * S);
 	}
 	if (P->NoteLeft > 0)
 	{
@@ -469,7 +515,7 @@ void AJfGameMode::AutoTest()
 	Add(.5f, [&] { Shot(TEXT("02_plain")); });
 	Add(.3f, [&] { P->TogglePlain(); });
 	Add(.3f, [&] { Stand(F[0], 190, 20, -8); });
-	Add(.6f, [&] { P->SwingAt(-12); });
+	Add(.6f, [&] { P->SwingAt(-12, true); });
 	Add(.10f, [&] { Shot(TEXT("03_swing")); });
 	Add(.40f, [&] { Shot(TEXT("04_waist")); });
 	Add(2.4f, [&] { Stand(F[0], 230, 40, -30); });
@@ -477,25 +523,25 @@ void AJfGameMode::AutoTest()
 	Add(.3f, [&] { Stand(F[1], 180, -15, -2); });
 	Add(.5f, [&] { P->ThrowBall(); });
 	Add(.12f, [&] { Shot(TEXT("06_ball")); });
-	Add(.6f, [&] { P->SwingAt(-80); });
+	Add(.6f, [&] { P->SwingAt(-80, true); });
 	Add(.35f, [&] { Shot(TEXT("07_down")); });
-	Add(.5f, [&] { P->SwingAt(20); });
+	Add(.5f, [&] { P->SwingAt(20, true); });
 	Add(1.8f, [&] { Shot(TEXT("08_again")); });
 	Add(.6f, [&] { P->ResetAll(); });
 	Add(.6f, [&] { P->HopAll(); });
 	Add(.62f, [&] { Shot(TEXT("09_hop")); });
 	Add(6.2f, [&] { P->TogglePlain(); });
 	Add(.1f, [&] { Stand(F[0], 170, -30, -20); });
-	Add(.4f, [&] { P->SwingAt(8); });
+	Add(.4f, [&] { P->SwingAt(8, true); });
 	Add(.5f, [&] { Shot(TEXT("10_plain_waist")); });
 	Add(1.6f, [&] { Shot(TEXT("11_plain_landed")); });
 	Add(.3f, [&] { P->TogglePlain(); });
 	Add(.1f, [&] { Shot(TEXT("12_textured_landed")); });
 	Add(.3f, [&] { Stand(F[1], 190, 200, -12); });
-	Add(.4f, [&] { P->SwingAt(-35); });
+	Add(.4f, [&] { P->SwingAt(-35, true); });
 	Add(.6f, [&] { Shot(TEXT("13_back")); });
-	Add(.4f, [&] { P->SwingAt(40); });
-	Add(.5f, [&] { P->SwingAt(-70); });
+	Add(.4f, [&] { P->SwingAt(40, true); });
+	Add(.5f, [&] { P->SwingAt(-70, true); });
 	Add(2.f, [&] { Stand(F[1], 200, 200, -38); });
 	Add(.3f, [&] { Shot(TEXT("14_pieces")); });
 	Add(.4f, [&] { P->ResetAll(); });
@@ -505,7 +551,7 @@ void AJfGameMode::AutoTest()
 			Stand(F[1], 150, 20, -36);
 			C->SetControlRotation(C->GetControlRotation() + FRotator(0, 7, 0));
 		});
-	Add(.4f, [&] { P->SwingAt(-38); });
+	Add(.4f, [&] { P->SwingAt(-38, true); });
 	Add(.45f, [&] { Shot(TEXT("15_leg")); });
 	Add(1.3f, [&] { Stand(F[1], 260, -40, -20); });
 	Add(.2f, [&] { Shot(TEXT("16_leg_fell")); });
@@ -524,7 +570,7 @@ void AJfGameMode::AutoTest()
 	Add(1.5f, [&] { Shot(TEXT("19_front")); });
 	Add(1.6f, [&] { Stand(F[0], 190, 20, -8); });
 	Add(.3f, [&] { P->StretchAll(); });
-	Add(2.2f, [&] { P->SwingAt(-12); });
+	Add(2.2f, [&] { P->SwingAt(-12, true); });
 	Add(.35f, [&] { Shot(TEXT("20_cut_overhead")); });
 	// how the chest and backside move by themselves. Look for "JonF soft" in the log
 	Add(1.2f, [&] { P->ResetAll(); });
@@ -569,7 +615,40 @@ void AJfGameMode::AutoTest()
 		});
 	Add(.17f, [&] { Shot(TEXT("22_ball_a")); });
 	Add(.10f, [&] { Shot(TEXT("22_ball_b")); });
-	Add(2.f, [&] { C->ConsoleCommand(TEXT("quit")); });
+	// her clothes, layer by layer. Aim: look at a point of a part, wherever the pose has put it
+	auto Aim = [&](AJfFighter* A, const TCHAR* Part, const FVector& Rest, float Back, float Turn)
+	{
+		Stand(A, Back, Turn, 0);
+		const FVector To = A->PartAt(Part, Rest);
+		C->SetControlRotation((To - P->Eye->GetComponentLocation()).Rotation());
+	};
+	Add(1.f, [&] { P->ResetAll(); });
+	Add(1.7f, [&] { Aim(F[0], TEXT("Top_Straps"), FVector(6.6, 8, 125), 130, 0); }); // her left strap
+	Add(.3f, [&] { P->SwingAt(-10, true); });
+	Add(.30f, [&] { Shot(TEXT("30_strap_a")); });
+	Add(1.6f, [&] { Stand(F[0], 220, 15, -14); });
+	Add(.2f, [&] { Shot(TEXT("30_strap_b")); });
+	Add(.5f, [&] { P->ResetAll(); });
+	Add(1.7f, [&] { Stand(F[0], 200, 0, -4); });
+	Add(.3f, [&] { P->SwingAt(48, true); });
+	Add(.35f, [&] { Shot(TEXT("31_diagonal_a")); });
+	Add(2.2f, [&] { Stand(F[0], 240, 10, -26); });
+	Add(.2f, [&] { Shot(TEXT("31_diagonal_b")); });
+	Add(.5f, [&] { P->ResetAll(); });
+	Add(1.7f, [&] { Aim(F[1], TEXT("Apron_Straps"), FVector(0, 13, 143), 130, 0); }); // both straps of the apron, clothes only
+	Add(.3f, [&] { P->SwingAt(0, false); });
+	Add(.35f, [&] { Shot(TEXT("32_apron_a")); });
+	Add(1.8f, [&] { Stand(F[1], 200, 15, -10); });
+	Add(.2f, [&] { Shot(TEXT("32_apron_b")); });
+	Add(.4f, [&] { P->ResetAll(); });
+	Add(1.7f, [&] { Stand(F[1], 180, 0, -8); });
+	Add(.3f, [&] { P->SwingAt(-52, false); });
+	Add(.35f, [&] { Shot(TEXT("33_clothes_only_a")); });
+	Add(2.4f, [&] { Stand(F[1], 250, 15, -20); });
+	Add(.2f, [&] { Shot(TEXT("33_clothes_only_b")); });
+	Add(.5f, [&] { P->HopAll(); });
+	Add(.62f, [&] { Shot(TEXT("34_hop_with_loose_clothes")); });
+	Add(1.f, [&] { C->ConsoleCommand(TEXT("quit")); });
 	while (Step < S.Num() && T >= S[Step].At)
 	{
 		S[Step].Do();

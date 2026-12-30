@@ -1,6 +1,6 @@
 """The Brawler's outfit, cut for the shared female base. Every piece is separate and removable."""
 from paint import *
-import json, os, slice_ready
+import json, os, slice_ready, cover
 A0, F0, HD = J["Arm"], J["ForeArm"], J["Hand"]; al = lambda P: (np.stack([absx(P),Y_(P),Z_(P)],-1)-HD)@d2; al2 = lambda P: (np.stack([absx(P),Y_(P),Z_(P)],-1)-A0)@d1
 noarm = lambda v: skin(v,noarm=True); gl = lambda P: sm(d_arm(P),d_hand(P),.012)
 def glove_w(v): q = np.concatenate([np.abs(v[:,:1]),v[:,1:]],1); w = ss(-.055,-.036,(q-HD)@d2)[:,None]; return skin(v)*(1-w)+skin_hand(v)*w
@@ -16,13 +16,12 @@ LOOK["tex"] = {"Boot":C("e8dfd0","ffffff","bdb19d"),"Dark":C("26202b","3a3140","
 def outfit():
     # top
     top = lambda P: np.maximum(np.maximum(min(y(.6640),BUST_LOW-.004)-Y_(P),Y_(P)-np.where(Z_(P) > -.005,y(.7330)+.62*np.minimum(absx(P),.066)-.50*np.maximum(absx(P)-.072,0),y(.7240))),absx(P)-.175); sm_part("Top_D0",shell(d_trunk,.0085,.004,top),(0,min(1.12,BUST_LOW-.03),-.15),(.24,1.36,.25),.0042,9000,"Top",W=noarm)
-    st = lambda P: np.maximum(np.abs(absx(P)-.066)-.0105,np.maximum(y(.735)-Y_(P),Y_(P)-y(.8500))); sm_part("Top_Straps",shell(d_trunk,.0068,.002,st),(0,1.24,-.15),(.10,1.47,.17),.0034,3000,"Strap",W=noarm,ol=.0020)
+    st = lambda P: np.maximum(np.abs(absx(P)-.066)-.0105,np.maximum(y(.7150)-Y_(P),Y_(P)-y(.8500))); sm_part("Top_Straps",shell(d_trunk,.0068,.0065,st),(0,1.24,-.15),(.10,1.47,.17),.0034,3000,"Strap",W=noarm,ol=.0020)
     # trousers
     lc = lambda u: V(float((LO(u)+LI(u))/2*T),y(u),float((LF(u)+LB(u))/2*T)); lr = lambda u: float((LO(u)-LI(u))/2*T)
-    us = ((.505,.008),(.440,.010),(.360,.013),(.290,.020),(.215,.022),(.140,.034),(.105,.030),(.086,.012)); lg = lambda P: path(P,[(lc(u)+V(.004,0,0),lr(u)+b) for u, b in us],.05)
-    pb = lambda P: sm(np.maximum(d_under(P)-.0120,y(.452)-Y_(P)),lg(P),.026); pa = lambda P: np.maximum(np.maximum(pb(P),np.maximum(Y_(P)-y(.5640),y(.082)-Y_(P))),.0030-absx(P)*(Y_(P) < y(.450))-(Y_(P) >= y(.450)))
+    pa, pb = trousers(((.505,.008),(.440,.010),(.360,.013),(.290,.020),(.215,.022),(.140,.034),(.105,.030),(.086,.012)),.0120,.5640,.082,.004)
     fly = lambda P: .0040*np.exp(-(X_(P)/.060)**2-((Y_(P)-y(.505))/.060)**2)*(Z_(P) > 0); pa0 = pa; pa = lambda P: np.where(Y_(P) < y(.5640)-.004,pa0(P)-fly(P),pa0(P))
-    sm_part("Pants_D0",pa,(0,.11,-.20),(.25,1.00,.17),.0050,4600,"Pants",W=noarm,smooth=False)
+    pants_part("Pants_D0",pa,(0,.11,-.20),(.25,1.00,.17),7000)
     sm_part("Pants_Cuff",lambda P: np.maximum(np.maximum(pb(P)-.004,np.abs(Y_(P)-y(.094))-.016),.004-absx(P)),(0,.12,-.16),(.24,.20,.13),.0050,700,"Rib",W=noarm,smooth=False)
     for s, n in ((1,"L"),(-1,"R")):
         c = lc(.355).astype(float)*[s,1,1]+[s*(lr(.355)+.022),0,0]; W_ = (lambda n_: (lambda v: only(n_+"UpLeg",v)))("Left" if s > 0 else "Right"); hard(f"Pants_Pocket_{n}",*boxm(c,(.034,.112,.096),np.eye(3),.92),W_,"Pants"); hard(f"Pants_Pocket_{n}_Flap",*boxm(c+(s*.004,.050,0),(.038,.032,.104)),W_,"Dark"); hard(f"Pants_Pocket_{n}_Stud",*boxm(c+(s*.024,.046,0),(.006,.013,.013)),W_,"Brass",.0012)
@@ -53,6 +52,7 @@ def save(path_, dressed=True):
     cap(); bangs("sweep"); sides("short"); back("up"); crown(); pony(); ears(notch=True,rings_=3); tail(); S_ = spec(P); used = {p["tex"] for p in PARTS}; tex = {k: np.asarray(image(S_[k])) for k in used}; k_ = PETITE; z = lambda a: None if a is None else np.stack([a[:,0],-a[:,2],a[:,1]],1).astype(np.float32); arr = {}
     meta = {"name":P["name"],"parts":[],"bones":[[n,par,(z(a[None])[0]*k_).tolist(),(z(b[None])[0]*k_).tolist()] for n,par,a,b in B],"tex":sorted(used),"mask":["Lids","Iris"]}
     cut_ = slice_ready.stamp([(p["name"],p["v"],p["t"]) for p in PARTS])
+    if dressed: cover.stamp([(p["name"],p["v"],p["t"]) for p in PARTS])
     for i, p in enumerate(PARTS):
         w, h, x0, y0 = S_[p["tex"]][1]; idx = np.argsort(-p["W"],1)[:,:4]; ww = np.take_along_axis(p["W"],idx,1); ww = ww/np.maximum(ww.sum(1,keepdims=True),1e-9); arr.update({f"{i}_v":z(p["v"])*k_,f"{i}_t":p["t"].astype(np.int32),f"{i}_uv":np.stack([(p["uv"][:,0]-x0)/w,(p["uv"][:,1]-y0)/h],1).astype(np.float32),f"{i}_wi":idx.astype(np.int16),f"{i}_ww":ww.astype(np.float32)})
         if p["n"] is not None: arr[f"{i}_n"] = z(p["n"])

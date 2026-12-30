@@ -23,6 +23,7 @@ Connected to Claude: Unreal, Blender, ElevenLabs, Venice AI, ForgeGUI and Roblox
 |---|---|
 | This repo's files | `E:\Game Dev\Jon F` (GitHub: https://github.com/HayabusaV7/jonF) |
 | The game, Unreal project | `E:\Game Dev\JonF\JonF.uproject` |
+| Claude's own test copy of it | `E:\Game Dev\JonF_Claude\JonF.uproject`. Built and overwritten from this repo, so do not keep work in it |
 | Play the sword test | `E:\Game Dev\JonF\Play_Slash_Test.bat` |
 | Game code | `Unreal/Source` here, copied to `E:\Game Dev\JonF\Source` |
 | Characters in Blender | `E:\Game Dev\Jon F\Blender`: `Brawler.blend`, `Smith.blend`, `Female_Base.blend`, `Yard_And_Test_Sword.blend` |

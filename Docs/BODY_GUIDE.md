@@ -67,6 +67,8 @@ Four hip and leg sheets gave the construction. The method, in our own words:
 
 **Legs:** the thigh is a full tapering cylinder with a gentle outer curve and a steeper inside. A small gap stays between the thighs, and thicker thighs make it smaller. The knee is soft, with the thigh muscles ending just above it. The calf sits higher on the outside than on the inside. The inner ankle bone is higher than the outer one. `thighs` and `calves` set the thickness.
 
+Trousers are cut with `trousers()` in `Tools/brawler/kit.py`: the legs join at `seam_y()`, 3.6 cm below the lowest point of the underwear on any body, and the cloth bridges the seat. Check every outfit with `Tools/shared/check_cover.py`.
+
 Everything worn must reach below `FOLD_Y`, the height of the fold. `brief_low` gives the lower edge of underwear and already follows it. Keep skin covered in every picture, and show the figure from at least the waist to the knees (SAFE-2).
 
 Sheets: `Tools/slicing/pose_sheet.py hips` shows the five sizes and `shapes` shows the shape dials.

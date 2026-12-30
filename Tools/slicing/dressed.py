@@ -27,15 +27,52 @@ class Dressed(hf.HipFigure):
         s._bind(); s.sole_up = -min(s.V[s.no[f"Boot_{q}_Sole"]][:,2].min() for q in "LR"); s.pad = float(np.median(s.gap["Pants_D0"][(np.abs(s.V[s.no["Pants_D0"]][:,2]-H[s.ix["LeftUpLeg"]][2]) < .08*K)&(s.V[s.no["Pants_D0"]][:,1] > .05)])); s.fol = {n:JL.Follow(s.X0,s.V[k],n.split("_")[0] == "Choker") for n, k in s.no.items() if n.split("_")[0] in ("Underwear","Top","Jacket","Choker") and not n.startswith("Underwear_Bottom")}
         s.kids = [(i,next(k for k in mm.SPRING if n.startswith("Jiggle_"+k))) for i, n in enumerate(s.names) if n.startswith("Jiggle_") and not any(k in n for k in ("Bust","Glute"))]; zs = H[s.ix["LeftArm"]][2]; s.block = [("Spine2",(a*K,.010*K,zs-.045*K),.118*K) for a in (-.075,.075)]+[("Spine1",(a*K,.012*K,zs-.17*K),.125*K) for a in (-.04,.04)]+[("Head",(0,.012,1.462*K),.112*K),("Neck",(0,.020,1.300*K),.062*K)]
     def _bind(s):
-        """Ties tight clothes to the skin. Below the crotch a trouser leg only looks at its own leg."""
+        """Ties tight clothes to the skin. Below the crotch a trouser leg only looks at its own leg, except the few cm in the middle where the legs join."""
         from mathutils.kdtree import KDTree; F0 = s.hips.frames(s.X0); s.F0 = F0; ok = s.arm < .3; tr = {}; s.tie = {}; s.gap = {}
         for k, m in ((0,ok),(1,ok&(s.X0[:,0] > 0)),(-1,ok&(s.X0[:,0] < 0))):
             t = KDTree(int(m.sum())); [t.insert(s.X0[i],int(i)) for i in np.where(m)[0]]; t.balance(); tr[k] = t
         for n, k in s.no.items():
             if not n.startswith(TIGHT): continue
             v = s.V[k]; I = np.zeros((len(v),8),int); W = np.zeros((len(v),8)); g = np.zeros(len(v))
-            for j, p in enumerate(v): q = tr[0 if p[2] > s.hips.zc+.015*s.K else 1 if p[0] > 0 else -1].find_n(p,8); I[j] = [a[1] for a in q]; W[j] = [1/(a[2]+.004) for a in q]; g[j] = q[0][2]
+            for j, p in enumerate(v):
+                if p[2] > s.hips.zc+.015*s.K: q = tr[0].find_n(p,8); w = [1/(a[2]+.004) for a in q]
+                else:                                      # the middle, where the legs join, is shared by both legs, so cloth spans the gap when they part
+                    h = HP.ss(-.022*s.K,.022*s.K,p[0]); A, B = tr[1].find_n(p,8), tr[-1].find_n(p,8); q = (A if h == 1 else B if h == 0 else A[:4]+B[:4]); w = np.array([1/(a[2]+.004) for a in q])
+                    if 0 < h < 1: w[:4] *= h/w[:4].sum(); w[4:] *= (1-h)/w[4:].sum()
+                I[j] = [a[1] for a in q]; W[j] = w; g[j] = min(a[2] for a in q)
             s.tie[n] = (I,W/W.sum(1,keepdims=True),np.einsum("nkji,nkj->nki",F0[I],v[:,None]-s.X0[I])); s.gap[n] = g
+    def _under(s):
+        """Ties the underwear of the chest to the nearest cloth over it, so both layers always move as one, also under narrow straps."""
+        from mathutils.bvhtree import BVHTree; s.over = {}
+        for n, own in (("Underwear_Top",("Shirt","Top")),):
+            G = [g for g in s.no if g.split("_")[0] in own]; T = {g:BVHTree.FromPolygons(s.V[s.no[g]].tolist(),s.F[s.no[g]].tolist()) for g in G}; L = []
+            for i, q in enumerate(s.V[s.no[n]]):
+                h = [(T[g].find_nearest(q.tolist(),.034*s.K),g) for g in G]; h = [(x[3],x,g) for x, g in h if x[0] is not None]
+                if not h: continue
+                _, x, g = min(h,key=lambda e: e[0]); tr = s.F[s.no[g]][x[2]]; A = s.V[s.no[g]][tr]; w = np.linalg.lstsq(np.stack([A[1]-A[0],A[2]-A[0]],1),np.array(x[0])-A[0],rcond=None)[0]; w = np.array([1-w.sum(),*w]); L.append((i,g,tr,w,s._tri_frames(A[None])[0].T@(q-w@A)))
+            s.over[n] = {g:tuple(np.array(x) for x in zip(*[(l[0],*l[2:]) for l in L if l[1] == g])) for g in G if any(l[1] == g for l in L)}
+    @staticmethod
+    def _tri_frames(A): m = np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]); m /= np.maximum(np.linalg.norm(m,axis=1,keepdims=True),1e-12); e = A[:,1]-A[:,0]; e /= np.maximum(np.linalg.norm(e,axis=1,keepdims=True),1e-12); return np.stack([e,np.cross(m,e),m],2)
+    def _press(s, n, v, now):
+        """Underwear stays under the clothes: the top rides on them, and below the belt every point that comes within 3 mm of the cloth is pressed back."""
+        v = v.copy()
+        for g, (i, tr, w, of) in s.over.get(n,{}).items(): A = now[g][tr]; v[i] = (A*w[...,None]).sum(1)+np.einsum("nij,nj->ni",s._tri_frames(A),of)
+        if n == "Underwear_Bottom":
+            from mathutils.bvhtree import BVHTree; k = s.no["Pants_D0"]; c, t = now["Pants_D0"], s.F[k]; tree = BVHTree.FromPolygons(c.tolist(),t.tolist()); mm_ = .001*s.K
+            def out(q, gap):                               # how far a point has to move to lie that deep under the cloth, or None
+                h, m, _, d = tree.find_nearest(q.tolist()); m = np.array(m or (0,0,0)); x = 0 if h is None or d > .03*s.K else gap+float((q-np.array(h))@m); return -m*x if x > 1e-6 else None
+            f, inv, w = JL.weld(s.V[s.no[n]],s.F[s.no[n]]); a = v[f]; w = w[(w[:,0] != w[:,1])&(w[:,1] != w[:,2])&(w[:,0] != w[:,2])]
+            for r in range(60):                            # first every point goes 3 mm under, then the middles of triangles that still stick out at a fold are worked in, half a millimeter at a time
+                g = (3 if r < 2 else .3)*mm_; bad = 0
+                for i, q in enumerate(a):
+                    m = out(q,g)
+                    if m is not None: a[i] = q+m; bad += np.linalg.norm(m) > g
+                for x in w if r > 1 else ():
+                    m = out(a[x].mean(0),.5*mm_)
+                    if m is not None: a[x] += m*.7; bad += np.linalg.norm(m) > .4*mm_
+                if r > 1 and not bad: break          # nothing is outside the cloth any more
+            v = a[inv]
+        return v
     def sole(s, c): return s.skin(s.no["Boot_%s_Sole" % c.upper()])
     def hand_points(s): return np.concatenate([s.skin(s.no["Hand_L_Flesh"]),s.skin(s.no["Hand_R_Flesh"])])
     # ------------------------------------------------------------ tail, hair and ears
@@ -98,6 +135,8 @@ class Dressed(hf.HipFigure):
                         for pt, nn, i in b.faces(v,.30): v[i] += np.outer(np.maximum(.002-(v[i]-pt)@nn,0),nn)
             o[s.oth[k-1]] = v
         s.Q = Q = s.sh.tuck(s.below,Q,{n:o[s.oth[s.no[n]-1]] for n in s.up_top}); o.update({i:Q[s.at[i]] for i in s.fl})          # skin stays under a sleeveless top and a shoulder plate
+        if not hasattr(s,"over"): s._under()
+        for n in ("Underwear_Top","Underwear_Bottom"): o[s.oth[s.no[n]-1]] = s._press(n,o[s.oth[s.no[n]-1]],{g:o[s.oth[k-1]] for g, k in s.no.items() if g.split("_")[0] in ("Shirt","Top","Pants")})
         for g in GROUPS:                                   # hard gear stays rigid: the best fitting turn of all its corners
             ks = [k for n, k in s.no.items() if n.startswith(g) and n in s.tie]
             if not ks: continue
