@@ -1,5 +1,6 @@
-"""Body-physics test for any woman on the shared base: idle, two hops, a twist. Springs drive bust, glutes, ears, hair and tail. Tune SPRING and re-run."""
-import bpy, math, numpy as np
+"""Body-physics test for any woman on the shared base: idle, two hops, a twist, and an arm stretch. Springs drive bust, glutes, ears, hair and tail. Tune SPRING and re-run."""
+import bpy, math, os, sys, numpy as np
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","shared")); import shoulder as SH
 FPS, SUB = 30, 8
 #            speed (Hz), damping (0 = bounces forever, 1 = none), furthest travel (m or radians)
 SPRING = {"Bust":(3.0,.24,.034),"Glute":(4.0,.34,.013),"Ear":(3.8,.22,.55),"Side":(2.0,.30,.70),"Back":(1.9,.32,.60),"Tail":(1.5,.30,.60),"Pony":(1.9,.30,.42),"Hang":(1.7,.34,.50)}
@@ -36,6 +37,24 @@ POSE = {      # wrist target, elbow direction, hand direction, finger curl; left
  "Tester":(((.335,-.020,.905),(.7,.9,0),(.06,-.15,-1.),.30),((.335,-.020,.905),(.7,.9,0),(.06,-.15,-1.),.30)),
  "Smith":(((.215,-.035,1.045),(1,.55,.15),(-.40,-.62,-.62),1.15),((.372,-.030,.960),(.7,.9,-.1),(.02,-.30,-1.),.70)),
  "Ranger":(((.318,-.045,.915),(.5,1.,0),(.12,-.25,-1.),.35),((.236,-.050,.945),(1,.55,.1),(-.35,-.75,-.55),.45))}
+class Stretch:
+    """Arms out to the side, up overhead, hold, down in front, back to idle. 150 frames, and it ends exactly where it starts. Put one in MOVE before calling simulate.
+    top: raise of the upper arm at the highest point, left and right. As high as her hair, ears and shoulder armor allow. turn: how far the arms point to the front on the way up, at the top and on the way down, in degrees. rise: how far the forearms turn from there to straight up, 0 to 1.
+    lean: how far the head tips to her right, forward and turns, in degrees, while the arms are up. block: extra round blockers for the hair, such as shoulder armor: bone, center, radius."""
+    LAST = 150
+    def __init__(s, top=(145,145), turn=((6,6),(6,6),(84,84)), rise=.6, lean=(0,0,0), block=()): s.top, s.turn, s.rise, s.lean, s.block = top, turn, rise, lean, block
+    def body(s, f): t = f*.8; return .006*math.sin(t/30*2*math.pi*.5)-.012,.022*math.sin(t/60*2*math.pi*.5+.6),.06*math.sin(t/60*2*math.pi*.5),.02,0.,0.,0.      # the idle sway, slowed so 150 frames hold one full round
+    def on(s, f): return track(f,[(0,[0]),(24,[1]),(122,[1]),(148,[0])])[0]                                                      # 0 idle arms, 1 stretch arms
+    def arm(s, f, k):
+        """Raise and turn of the upper arm, bend of the elbow, rise of the forearm, curl of the fingers. k: 0 left, 1 right."""
+        a = track(f,[(0,[36]),(30,[90]),(40,[90]),(66,[s.top[k]]),(88,[s.top[k]]),(112,[90]),(122,[90]),(146,[40])])[0]; z = track(f,[(40,[s.turn[0][k]]),(62,[s.turn[1][k]]),(78,[s.turn[1][k]]),(108,[s.turn[2][k]])])[0]; bend = track(f,[(0,[25]),(28,[8]),(44,[8]),(110,[8]),(122,[8]),(146,[30])])[0]; return math.radians(a), math.radians(z), math.radians(bend), track(f,[(44,[0]),(66,[s.rise]),(86,[s.rise]),(106,[0])])[0], .22
+    def head(s, f): h = track(f,[(8,[0]),(34,[.8]),(62,[1]),(92,[1]),(118,[0])])[0]; a, b, c = np.radians(s.lean)*h; return R(Z,c)@R(X,b)@R(Y,-a)
+STRETCH = {"Brawler":dict(top=(136,134),turn=((6,6),(-6,-6),(84,84))),                                                    # her big ears and side hair stop the arms here
+           "Smith":dict(top=(120,140),turn=((12,6),(60,6),(84,84)),rise=.75,lean=(14,0,0),block=(("LeftArm",(.17,.02,1.44),.125),))}       # the left shoulder armor would push into her hair, so that arm goes up more in front and her head tips away
+MOVE = None                                                # a Stretch, or None for the hops
+def mix(A, B, k):
+    """Part of the way from one turn to another."""
+    q, p = SH.quats([A,B]); p = p if q@p > 0 else -p; w = math.acos(min(q@p,1)); q = q if w < 1e-5 else (math.sin((1-k)*w)*q+math.sin(k*w)*p)/math.sin(w); w, x, y, z = q/np.linalg.norm(q); return np.array([[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],[2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],[2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]])
 def simulate(rig, name, frames=None):
     bones = [b for b in rig.data.bones]; idx = {b.name:i for i, b in enumerate(bones)}; par = [idx[b.parent.name] if b.parent else -1 for b in bones]; H = np.array([b.head_local for b in bones],float); T = np.array([b.tail_local for b in bones],float); REST = np.array([b.matrix_local.to_3x3() for b in bones],float)
     kind = {i:next(k for k in SPRING if n.startswith("Jiggle_"+k)) for n, i in idx.items() if n.startswith("Jiggle_")}; n = len(bones); D = np.zeros((n,3,3)); P = np.zeros((n,3)); st = {}; out = []; frames = frames or range(-30,END+1); (ltw, lp, lh, lc), (rtw, rp, rh, rc) = POSE[name]; kz = H[idx["Neck"]][2]/1.2905; kz = 1. if abs(kz-1) < .01 else kz
@@ -44,10 +63,12 @@ def simulate(rig, name, frames=None):
     zs = H[idx["LeftArm"]][2]; BL_ += [("Spine2",(x*kz,.010*kz,zs-.045*kz),.118*kz) for x in (-.075,.075)]+[("Spine1",(x*kz,.012*kz,zs-.17*kz),.125*kz) for x in (-.04,.04)]          # upper back and ribs
     for S in ("Left","Right"):                            # shoulders and arms, measured from her own bones
         a, e, w = H[idx[S+"Arm"]], H[idx[S+"ForeArm"]], H[idx[S+"Hand"]]; BL_ += [(S+"Shoulder",tuple(a*.72+np.array([0,.012,a[2]*.28-.012])),.074*kz)]+[(S+"Arm",tuple(a+(e-a)*q),.066*kz) for q in (.05,.30,.55,.80)]+[(S+"ForeArm",tuple(e+(w-e)*q),.060*kz) for q in (.1,.5)]
+    if MOVE: BL_ += list(MOVE.block)
     def pose(f, dt):
-        z, x, yaw, lean, tw, air, arms = body_state(f % END if f >= 0 else f+END); loc = {}
-        at = ATT*(1-ease(np.clip((f%END-52)/12,0,1))*(1-ease(np.clip((f%END-208)/20,0,1)))); hp = H[idx["Hips"]]+np.array([x+.040*at,-lean*.05,z+air-.004*at]); Dh = R(Z,yaw+.10*at)@R(X,lean*.55)@R(Y,-x*1.6-.095*at)
+        z, x, yaw, lean, tw, air, arms = MOVE.body(f) if MOVE else body_state(f % END if f >= 0 else f+END); loc = {}
+        at = ATT if MOVE else ATT*(1-ease(np.clip((f%END-52)/12,0,1))*(1-ease(np.clip((f%END-208)/20,0,1)))); hp = H[idx["Hips"]]+np.array([x+.040*at,-lean*.05,z+air-.004*at]); Dh = R(Z,yaw+.10*at)@R(X,lean*.55)@R(Y,-x*1.6-.095*at)
         loc["Spine"] = R(X,lean*.35)@R(Z,tw*.25-.05*at)@R(Y,x*1.2+.075*at); loc["Spine1"] = R(X,.010*math.sin(f/30*math.pi))@R(Z,tw*.35); loc["Spine2"] = R(X,-.06)@R(Z,tw*.45-.05*at)@R(Y,x*1.4+.085*at); loc["Neck"] = R(X,.04-lean*.45)@R(Z,-tw*.4); loc["Head"] = R(X,-lean*.35+.03*at)@R(Y,-.10*at)@R(Z,-tw*.35)@R(Y,-x*1.2)
+        if MOVE: loc["Head"] = MOVE.head(f)@loc["Head"]
         for i in range(n):
             b = bones[i].name; p = par[i]
             if p < 0: P[i], D[i] = hp, Dh; continue
@@ -59,13 +80,21 @@ def simulate(rig, name, frames=None):
                     D[i] = frame(kn-P[i],pole)@frame(H[K]-H[i],pole).T; st[S+"shin"] = frame(an-kn,pole)@frame(H[A]-H[K],pole).T; st[S+"ft"] = R(X,.75*min(air/.12,1))
                 elif b == S+"Leg": D[i] = st[S+"shin"]
                 elif b == S+"Foot": D[i] = st[S+"ft"]
-                elif b == S+"Arm":
-                    E, W = idx[S+"ForeArm"], idx[S+"Hand"]; c = idx["Spine2"]; tg = np.array(w)*m+np.array([s*(.10*max(arms,0)),.10*min(arms,0)*-1,.16*max(arms,0)]); tg = P[c]+D[c]@(tg-H[c]); pole = D[c]@(np.array(pl,float)*m); el, wr = ik(P[i],tg,np.linalg.norm(H[E]-H[i]),np.linalg.norm(H[W]-H[E]),pole); rp0 = np.array([s*.3,1.,0.])
+                elif b in (S+"Shoulder",S+"Arm"):
+                    A, E, W = idx[S+"Arm"], idx[S+"ForeArm"], idx[S+"Hand"]; c = idx["Spine2"]; tg = np.array(w)*m+np.array([s*(.10*max(arms,0)),.10*min(arms,0)*-1,.16*max(arms,0)]); tg = P[c]+D[c]@(tg-H[c]); pole = D[c]@(np.array(pl,float)*m); A0 = P[i]+D[i]@(H[A]-H[i]) if b != S+"Arm" else P[i]; el, wr = ik(A0,tg,np.linalg.norm(H[E]-H[A]),np.linalg.norm(H[W]-H[E]),pole)
+                    if MOVE:                              # the arm is a mix of the idle one and the stretched one, seen from the chest
+                        if b == S+"Shoulder":
+                            up, fo, ha = H[E]-H[A], H[W]-H[E], T[W]-H[W]; q = frame(el-A0,pole)@frame(up,np.array([s*.3,1.,0.])).T; fa = arc(q@fo,wr-el)@q; h = arc(fa@ha,D[c]@(np.array(hd,float)*m))@fa; k = MOVE.on(f); ra, az, be, ri, st[S+"curl"] = MOVE.arm(f,0 if s > 0 else 1); st[S+"curl"] = cu+(st[S+"curl"]-cu)*k
+                            u = np.array([math.sin(ra)*math.cos(az),-math.sin(ra)*math.sin(az),-math.cos(ra)]); C0 = SH.collar(u,s); q1 = arc(C0@up,u*m)@C0; hinge = unit(np.cross(up,fo)); fo1 = R(hinge,be)@unit(up); fo1 = mix(np.eye(3),arc(fo1,q1.T@Z),ri)@fo1       # the elbow keeps its own hinge
+                            st[S+"q"] = mix(D[c].T@q,q1,k); st[S+"f"] = mix(q.T@fa,arc(fo,fo1),k); st[S+"p"] = mix(fa.T@h,arc(ha,fo),k); D[i] = D[c]@SH.collar(unit(st[S+"q"]@up)*m,s); continue
+                        D[i] = D[c]@st[S+"q"]; st[S+"fa"] = D[i]@st[S+"f"]; st[S+"h"] = st[S+"fa"]@st[S+"p"]; continue
+                    if b == S+"Shoulder": D[i] = D[c]@SH.collar(unit(D[c].T@(el-A0))*m,s); continue                  # a raised arm lifts its shoulder
+                    rp0 = np.array([s*.3,1.,0.])
                     D[i] = frame(el-P[i],pole)@frame(H[E]-H[i],rp0).T; st[S+"fa"] = arc(D[i]@(H[W]-H[E]),wr-el)@D[i]; st[S+"h"] = arc(st[S+"fa"]@(T[W]-H[W]),D[c]@(np.array(hd,float)*m))@st[S+"fa"]
                 elif b == S+"ForeArm": D[i] = st[S+"fa"]
                 elif b == S+"Hand": D[i] = st[S+"h"]
                 elif b.startswith(S+"Hand"):
-                    h = idx[S+"Hand"]; al = unit(T[h]-H[h]); th = unit(H[idx[S+"HandIndex1"]]-H[idx[S+"HandPinky1"]]); nrm = unit(np.cross(al,th)*s); ax = unit(np.cross(al,-nrm)); D[i] = D[p]@R(ax,(cu*(.35 if "Thumb" in b else .85))*(1 if f is not None else 0)*CURL)
+                    h = idx[S+"Hand"]; al = unit(T[h]-H[h]); th = unit(H[idx[S+"HandIndex1"]]-H[idx[S+"HandPinky1"]]); nrm = unit(np.cross(al,th)*s); ax = unit(np.cross(al,-nrm)); D[i] = D[p]@R(ax,((st[S+"curl"] if MOVE else cu)*(.35 if "Thumb" in b else .85))*(1 if f is not None else 0)*CURL)
             if i in kind:
                 hz, ze, lim = SPRING[kind[i]]; w = 2*math.pi*hz; rest = D[p]@(T[i]-H[i]); base = D[p]
                 if kind[i] == "Tail": base = base@R(Z,.10*math.sin(f/30*2*math.pi*.45-.7*int(b[-1]))); rest = base@(T[i]-H[i])

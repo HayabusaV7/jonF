@@ -26,3 +26,9 @@
 | 2026-12-29 | Two soft-body feels: HUMAN (chest and backside only, realistic) and SLIME (whole body, jello) | Owner: jello is for a slime enemy, not for people |
 | 2026-12-29 | Use agents: one builds, another checks | Owner: "Ensure we are using agents please" |
 | 2026-12-29 | Natural chest shape is shown in a thin opaque bodysuit with no support, not bare or censored | Claude's choice. Underwear is the last layer (SAFE-2). The owner can judge shape and droop through it |
+| 2026-12-29 | **The game is made in Unreal, models in Blender.** Clay is retired. No phone or web version, not even for demos | Owner: "No phone demo, no phone at all, this is a steam game built on unreal and models built in blender" |
+| 2026-12-29 | Our own cutter in C++ instead of Unreal's slicing plugins | It keeps clothes, hair and gear as separate parts and paints clean cut faces. Same rules as the Python version |
+| 2026-12-29 | The test sword is a test prop, not a game weapon | WPN-1: weapons are approved one at a time |
+| 2026-12-29 | Light hits cut only armor and clothes. Heavy hits go through everything | Owner picked it |
+| 2026-12-29 | Clothes and armor that come off stay on the ground until the player leaves the level | Owner picked it |
+| 2026-12-29 | Blood on cuts is a setting, on or off. The default is off until the owner says otherwise | Owner picked the setting. The default is Claude's choice |

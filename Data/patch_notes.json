@@ -2,6 +2,43 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.13",
+      "date": "2026-12-29",
+      "title": "Playable sword test in Unreal",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Playable sword test in Unreal. The Brawler and the Smith stand in a round yard and can be cut anywhere, plain or textured. There is a foam ball to throw, slow motion, and a key that puts them back together.",
+          "for_ai": "Level /Game/JonF/Maps/Slash_Test. Code in Unreal/Source/JonF, controls and compile steps in Unreal/README.md."
+        },
+        {
+          "type": "added",
+          "text": "Both characters are now in Unreal with their parts, textures, outlines and soft spots.",
+          "for_ai": "Tools/unreal/export_fbx.py, export_props.py, import_unreal.py. Skill: Skills/unreal-character."
+        },
+        {
+          "type": "added",
+          "text": "Butt sizes from small to extra large, with different shapes, and better thighs, knees and calves.",
+          "for_ai": "glutes, glute_drop, glute_width, glute_out and glute_top in Tools/female/body_shape.py. All 11 body types have values."
+        },
+        {
+          "type": "added",
+          "text": "The butt moves like the chest does. It reacts to walking, sitting, walls, balls, touch and cuts.",
+          "for_ai": "Tools/shared/hips.py. Tests: Tools/slicing/hip_show.py and leg_sheet.py."
+        },
+        {
+          "type": "fixed",
+          "text": "Armpits no longer stretch into a web, and upper arms no longer swell, when the arms go up.",
+          "for_ai": "Tools/shared/shoulder.py, and Tools/unreal/arm_keys.py for the game (72 shape keys per character, driven in AJfFighter::DriveArms). Press G in the sword test."
+        },
+        {
+          "type": "changed",
+          "text": "The game is made in Unreal from now on, with models from Blender. The old Clay test room is retired.",
+          "for_ai": "See Memory/DECISIONS.md. Do not build on Clay/."
+        }
+      ]
+    },
+    {
       "version": "0.1.12",
       "date": "2026-12-29",
       "title": "Realistic bodies, more shapes, and a slime idea",

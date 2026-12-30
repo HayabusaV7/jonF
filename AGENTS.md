@@ -44,8 +44,9 @@ Open your sector's agent file and follow it as your role. Do the same with any s
 
 ## Where things are on the owner's PC
 - Repo: https://github.com/HayabusaV7/jonF (working copy of the files: `E:\Game Dev\Jon F`)
-- **Game (Clay Engine):** `E:\Game Dev\Jon F\Clay`. Read `Clay/AGENTS.md` before editing it.
-- Unreal project, kept as a backup: `E:\Game Dev\JonF\JonF.uproject` (Unreal 5.8)
+- **The game is made in Unreal 5.8:** `E:\Game Dev\JonF\JonF.uproject`. Its C++ code is in this repo under `Unreal/Source`. Read `Unreal/README.md` first.
+- **Models are made in Blender** and exported with `Tools/unreal`. Never build a model straight in Unreal.
+- `Clay/` is the old test room. The owner dropped it on 2026-12-29. Do not build on it. No phone or web version of anything.
 - Blender source: `E:\Game Dev\Jon F\Blender\Jon F.blend` (Blender 5.3)
 - PC: RTX 4060 Ti with 8 GB, 32 GB RAM. Keep Unreal data off the C: drive, which is nearly full.
 

@@ -29,9 +29,9 @@ The number after the colon is the seed. The same seed always gives the same woma
 `python body_shape.py any:12` prints her dials.
 
 ## Dials
-`height` `heads` `legs` `shoulders` `ribs` `waist` `hips` `glutes` `bust` `bust_drop` `bust_spread` `bust_top` `bust_out` `thighs` `calves` `arms` `belly` `muscle` `point` (chin) `full` (cheeks)
+`height` `heads` `legs` `shoulders` `ribs` `waist` `hips` `glutes` `glute_drop` `glute_width` `glute_out` `glute_top` `bust` `bust_drop` `bust_spread` `bust_top` `bust_out` `thighs` `calves` `arms` `belly` `muscle` `point` (chin) `full` (cheeks)
 
-1.0 means the same as the base. `belly`, `muscle`, `bust_drop`, `bust_spread` and `bust_top` run from 0 to 1. `Docs/BODY_GUIDE.md` lists the bust sizes and shapes. Limits and random spread are in `DIALS` in `body_shape.py`.
+1.0 means the same as the base. `belly`, `muscle`, `bust_drop`, `bust_spread`, `bust_top`, `glute_drop`, `glute_width` and `glute_top` run from 0 to 1. `Docs/BODY_GUIDE.md` lists the named bust and backside sizes and shapes. Limits and random spread are in `DIALS` in `body_shape.py`.
 
 ## Steps
 1. Choose a type or seed that fits who she is and what she does. A smith is `strong`, a scout is `athletic`.
@@ -46,13 +46,14 @@ Use `any:1`, `any:2` and so on, one seed per person. Save the type and seed that
 
 ## Room to grow
 - **New body type:** add a line to `TYPES`. List only what differs from the base. This changes who `any:12` is, so record people as `type:seed`. Those never change.
-- **New dial:** add it to `DIALS` with a default that changes nothing, then use it in `female_base.py`.
+- **New dial:** add it at the end of `DIALS` with a default that changes nothing, so saved seeds keep the rest of their body, then use it in `female_base.py`.
 - **Glowing marks, enchantments, tattoos, scales:** add a function to `LAYERS`, then set `JONF_LAYERS=Enchant_Arms,Enchant_Collar`. Each layer is its own mesh, so the game can light it, hide it or slice it. The two built in are examples, not final art.
 - **Horns, tails, extra ears:** separate parts with their own bones. See `Tools/brawler/body.py`.
 - **Men:** they need their own base. Do not turn this one into a man.
 
 ## Check before showing the owner
 1. `python check_body.py`: the base still matches the reference sheets.
-2. `python check_shapes.py`: random bodies of every type pass. Run it after any change to `DIALS`, `TYPES` or `female_base.py`.
+2. `python check_shapes.py`: random bodies of every type pass. It also tries every backside size, the ends of its shape dials and the soft weights. Run it after any change to `DIALS`, `TYPES` or `female_base.py`.
 3. `python ../shared/check_chin.py`: chins still match.
 4. Look at her in a crouch and a jump. Nothing pokes through.
+5. For hips and legs, run `python ../slicing/pose_sheet.py hips out.png` and look at the back, three-quarter back and side.

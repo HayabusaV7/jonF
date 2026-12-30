@@ -43,3 +43,6 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: After changing the chest or hips, check the Jiggle bone weights. The new bust had quietly dropped them to 0.41, so nothing was soft.
 - 2026-12-29: Record people as type:seed, such as slim:12. any:12 changes whenever a body type is added.
 - 2026-12-29: Hair needs blockers for the shoulders, upper back and arms, checked halfway along each strand too.
+- 2026-12-29: Hips to legs: mix the two shapes over a hand's width. Joining them at one height left a ledge at the top of the thigh.
+- 2026-12-29: A blend width that changes with height must change along a smooth curve. Straight steps show up as a faint line on the skin.
+- 2026-12-29: Set the edge of soft weights from the distance to the soft shape, in meters. A share of its size missed the fullest part on small sizes.

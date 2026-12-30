@@ -1,6 +1,6 @@
 """Plain gray line-up of body types and random bodies, always in the covered top and underwear that export_base.py builds. Needs bpy.
 python lineup.py out.png petite athletic curvy:3 ...   working check: posed front, three-quarter and back rows
-python lineup.py --sheet out.png [kinds]               labeled sheet for the owner: front and three-quarter rows, same scale, one floor line per row. No kinds = every type
+python lineup.py --sheet out.png [kinds]               labeled sheet for the owner: front, three-quarter and back rows, same scale, one floor line per row. No kinds = every type
 Add --keep to reuse bodies that are already exported. Only do that when no dial or shape changed."""
 import subprocess, sys, os, math
 args = [a for a in sys.argv[1:] if not a.startswith("--")]; SHEET, KEEP = "--sheet" in sys.argv, "--keep" in sys.argv; import body_shape as bs
@@ -10,7 +10,7 @@ for k, f in zip(kinds,files):
 import bpy, female_blender as fb
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; n = len(kinds); st = ("2_Left_Leg","3_Right_Leg")
 COL, ROW, PX = (.86,2.30,400) if SHEET else (.95,2.15,330)          # column and row size in meters, pixels per meter
-rows = ((0,"1_Even"),(-math.radians(50),"1_Even")) if SHEET else ((0,None),(-math.radians(50),"1_Even"),(math.pi,"1_Even"))
+rows = ((0,"1_Even"),(-math.radians(50),"1_Even"),(math.pi,"1_Even")) if SHEET else ((0,None),(-math.radians(50),"1_Even"),(math.pi,"1_Even"))
 for i, f in enumerate(files):
     for r, (turn, pose) in enumerate(rows): rig, _ = fb.build(f,sc,i*COL,"" if r == 0 else f"_{r}",pose or st[i%2]); rig.location.z = -r*ROW; rig.rotation_euler.z = turn
 sc.render.engine = "CYCLES"; sc.cycles.samples = 14; sc.cycles.use_denoising = True; sc.view_settings.view_transform = "Standard"; w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.30,.33,.38,1)

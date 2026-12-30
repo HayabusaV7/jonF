@@ -7,3 +7,5 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: Clay ink lines come from a second depth-and-normal pass. Put glowing or see-through meshes on layer `NO_INK`.
 - 2026-12-29: GPU time in the tavern: about 6 ms per frame at 1080p on the owner's PC. Real frame rate in a window was not measured.
 - 2026-12-29: Walls that only touch leak light at the seam. Overlap them.
+- 2026-12-29: Unreal: the cartoon materials are unlit and work out their own two shadow steps with the same light direction as Blender. Only the floor is lit, so it can catch real shadows.
+- 2026-12-29: Unreal: ink lines are a second copy of the mesh, pushed out along the normals, showing only its back faces.

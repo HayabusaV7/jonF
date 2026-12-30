@@ -7,7 +7,10 @@
 /Blender/
 /Exports/
 /Audio/
-/Unreal/
+/Unreal/*
+!/Unreal/Source/
+!/Unreal/README.md
+!/Unreal/Play_Slash_Test.bat
 /Clay/.clay/
 /Clay/.agents/
 /Clay/assets/

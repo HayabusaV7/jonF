@@ -1,4 +1,5 @@
-"""Rolls many random women of every body type and checks each one: adult figure, right height, one clean piece, no merging thighs, hands clear of the hips.
+"""Rolls many random women of every body type and checks each one: adult figure, right height, one clean piece, no merging thighs, hands clear of the hips, a real fold and line at the backside, soft weights in the right place.
+Also checks every backside size and the ends of its shape dials on the base.
 python check_shapes.py [seeds per type, default 4]"""
 import subprocess, sys, os
 from pathlib import Path
@@ -25,6 +26,16 @@ h = J['Hand']; t = np.where(cut(d_trunk,float(h[1])).any(1))[0]
 if h[0]-.03 < X[t].max()+.015: bad.append('hand touches the hip')
 top = Y[np.where(f.any((0,2)))[0].max()]
 if abs(top-TOP) > .012: bad.append('height is off by %.3f' % (top-TOP))
+back = lambda u, x: -Z[np.where(cut(d_trunk,float(y(u)) if u < 2 else u-2)[int(round(x/.004))])[0].min()]                      # how far back the skin is, at a height and a distance from the middle line
+gx, gy = float(GC[0]), float(GC[1])+2; full = back(gy,gx)
+if full-back(gy,0) < .006: bad.append('no line between the two sides')
+if full-back(.640,gx*.6) < .014: bad.append('no curve from the lower back')
+if full-back(FOLD_Y-.030+2,gx) < .004: bad.append('no fold above the thigh')
+if full > .245: bad.append('backside leaves the safe depth')
+q = np.stack([c[(np.abs(d_trunk(G)) < .006)] for c in np.moveaxis(G,-1,0)],1); gw = glute_weight(q); w = skin(q.astype(float)); j = w[:,BI['Jiggle_Glute_L']]+w[:,BI['Jiggle_Glute_R']]
+if gw.max() < .549 or j.max() > .5501: bad.append('soft weight of the backside is not .55 at its fullest')
+if j[(q[:,2] > -.034)|(q[:,1] < FOLD_Y-.012)|(q[:,1] > y(.605))].max() > .001: bad.append('soft weight on the front, the leg or the back')
+if gw[np.linalg.norm(q-(GC-V(0,0,GR[2]-.004)),axis=1) < .035].min() < .52: bad.append('soft weight misses the fullest part')
 print('BAD:'+'|'.join(bad)); print('%.3f %.3f %.3f' % (waist/hips,chest/hips,HEADS))
 """
 def check(k):
@@ -34,4 +45,9 @@ if __name__ == "__main__":
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 4; fails = 0
     for t in bs.TYPES:
         for k in [t]+[f"{t}:{s}" for s in range(1,n+1)]: bad, info = check(k); fails += bool(bad); print("BAD " if bad else "ok  ",k.ljust(12),"waist/hips, shoulders/hips, heads:",info,bad,flush=True)
+    import json, tempfile
+    for n, g, d, w, o, u in [(f"size_{a:g}",a,None,None,None,None) for a in (.66,.7,.85,1.2,1.4,1.45)]+[(f"shape_{a}{b}{c}{e}{'_xl' if g > 1 else '_s'}",g,a,b,(.82,1.22)[c],e) for g in (.7,1.4) for a in (0,1) for b in (0,1) for c in (0,1) for e in (0,1)]:
+        k = {a:b for a, b in dict(type="petite",glutes=g,glute_drop=d,glute_width=w,glute_out=o,glute_top=u).items() if b is not None}
+        with tempfile.NamedTemporaryFile("w",suffix=".json",delete=False) as f: json.dump(k,f)
+        bad, info = check(f.name); os.unlink(f.name); fails += bool(bad); print("BAD " if bad else "ok  ",n.ljust(16),"waist/hips, shoulders/hips, heads:",info,bad,flush=True)
     a, b = bs.parse("any:7"), bs.parse("any:7"); same = a == b; print("same seed, same woman:",same); raise SystemExit(bool(fails) or not same)

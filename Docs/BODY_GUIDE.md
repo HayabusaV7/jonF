@@ -47,13 +47,37 @@ Three sheets gave the shapes. The method, in our own words:
 
 A small bust only goes on a woman at least 1.62 m and 6.8 heads tall, so she still reads as grown. The tool enforces this. Every top must reach below `BUST_LOW`. Always show the chest covered, also in gray checks (SAFE-2).
 
+## Backside and legs
+Four hip and leg sheets gave the construction. The method, in our own words:
+
+- Each side is a full round volume with a flatter one above it. It starts as a slope from the lower back and blends into the side of the hip.
+- The fullest point sits a little below the middle.
+- Below, it ends in a clean fold above the thigh. The fold fades out toward the outer thigh.
+- The line between the two sides is soft, with only a small rounding. No detail goes inside it.
+- Hips turn into legs over a hand's width. A hard join there makes a ledge at the top of the thigh.
+- Bigger sizes also get wider, sit a little lower and fill out the back of the thigh. They do not only grow backward.
+
+| Dial | Range | Does |
+|---|---|---|
+| `glutes` | .66 to 1.45 | .70 small, .85 medium, 1.0 full, 1.2 large, 1.4 extra large |
+| `glute_drop` | 0 to 1 | High to low |
+| `glute_width` | 0 to 1 | Narrow to wide around the hip |
+| `glute_out` | .82 to 1.22 | How far it stands back |
+| `glute_top` | 0 to 1 | Sloped to a round shelf on top |
+
+**Legs:** the thigh is a full tapering cylinder with a gentle outer curve and a steeper inside. A small gap stays between the thighs, and thicker thighs make it smaller. The knee is soft, with the thigh muscles ending just above it. The calf sits higher on the outside than on the inside. The inner ankle bone is higher than the outer one. `thighs` and `calves` set the thickness.
+
+Everything worn must reach below `FOLD_Y`, the height of the fold. `brief_low` gives the lower edge of underwear and already follows it. Keep skin covered in every picture, and show the figure from at least the waist to the knees (SAFE-2).
+
+Sheets: `Tools/slicing/pose_sheet.py hips` shows the five sizes and `shapes` shows the shape dials.
+
 ## Soft body
 `Tools/shared/jelly.py` has two feels:
 
 - **`HUMAN`, for people.** Only the chest and backside are soft. They dent, ripple once or twice and settle in about half a second. The rest of the body moves a few millimeters at most. A blade presses the skin in first, then the skin gives way. Test scene: `Tools/slicing/soft_show.py`, plain and textured side by side.
 - **`SLIME`, for slime enemies.** The whole body is jello. Test scene: `Tools/slicing/jelly_show.py`. Never use it on people.
 
-The soft areas come from the weights of the `Jiggle_Bust` and `Jiggle_Glute` bones, so check those weights after any change to the chest or hips.
+The soft areas come from the weights of the `Jiggle_Bust` and `Jiggle_Glute` bones, so check those weights after any change to the chest or hips. The backside weight is .55 over the whole round part and 0 on the front, the lower back and the leg. `check_shapes.py` tests it at every size.
 
 These extras are off until a script calls them:
 
@@ -65,8 +89,18 @@ These extras are off until a script calls them:
 
 Test body: `Tools/slicing/suit_body.py`, a plain, opaque leotard cut from the skin itself. Always use it for these tests (SAFE-2).
 
+## Shoulders
+A raised arm lifts its shoulder. `Tools/shared/shoulder.py` does this for every woman, from the direction of the upper arm:
+
+- **Bones.** Past about 30 degrees the collarbone and shoulder blade carry a third of the lift, up to 40 degrees. The joint goes up and slightly in, so there is no notch beside the neck.
+- **Skin.** The chest muscle runs into the arm in front, the back muscle behind, with a shallow hollow between them. Arms out give a smooth curve from ribs to arm. Arms up open the hollow long and narrow. The arm keeps its thickness, and a twist spreads along the upper arm.
+- **Clothes** ride on the skin below them. Sleeves follow the arm and vests follow the ribs. Hard gear moves in one piece.
+- **Arms down change nothing.** Under 36 degrees of raise the correction is off. It is fully on at 72.
+
+New scripts: turn the `Shoulder` bone with `collar()`, make one `Shoulders` per woman, then each frame call `pose()`, `skin()` for the body and `dress()` for each piece of clothing. Test sheet: `Tools/slicing/shoulder_sheet.py`. Volume of the shoulder and upper arm must stay within about 10% of rest.
+
 ## Making different women
-- Turn the dials in `Tools/female/body_shape.py`: 11 body types, 20 dials and a seeded randomizer. The `female-body` skill explains how.
+- Turn the dials in `Tools/female/body_shape.py`: 11 body types, 24 dials and a seeded randomizer. The `female-body` skill explains how.
 - Then change skin, face, hair and outfit.
 - Slim means a slender grown woman: 1.62 m or taller when the bust is small, about 7 heads tall, with a clear adult waist and hips.
 - **Never go under 6 heads tall,** and always keep an adult waist, hips, bust and face. About 5 heads tall reads as a teenager, and that is not allowed in this game (SAFE-1).
@@ -76,16 +110,16 @@ Test body: `Tools/slicing/suit_body.py`, a plain, opaque leotard cut from the sk
 | Type | Height | Heads | Shape |
 |---|---|---|---|
 | `petite` | 1.57 m | 6.5 | The approved base |
-| `athletic` | 1.70 m | 7.0 | Broad shoulders, full muscle |
+| `athletic` | 1.70 m | 7.0 | Broad shoulders, full muscle, high round backside |
 | `curvy` | 1.64 m | 6.6 | Full all over, soft stomach |
 | `tall` | 1.85 m | 7.7 | Long and straight |
 | `strong` | 1.86 m | 7.4 | Big, wide and muscular |
-| `soft` | 1.62 m | 6.4 | Heavy, round stomach |
-| `slim` | 1.68 m | 7.2 | Slender, lean limbs, smaller bust |
+| `soft` | 1.62 m | 6.4 | Heavy, round stomach, low wide backside |
+| `slim` | 1.68 m | 7.2 | Slender, lean limbs, smaller bust and backside |
 | `leggy` | 1.78 m | 7.6 | Longest legs, slim waist, full bust |
 | `hourglass` | 1.68 m | 6.8 | Extra large low bust, narrow waist, wide hips, thick thighs |
-| `pear` | 1.65 m | 6.9 | Small bust and shoulders, widest hips and thighs |
-| `lean` | 1.74 m | 7.3 | Narrow hips, square shoulders, light muscle |
+| `pear` | 1.65 m | 6.9 | Small bust and shoulders, widest hips, thighs and backside |
+| `lean` | 1.74 m | 7.3 | Narrow hips, square shoulders, light muscle, small high backside |
 
 ## Files
 | File | Use |
@@ -96,6 +130,7 @@ Test body: `Tools/slicing/suit_body.py`, a plain, opaque leotard cut from the sk
 | `Tools/female/body_shape.py` | Body types, dials, randomizer and extra layers |
 | `Tools/female/check_shapes.py` | Rolls random women of every type and checks them |
 | `Tools/female/lineup.py` | Renders a plain gray line-up. `--sheet` makes the labeled picture of every type |
+| `Tools/shared/shoulder.py` | Shoulders and armpits when the arms go up |
 | `Tools/female/check_body.py` | Compares her outline with the sheets. Must average under 0.5% of height |
 | `Blender/Female_Base.blend` | Finished base and stances, on the owner's PC |
 

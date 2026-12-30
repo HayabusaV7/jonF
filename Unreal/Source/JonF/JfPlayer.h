@@ -1,0 +1,91 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/HUD.h"
+#include "JfPlayer.generated.h"
+class UCameraComponent;
+class UStaticMeshComponent;
+class AJfFighter;
+
+/** First-person tester with a sword and a foam ball launcher. */
+UCLASS()
+class JONF_API AJfPlayer : public ACharacter
+{
+	GENERATED_BODY()
+public:
+	AJfPlayer();
+	virtual void BeginPlay() override;
+	virtual void Tick(float Dt) override;
+	virtual void SetupPlayerInputComponent(UInputComponent* In) override;
+	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UCameraComponent> Eye;
+	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<USceneComponent> Hand;
+	UPROPERTY(VisibleAnywhere, Category = "JonF") TArray<TObjectPtr<UStaticMeshComponent>> Sword;
+	/** Angle in degrees on the screen, 0 is left to right. */
+	void SwingAt(float Angle);
+	void ThrowBall();
+	void ResetAll();
+	void TogglePlain();
+	void ToggleSlow();
+	void HopAll();
+	void StretchAll();
+	bool bAim = false, bBall = false, bPlain = false, bSlow = false;
+	float AimAngle = 0;
+	FString Note;
+	float NoteLeft = 0;
+
+private:
+	void Forward(float V);
+	void Side(float V);
+	void Yaw(float V);
+	void Pitch(float V);
+	void Fire();
+	void AimOn();
+	void AimOff();
+	void UseSword();
+	void UseBall();
+	void Land();
+	void Speed();
+	float SwingT = -1, SwingAngle = 0, Freeze = 0;
+	bool bLanded = false, bFlip = false;
+	FVector2D Drift = FVector2D::ZeroVector;
+};
+
+/** A soft ball. Dents what it hits, then bounces off and rolls away. */
+UCLASS()
+class JONF_API AJfBall : public AActor
+{
+	GENERATED_BODY()
+public:
+	AJfBall();
+	virtual void Tick(float Dt) override;
+	void Launch(const FVector& Dir);
+	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UStaticMeshComponent> Ball;
+
+private:
+	UPROPERTY() TObjectPtr<AJfFighter> Target;
+	FVector Dir, At, Normal;
+	float Left = 0, Soft = 0, Touch = -1, Age = 0;
+	bool bFree = false;
+};
+
+UCLASS()
+class JONF_API AJfHud : public AHUD
+{
+GENERATED_BODY() public : virtual void DrawHUD() override;
+};
+
+UCLASS()
+class JONF_API AJfGameMode : public AGameModeBase
+{
+	GENERATED_BODY()
+public:
+	AJfGameMode();
+	virtual void Tick(float Dt) override;
+
+private:
+	float T = 0;
+	int32 Step = 0;
+	void Shot(const TCHAR* Name);
+	void AutoTest();
+};

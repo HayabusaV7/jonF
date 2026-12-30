@@ -2,7 +2,7 @@
 python soft_show.py <character.npz> <out folder> <list of frames or "all"> [cycles] [height in pixels]      also runs in Blender after --"""
 import bpy, sys, os, math, json, time, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H]+[os.path.join(H,"..",d) for d in ("shared","mouse","brawler")]
-import jelly as JL, mouse_blender as mb, brawler_motion as mm, slicer as S, character as C
+import jelly as JL, shoulder as SH, mouse_blender as mb, brawler_motion as mm, slicer as S, character as C
 from cut_look import cap_mat, mesh
 from fall import simulate
 from mathutils import Vector, Quaternion, Matrix
@@ -22,7 +22,14 @@ def bones_at(f):
 def at(i, f): v, wi, ww = RAW[i]; A = np.einsum("nk,nkij->nij",ww,bones_at(f)[wi]); return np.einsum("nij,nj->ni",A[:,:3,:3],v)+A[:,:3,3]
 sc.frame_set(20); bpy.context.view_layer.update(); P, SK, _ = C.posed(D,M,rig); NM = [p["name"] for p in P]; FL = [i for i, n in enumerate(NM) if n.endswith("_Flesh")]
 off = np.cumsum([0]+[len(P[i]["v"]) for i in FL]); first, inv, T = JL.weld(np.concatenate([RAW[i][0] for i in FL]),np.concatenate([P[i]["t"]+o for i, o in zip(FL,off)])); T = T[(T[:,0] != T[:,1])&(T[:,1] != T[:,2])&(T[:,0] != T[:,2])]
-skin = lambda f: np.concatenate([at(i,f) for i in FL])[first]; IX = {i:inv[off[k]:off[k+1]] for k, i in enumerate(FL)}
+SHO = SH.Shoulders(NAMES,[b[2] for b in M["bones"]],[b[3] for b in M["bones"]],np.concatenate([RAW[i][0] for i in FL])[first],np.concatenate([P[i]["w"] for i in FL])[first],T); _s = {}          # shoulders and armpits. Clothes ride on the skin there
+WEAR = {i:SHO.wear(RAW[i][0],P[i]["w"],P[i]["t"],n.split("_")[0] in ("Pauldron","Pouch") or any(k in n for k in ("Buckle","Stud","Rivet","Rune"))) for i, n in enumerate(NM) if i not in FL and n.split("_")[0] not in ("Hair","Ear","Tail","Head","Eye","Eyelids","Horn","Earring","Pants","Boot")}
+def skin(f):
+    if f not in _s: A = bones_at(f); SHO.pose(A[:,:3,:3],np.einsum("nij,nj->ni",A[:,:3,:3],SHO.H)+A[:,:3,3]); _s.clear(); _s[f] = SHO.skin(np.concatenate([at(i,f) for i in FL])[first])
+    return _s[f].copy()
+def cloth(i, f): skin(f); return SHO.dress(WEAR.get(i),at(i,f))
+IX = {i:inv[off[k]:off[k+1]] for k, i in enumerate(FL)}
+for i, p in enumerate(P): p["v"] = skin(20)[IX[i]] if i in IX else cloth(i,20)
 SOFT = JL.human_softness(np.concatenate([P[i]["w"] for i in FL])[first],NAMES); X0 = skin(20); J0 = JL.Jelly(X0,T,SOFT,**JL.HUMAN); ARM = np.concatenate([P[i]["w"][:,[k for k, n in enumerate(NAMES) if "Arm" in n or "Hand" in n or "Shoulder" in n]].sum(1) for i in FL])[first]
 print("soft skin points",int((SOFT > .3).sum()),"of",len(SOFT),flush=True)
 HARD = lambda n: n.split("_")[0] in ("Pouch","Choker") or any(k in n for k in ("Buckle","Stud","Pocket")); FOL = {i:None if n.split("_")[0] in ("Hair","Ear","Tail","Head","Eye","Eyelids","Boot") else JL.Follow(X0,P[i]["v"],HARD(n)) for i, n in enumerate(NM) if i not in FL}
@@ -89,7 +96,9 @@ def covered(v, n, t, over):
     B = [BVHTree.FromPolygons(P[k]["v"].tolist(),P[k]["t"].tolist()) for k in over]; m = np.array([any(b.ray_cast(Vector(p-q*.003),Vector(q),.05)[0] is not None or b.find_nearest(Vector(p),.010)[0] is not None for b in B) for p, q in zip(v,n)]).astype(float); e = np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]); e = np.concatenate([e,e[:,::-1]])
     for _ in range(2): a = m.copy(); np.minimum.at(a,e[:,0],m[e[:,1]]); m = a
     return m > 0
-OVER = [i for i, n in enumerate(NM) if n in ("Top_D0","Pants_D0","Underwear_Top","Underwear_Bottom","Top")]; hid = covered(X0,J0.N,T,OVER); BODY = {}
+OVER = [i for i, n in enumerate(NM) if n in ("Top_D0","Pants_D0","Underwear_Top","Underwear_Bottom","Top")]; hid = covered(X0,J0.N,T,OVER); 
+for b in SHO.b.values(): hid[b["i"][b["m"] > .10]] = False       # the armpit comes out from under a sleeveless top when she reaches up
+BODY = {}
 for i, p in enumerate(P):
     q = dict(p)
     if i in FL: k = hid[IX[i][p["t"]]].all(1); q["t"], q["uv"] = p["t"][~k], p["uv"][~k]
@@ -99,7 +108,7 @@ J = None
 def start(f): global J; J = JL.Jelly(skin(f),T,SOFT,**JL.HUMAN)
 def body(f, dt=1/30, lean=None):
     b = (lambda x: x) if lean is None else (lambda x: x+np.outer(np.clip(x[:,2]/HT,0,1.2)**1.6,lean)); J.step(b(skin(f)),dt); Y = J.points()
-    for i, o in BODY.items(): put(o,Y[IX[i]] if i in IX else b(at(i,f))+(FOL[i](J.u) if FOL[i] else 0))
+    for i, o in BODY.items(): put(o,Y[IX[i]] if i in IX else b(cloth(i,f))+(FOL[i](J.u) if FOL[i] else 0))
 def spot(x, z, back=False):
     """A point on the skin and the way it faces. Looks at her from the front, or from behind."""
     p = J.points(); k = np.where((np.abs(p[:,0]-x) < .012)&(np.abs(p[:,2]-z) < .012)&(ARM < .3))[0]; i = k[p[k,1].argmax() if back else p[k,1].argmin()]; return p[i].copy(), J.N[i].copy(), i

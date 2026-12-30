@@ -1,0 +1,534 @@
+#include "JfPlayer.h"
+#include "JfFighter.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/InputComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/WorldSettings.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInterface.h"
+#include "ProceduralMeshComponent.h"
+#include "Misc/CommandLine.h"
+#include "UnrealClient.h"
+
+static constexpr float JfReach = 240.f, JfSwing = .30f, JfFov = 90.f;
+
+// ------------------------------------------------------------------------------------------------ player
+AJfPlayer::AJfPlayer()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	GetCapsuleComponent()->InitCapsuleSize(30, 88);
+	Eye = CreateDefaultSubobject<UCameraComponent>(TEXT("Eye"));
+	Eye->SetupAttachment(GetCapsuleComponent());
+	Eye->SetRelativeLocation(FVector(0, 0, 66));
+	Eye->bUsePawnControlRotation = true;
+	Eye->FieldOfView = JfFov;
+	FPostProcessSettings& P = Eye->PostProcessSettings;
+	Eye->PostProcessBlendWeight = 1;
+	P.bOverride_AutoExposureMethod = true;
+	P.AutoExposureMethod = AEM_Manual;
+	P.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
+	P.AutoExposureApplyPhysicalCameraExposure = false;
+	P.bOverride_AutoExposureBias = true;
+	P.AutoExposureBias = 0;
+	P.bOverride_ToneCurveAmount = true;
+	P.ToneCurveAmount = 0;
+	P.bOverride_ExpandGamut = true;
+	P.ExpandGamut = 0;
+	P.bOverride_BlueCorrection = true;
+	P.BlueCorrection = 0;
+	P.bOverride_MotionBlurAmount = true;
+	P.MotionBlurAmount = 0;
+	P.bOverride_BloomIntensity = true;
+	P.BloomIntensity = .1f;
+	P.bOverride_VignetteIntensity = true;
+	P.VignetteIntensity = .15f;
+	P.bOverride_LocalExposureHighlightContrastScale = true;
+	P.LocalExposureHighlightContrastScale = 1;
+	P.bOverride_LocalExposureShadowContrastScale = true;
+	P.LocalExposureShadowContrastScale = 1;
+	Hand = CreateDefaultSubobject<USceneComponent>(TEXT("Hand"));
+	Hand->SetupAttachment(Eye);
+	for (const TCHAR* N : {TEXT("Blade"), TEXT("Guard"), TEXT("Grip"), TEXT("Pommel")})
+	{
+		UStaticMeshComponent* M = CreateDefaultSubobject<UStaticMeshComponent>(N);
+		M->SetupAttachment(Hand);
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		M->SetCastShadow(false);
+		Sword.Add(M);
+	}
+	GetCharacterMovement()->MaxWalkSpeed = 420;
+	GetCharacterMovement()->JumpZVelocity = 420;
+	GetCharacterMovement()->AirControl = .4f;
+}
+void AJfPlayer::BeginPlay()
+{
+	Super::BeginPlay();
+	for (UStaticMeshComponent* M : Sword)
+		if (UStaticMesh* S = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/JonF/Props/Test_Sword/SM_Test_Sword_%s"), *M->GetName())))
+			M->SetStaticMesh(S);
+	if (APlayerController* C = Cast<APlayerController>(GetController()))
+	{
+		C->SetInputMode(FInputModeGameOnly());
+		C->bShowMouseCursor = false;
+	}
+}
+void AJfPlayer::SetupPlayerInputComponent(UInputComponent* In)
+{
+	In->BindAxisKey(EKeys::MouseX, this, &AJfPlayer::Yaw);
+	In->BindAxisKey(EKeys::MouseY, this, &AJfPlayer::Pitch);
+	In->BindAxisKey(EKeys::Gamepad_LeftY, this, &AJfPlayer::Forward);
+	In->BindAxisKey(EKeys::Gamepad_LeftX, this, &AJfPlayer::Side);
+	In->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AJfPlayer::Fire);
+	In->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AJfPlayer::AimOn);
+	In->BindKey(EKeys::RightMouseButton, IE_Released, this, &AJfPlayer::AimOff);
+	In->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ACharacter::Jump);
+	In->BindKey(EKeys::SpaceBar, IE_Released, this, &ACharacter::StopJumping);
+	In->BindKey(EKeys::One, IE_Pressed, this, &AJfPlayer::UseSword);
+	In->BindKey(EKeys::Two, IE_Pressed, this, &AJfPlayer::UseBall);
+	In->BindKey(EKeys::T, IE_Pressed, this, &AJfPlayer::TogglePlain);
+	In->BindKey(EKeys::F, IE_Pressed, this, &AJfPlayer::ToggleSlow);
+	In->BindKey(EKeys::R, IE_Pressed, this, &AJfPlayer::ResetAll);
+	In->BindKey(EKeys::H, IE_Pressed, this, &AJfPlayer::HopAll);
+	In->BindKey(EKeys::G, IE_Pressed, this, &AJfPlayer::StretchAll);
+}
+void AJfPlayer::Forward(float V)
+{
+	if (V) AddMovementInput(FRotationMatrix(FRotator(0, GetControlRotation().Yaw, 0)).GetUnitAxis(EAxis::X), V);
+}
+void AJfPlayer::Side(float V)
+{
+	if (V) AddMovementInput(FRotationMatrix(FRotator(0, GetControlRotation().Yaw, 0)).GetUnitAxis(EAxis::Y), V);
+}
+void AJfPlayer::Yaw(float V)
+{
+	if (bAim)
+	{
+		AimAngle = FMath::UnwindDegrees(AimAngle + V * 2.2f);
+		return;
+	}
+	Drift.X += V;
+	AddControllerYawInput(V * 1.1f);
+}
+void AJfPlayer::Pitch(float V)
+{
+	if (bAim) return;
+	Drift.Y += V;
+	AddControllerPitchInput(-V * 1.1f);
+}
+void AJfPlayer::UseSword()
+{
+	bBall = false;
+	Hand->SetVisibility(true, true);
+}
+void AJfPlayer::UseBall()
+{
+	bBall = true;
+	AimOff();
+	Hand->SetVisibility(false, true);
+}
+void AJfPlayer::AimOn()
+{
+	if (!bBall)
+	{
+		bAim = true;
+		Speed();
+	}
+}
+void AJfPlayer::AimOff()
+{
+	bAim = false;
+	Speed();
+}
+void AJfPlayer::Speed()
+{
+	UGameplayStatics::SetGlobalTimeDilation(this, Freeze > 0 ? .02f : bAim ? .10f : bSlow ? .22f : 1.f);
+}
+void AJfPlayer::Fire()
+{
+	if (bBall)
+	{
+		ThrowBall();
+		return;
+	}
+	if (SwingT >= 0) return;
+	float A = AimAngle;
+	if (!bAim)
+	{
+		if (Drift.Size() > 1.2f)
+			A = FMath::RadiansToDegrees(FMath::Atan2(Drift.Y, Drift.X));
+		else
+		{
+			A = bFlip ? 155.f : 25.f;
+			A = -A;
+			bFlip = !bFlip;
+		}
+	}
+	SwingAt(A);
+}
+void AJfPlayer::SwingAt(float A)
+{
+	SwingAngle = A;
+	SwingT = 0;
+	bLanded = false;
+}
+void AJfPlayer::Land()
+{
+	const FVector O = Eye->GetComponentLocation(), F = Eye->GetForwardVector(), R = Eye->GetRightVector(), U = Eye->GetUpVector();
+	const float A = FMath::DegreesToRadians(SwingAngle);
+	const FVector D = R * FMath::Cos(A) + U * FMath::Sin(A), Ra = (F - D * .62).GetSafeNormal(), Rb = (F + D * .62).GetSafeNormal();
+	bool bHit = false;
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It)
+		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), O) < JfReach + 250) bHit |= It->Slash(O, Ra, Rb, D, JfReach);
+	if (bHit)
+	{
+		Freeze = .055f;
+		Speed();
+	}
+}
+void AJfPlayer::ThrowBall()
+{
+	FActorSpawnParameters S;
+	S.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	const FVector F = Eye->GetForwardVector();
+	if (AJfBall* B = GetWorld()->SpawnActor<AJfBall>(
+			AJfBall::StaticClass(), FTransform(Eye->GetComponentLocation() + F * 45 + Eye->GetRightVector() * 14 - Eye->GetUpVector() * 12), S))
+		B->Launch(F);
+}
+void AJfPlayer::ResetAll()
+{
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) It->Restore();
+	for (TActorIterator<AJfBall> B(GetWorld()); B; ++B) B->Destroy();
+	Note = TEXT("Back in one piece");
+	NoteLeft = 1.5f;
+}
+void AJfPlayer::TogglePlain()
+{
+	bPlain = !bPlain;
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) It->SetPlain(bPlain);
+	Note = bPlain ? TEXT("Plain models") : TEXT("Textured models");
+	NoteLeft = 1.5f;
+}
+void AJfPlayer::ToggleSlow()
+{
+	bSlow = !bSlow;
+	Speed();
+	Note = bSlow ? TEXT("Slow motion on") : TEXT("Slow motion off");
+	NoteLeft = 1.5f;
+}
+void AJfPlayer::HopAll()
+{
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) It->DoHop();
+}
+void AJfPlayer::StretchAll()
+{
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) It->DoStretch();
+}
+void AJfPlayer::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	const float Real = FMath::Min(.05f, Dt / FMath::Max(GetWorldSettings()->GetEffectiveTimeDilation(), .001f));
+	Drift *= FMath::Exp(-Real * 14);
+	NoteLeft -= Real;
+	if (Freeze > 0)
+	{
+		Freeze -= Real;
+		if (Freeze <= 0)
+		{
+			Freeze = 0;
+			Speed();
+		}
+	}
+	if (const APlayerController* C = Cast<APlayerController>(GetController()))
+	{
+		if (!bAim || true)
+		{
+			Forward((C->IsInputKeyDown(EKeys::W) ? 1.f : 0) - (C->IsInputKeyDown(EKeys::S) ? 1.f : 0));
+			Side((C->IsInputKeyDown(EKeys::D) ? 1.f : 0) - (C->IsInputKeyDown(EKeys::A) ? 1.f : 0));
+		}
+	}
+	// the sword rests low on the right and sweeps along the cut
+	FVector P(54, 34, -30), D = FVector(.50, .16, .80).GetSafeNormal();
+	const float Bob = FMath::Sin(GetWorld()->GetTimeSeconds() * 7) * FMath::Clamp(GetVelocity().Size2D() / 420, 0., 1.);
+	P.Z += Bob * .9f;
+	P.Y += Bob * .5f;
+	if (bAim && SwingT < 0)
+	{
+		const float A = FMath::DegreesToRadians(AimAngle);
+		const FVector S(0, FMath::Cos(A), FMath::Sin(A));
+		P = FVector(48, 0, -16) - S * 22;
+		D = (FVector(.35, 0, .25) - S).GetSafeNormal();
+	}
+	if (SwingT >= 0)
+	{
+		SwingT += Freeze > 0 ? Real * .15f : Real;
+		const float K = SwingT / JfSwing, A = FMath::DegreesToRadians(SwingAngle);
+		const FVector S(0, FMath::Cos(A), FMath::Sin(A));
+		const float E = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(K / .45f, 0.f, 1.f)),
+					G = K < .45f ? 1 : 1 - FMath::SmoothStep(0.f, 1.f, FMath::Clamp((K - .45f) / .55f, 0.f, 1.f));
+		const FVector Tip = FVector(120, 0, 0) + S * FMath::Lerp(-120.f, 120.f, E), H = FVector(40, 10, -22) + S * FMath::Lerp(-14.f, 14.f, E);
+		P = FMath::Lerp(P, H, G);
+		D = FMath::Lerp(D, (Tip - H).GetSafeNormal(), G).GetSafeNormal();
+		if (!bLanded && K > .22f)
+		{
+			bLanded = true;
+			Land();
+		}
+		if (K >= 1) SwingT = -1;
+	}
+	Hand->SetRelativeLocationAndRotation(P, FRotationMatrix::MakeFromZX(D, FVector::ForwardVector).ToQuat());
+}
+
+// ------------------------------------------------------------------------------------------------ foam ball
+AJfBall::AJfBall()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	Ball = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Ball"));
+	RootComponent = Ball;
+	Ball->SetCollisionProfileName(TEXT("PhysicsActor"));
+	Ball->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	InitialLifeSpan = 25;
+}
+void AJfBall::Launch(const FVector& In)
+{
+	if (UStaticMesh* S = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"))) Ball->SetStaticMesh(S);
+	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/JonF/Materials/M_JF_Foam.M_JF_Foam"))) Ball->SetMaterial(0, M);
+	Ball->SetWorldScale3D(FVector(.124));
+	Ball->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	const APawn* P = UGameplayStatics::GetPlayerPawn(this, 0);
+	const AJfPlayer* Pl = Cast<AJfPlayer>(P);
+	const FVector E = Pl ? Pl->Eye->GetComponentLocation() : GetActorLocation();
+	FJfHit Best;
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It)
+	{
+		FJfHit H;
+		if (It->Trace(E, In, H) && (!Target || H.Distance < Best.Distance))
+		{
+			Best = H;
+			Target = *It;
+		}
+	}
+	At = Target ? Best.At : E + In * 600;
+	Normal = Best.Normal;
+	Soft = Best.Soft;
+	Dir = (At - GetActorLocation()).GetSafeNormal();
+	Left = FVector::Dist(At, GetActorLocation()) - 6.2f;
+	if (!Target)
+	{
+		bFree = true;
+		Ball->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Ball->SetSimulatePhysics(true);
+		Ball->SetMassOverrideInKg(NAME_None, .2f);
+		Ball->SetPhysicsLinearVelocity(In * 1100 + FVector(0, 0, 60));
+	}
+}
+void AJfBall::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	Age += Dt;
+	if (bFree || !Target) return;
+	if (Touch < 0)
+	{
+		const float S = 1000 * Dt;
+		if (Left > S)
+		{
+			Left -= S;
+			AddActorWorldOffset(Dir * S);
+			return;
+		}
+		Touch = 0;
+		SetActorLocation(At - Dir * 6.2f);
+		const float Deep = .5f + 3.6f * Soft;
+		Target->Ripple(At, Dir * Deep, 8.5f);
+		if (Target->IsWhole())
+			Target->Shove(Dir);
+		else
+			for (AJfPiece* P : Target->Pieces)
+				if (IsValid(P) && P->Skin->IsSimulatingPhysics() && FVector::Dist(P->Skin->Bounds.Origin, At) < P->Skin->Bounds.SphereRadius)
+					P->Skin->AddImpulseAtLocation(Dir * 260, At);
+	}
+	Touch += Dt;
+	const float Tc = .055f, Deep = .5f + 3.6f * Soft;
+	if (Touch < Tc)
+	{
+		SetActorLocation(At - Dir * 6.2f + Dir * Deep * FMath::Sin(PI * Touch / Tc));
+		return;
+	}
+	bFree = true;
+	SetActorLocation(At + Normal * 8);
+	Ball->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	Ball->SetSimulatePhysics(true);
+	Ball->SetMassOverrideInKg(NAME_None, .2f);
+	Ball->SetPhysicsLinearVelocity(FMath::GetReflectionVector(Dir, Normal) * 230 + FVector(0, 0, 70));
+}
+
+// ------------------------------------------------------------------------------------------------ screen and rules
+void AJfHud::DrawHUD()
+{
+	Super::DrawHUD();
+	const AJfPlayer* P = Cast<AJfPlayer>(GetOwningPawn());
+	if (!P || !Canvas) return;
+	const float W = Canvas->ClipX, H = Canvas->ClipY, S = FMath::Max(.8f, H / 1080);
+	const FVector2D C(W / 2, H / 2);
+	const FLinearColor Ink(.96f, .94f, .89f, 1), Hot(1.f, .48f, .18f, 1);
+	UFont* F = GEngine->GetMediumFont();
+	if (P->bAim)
+	{
+		const float A = FMath::DegreesToRadians(P->AimAngle);
+		const FVector2D D(FMath::Cos(A), -FMath::Sin(A));
+		const float L = H * .36f;
+		DrawLine(C.X - D.X * L, C.Y - D.Y * L, C.X + D.X * L, C.Y + D.Y * L, Hot, 3 * S);
+	}
+	else
+	{
+		DrawRect(Ink, C.X - 1.5f * S, C.Y - 1.5f * S, 3 * S, 3 * S);
+		for (const FVector2D& D : {FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1)})
+			DrawLine(C.X + D.X * 7 * S, C.Y + D.Y * 7 * S, C.X + D.X * 14 * S, C.Y + D.Y * 14 * S, Ink, 2 * S);
+	}
+	const TCHAR* L[] = {TEXT("Left click: slash. Move the mouse as you click to choose the direction"),
+						TEXT("Hold right click: slow down and aim the cut, then left click"),
+						TEXT("1 sword   2 foam ball   T plain or textured   F slow motion"),
+						TEXT("H hop   G stretch   R put them back together   WASD move   Space jump")};
+	float Y = H - 124 * S;
+	for (const TCHAR* X : L)
+	{
+		DrawText(X, FLinearColor(0, 0, 0, .6f), 25 * S, Y + 1.5f * S, F, 1.25f * S);
+		DrawText(X, Ink, 24 * S, Y, F, 1.25f * S);
+		Y += 26 * S;
+	}
+	if (P->NoteLeft > 0)
+	{
+		float Tw, Th;
+		GetTextSize(P->Note, Tw, Th, F, 2 * S);
+		DrawText(P->Note, Hot, (W - Tw) / 2, H * .16f, F, 2 * S);
+	}
+}
+AJfGameMode::AJfGameMode()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	DefaultPawnClass = AJfPlayer::StaticClass();
+	HUDClass = AJfHud::StaticClass();
+}
+void AJfGameMode::Shot(const TCHAR* N)
+{
+	if (const APawn* P = UGameplayStatics::GetPlayerPawn(this, 0))
+		UE_LOG(LogTemp, Display, TEXT("JonF shot %s at %s looking %s"), N, *P->GetActorLocation().ToString(), *P->GetControlRotation().ToString());
+	FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("JfTest") / FString(N) + TEXT(".png"), true, false);
+}
+void AJfGameMode::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	T += Dt / FMath::Max(GetWorldSettings()->GetEffectiveTimeDilation(), .001f);
+	static const bool bTest = FParse::Param(FCommandLine::Get(), TEXT("JfTest"));
+	if (bTest) AutoTest();
+}
+/** Plays by itself and takes pictures: UnrealEditor.exe JonF.uproject Slash_Test -game -JfTest */
+void AJfGameMode::AutoTest()
+{
+	AJfPlayer* P = Cast<AJfPlayer>(UGameplayStatics::GetPlayerPawn(this, 0));
+	APlayerController* C = UGameplayStatics::GetPlayerController(this, 0);
+	if (!P || !C) return;
+	TArray<AJfFighter*> F;
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) F.Add(*It);
+	F.Sort([](const AJfFighter& A, const AJfFighter& B) { return A.Who < B.Who; });
+	if (F.Num() < 2) return;
+	auto Stand = [&](AJfFighter* A, float Back, float Turn, float Look)
+	{
+		const FVector D = A->GetActorForwardVector().RotateAngleAxis(Turn, FVector::UpVector), At = A->GetActorLocation() + D * Back;
+		P->SetActorLocation(FVector(At.X, At.Y, A->GetActorLocation().Z + 4));
+		C->SetControlRotation(FRotator(Look, (-D).Rotation().Yaw, 0));
+	};
+	struct FStep
+	{
+		float At;
+		TFunction<void()> Do;
+	};
+	TArray<FStep> S;
+	float t = 6;
+	auto Add = [&](float Wait, TFunction<void()> D)
+	{
+		t += Wait;
+		S.Add({t, MoveTemp(D)});
+	};
+	Add(0,
+		[&]
+		{
+			const FVector M = (F[0]->GetActorLocation() + F[1]->GetActorLocation()) / 2, D = F[0]->GetActorForwardVector();
+			P->SetActorLocation(M + D * 330);
+			C->SetControlRotation(FRotator(-6, (-D).Rotation().Yaw, 0));
+		});
+	Add(1.5f, [&] { Shot(TEXT("01_both")); });
+	Add(.4f, [&] { P->TogglePlain(); });
+	Add(.5f, [&] { Shot(TEXT("02_plain")); });
+	Add(.3f, [&] { P->TogglePlain(); });
+	Add(.3f, [&] { Stand(F[0], 190, 20, -8); });
+	Add(.6f, [&] { P->SwingAt(-12); });
+	Add(.10f, [&] { Shot(TEXT("03_swing")); });
+	Add(.40f, [&] { Shot(TEXT("04_waist")); });
+	Add(2.4f, [&] { Stand(F[0], 230, 40, -30); });
+	Add(.4f, [&] { Shot(TEXT("05_landed")); });
+	Add(.3f, [&] { Stand(F[1], 180, -15, -2); });
+	Add(.5f, [&] { P->ThrowBall(); });
+	Add(.12f, [&] { Shot(TEXT("06_ball")); });
+	Add(.6f, [&] { P->SwingAt(-80); });
+	Add(.35f, [&] { Shot(TEXT("07_down")); });
+	Add(.5f, [&] { P->SwingAt(20); });
+	Add(1.8f, [&] { Shot(TEXT("08_again")); });
+	Add(.6f, [&] { P->ResetAll(); });
+	Add(.6f, [&] { P->HopAll(); });
+	Add(.62f, [&] { Shot(TEXT("09_hop")); });
+	Add(6.2f, [&] { P->TogglePlain(); });
+	Add(.1f, [&] { Stand(F[0], 170, -30, -20); });
+	Add(.4f, [&] { P->SwingAt(8); });
+	Add(.5f, [&] { Shot(TEXT("10_plain_waist")); });
+	Add(1.6f, [&] { Shot(TEXT("11_plain_landed")); });
+	Add(.3f, [&] { P->TogglePlain(); });
+	Add(.1f, [&] { Shot(TEXT("12_textured_landed")); });
+	Add(.3f, [&] { Stand(F[1], 190, 200, -12); });
+	Add(.4f, [&] { P->SwingAt(-35); });
+	Add(.6f, [&] { Shot(TEXT("13_back")); });
+	Add(.4f, [&] { P->SwingAt(40); });
+	Add(.5f, [&] { P->SwingAt(-70); });
+	Add(2.f, [&] { Stand(F[1], 200, 200, -38); });
+	Add(.3f, [&] { Shot(TEXT("14_pieces")); });
+	Add(.4f, [&] { P->ResetAll(); });
+	Add(.2f,
+		[&]
+		{
+			Stand(F[1], 150, 20, -36);
+			C->SetControlRotation(C->GetControlRotation() + FRotator(0, 7, 0));
+		});
+	Add(.4f, [&] { P->SwingAt(-38); });
+	Add(.45f, [&] { Shot(TEXT("15_leg")); });
+	Add(1.3f, [&] { Stand(F[1], 260, -40, -20); });
+	Add(.2f, [&] { Shot(TEXT("16_leg_fell")); });
+	// the arm stretch: level at 1.2 s, overhead from 2.2 to 2.8 s, in front at 3.9 s. The clip starts at t, so times are counted from there
+	Add(.6f, [&] { P->ResetAll(); });
+	Add(.3f,
+		[&]
+		{
+			const FVector M = (F[0]->GetActorLocation() + F[1]->GetActorLocation()) / 2, D = F[0]->GetActorForwardVector();
+			P->SetActorLocation(M + D * 250);
+			C->SetControlRotation(FRotator(0, (-D).Rotation().Yaw, 0));
+		});
+	Add(1.7f, [&] { P->StretchAll(); }); // by now the note on the screen is gone
+	Add(1.2f, [&] { Shot(TEXT("17_side")); });
+	Add(1.2f, [&] { Shot(TEXT("18_overhead")); });
+	Add(1.5f, [&] { Shot(TEXT("19_front")); });
+	Add(1.6f, [&] { Stand(F[0], 190, 20, -8); });
+	Add(.3f, [&] { P->StretchAll(); });
+	Add(2.2f, [&] { P->SwingAt(-12); });
+	Add(.35f, [&] { Shot(TEXT("20_cut_overhead")); });
+	Add(1.f, [&] { C->ConsoleCommand(TEXT("quit")); });
+	while (Step < S.Num() && T >= S[Step].At)
+	{
+		S[Step].Do();
+		++Step;
+	}
+}

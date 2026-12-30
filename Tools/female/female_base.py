@@ -13,21 +13,22 @@ LEG_TOP = .500; LK = SH["legs"]-1                        # leg length: everythin
 y = lambda f: (f+LK*np.minimum(f,LEG_TOP))*T             # height fraction to meters
 U = lambda v: np.where(v/T < LEG_TOP*(1+LK),v/T/(1+LK),v/T-LEG_TOP*LK) # and back
 #         height  half-width (arms and bust left out)
-TORSO_W = [(.440,.0960),(.485,.1015),(.505,.1032),(.528,.1033),(.5625,.0958),(.588,.0868),(.614,.0738),(.640,.0612),(.668,.0558),(.6925,.0580),(.726,.0680),(.757,.0715),(.780,.0725),(.800,.0700),(.812,.0580),(.822,.0370),(.832,.0215),(.845,.0180),(.880,.0180)]
-#         height  front     back     (side view, bust left out)
-TORSO_D = [(.440,.0400,-.0600),(.485,.0375,-.0700),(.505,.0385,-.0765),(.528,.0400,-.0790),(.5625,.0425,-.0690),(.588,.0440,-.0560),(.614,.0440,-.0435),(.640,.0420,-.0380),(.668,.0415,-.0395),(.6925,.0445,-.0460),(.726,.0450,-.0540),(.757,.0420,-.0560),(.780,.0360,-.0530),(.800,.0270,-.0470),(.812,.0205,-.0420),(.822,.0160,-.0370),(.832,.0120,-.0330),(.845,.0095,-.0300),(.880,.0095,-.0280)]
+TORSO_W = [(.440,.0960),(.485,.1015),(.505,.1032),(.528,.1033),(.5625,.0971),(.588,.0877),(.614,.0738),(.640,.0612),(.668,.0558),(.6925,.0580),(.726,.0680),(.757,.0715),(.780,.0725),(.800,.0700),(.812,.0580),(.822,.0370),(.832,.0215),(.845,.0180),(.880,.0180)]
+#         height  front     back     (side view, bust and backside left out)
+TORSO_D = [(.440,.0415,-.0560),(.485,.0410,-.0600),(.505,.0408,-.0630),(.528,.0410,-.0650),(.5625,.0425,-.0600),(.588,.0440,-.0520),(.614,.0440,-.0435),(.640,.0420,-.0380),(.668,.0415,-.0395),(.6925,.0445,-.0460),(.726,.0450,-.0540),(.757,.0420,-.0560),(.780,.0360,-.0530),(.800,.0270,-.0470),(.812,.0205,-.0420),(.822,.0160,-.0370),(.832,.0120,-.0330),(.845,.0095,-.0300),(.880,.0095,-.0280)]
 #         height  outer edge  inner edge  front    back
-LEG = [(.560,.0960,.0060,.0400,-.0640),(.500,.1026,.0050,.0425,-.0660),(.470,.1014,.0055,.0445,-.0605),(.442,.0974,.0075,.0450,-.0550),(.407,.0918,.0110,.0440,-.0480),(.370,.0862,.0155,.0405,-.0405),(.335,.0815,.0200,.0360,-.0345),(.300,.0785,.0262,.0320,-.0290),(.280,.0792,.0305,.0290,-.0285),(.255,.0850,.0350,.0240,-.0335),(.2055,.0962,.0375,.0195,-.0430),(.155,.0948,.0420,.0150,-.0405),(.097,.0885,.0505,.0080,-.0310),(.060,.0868,.0540,.0040,-.0290),(.040,.0868,.0540,.0040,-.0290)]
+LEG = [(.560,.0960,.0060,.0400,-.0560),(.500,.1026,.0050,.0425,-.0610),(.470,.1021,.0055,.0445,-.0580),(.442,.0985,.0075,.0455,-.0565),(.407,.0926,.0110,.0450,-.0520),(.370,.0866,.0155,.0418,-.0445),(.335,.0815,.0200,.0368,-.0370),(.300,.0785,.0262,.0318,-.0284),(.280,.0792,.0305,.0285,-.0272),(.255,.0850,.0350,.0238,-.0306),(.2055,.0955,.0380,.0190,-.0395),(.155,.0940,.0425,.0145,-.0375),(.097,.0885,.0500,.0080,-.0305),(.060,.0868,.0540,.0040,-.0290),(.040,.0868,.0540,.0040,-.0290)]
+def ss(a, b, x): t = np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def col(t, i): a = sorted(t); return Pc([r[0] for r in a],[r[i] for r in a])
 def dial(*pts): p = Pc([a for a, _ in pts],[b for _, b in pts]); return lambda u: p(np.clip(u,pts[0][0],pts[-1][0]))
 _w = dial((.44,SH["hips"]),(.545,SH["hips"]),(.64,SH["waist"]),(.675,SH["waist"]),(.735,SH["ribs"]),(.757,(SH["ribs"]+SH["shoulders"])/2),(.800,SH["shoulders"]),(.822,(1+SH["shoulders"])/2),(.845,1))
 _d = dial((.44,1),(.545,1),(.64,SH["waist"]),(.675,SH["waist"]),(.735,SH["ribs"]),(.790,SH["ribs"]),(.832,1))
 _b = lambda u: SH["belly"]*(.0170*np.exp(-((u-.592)/.036)**2)+.0060*np.exp(-((u-.655)/.030)**2))    # soft stomach, fullest just under the navel
-_g = lambda u: 1+(SH["glutes"]-1)*.45*np.exp(-((u-.520)/.035)**2)
+_g = lambda u: 1+(SH["glutes"]-1)*.18*np.exp(-((u-.530)/.045)**2)
 TORSO_W = [(u,a*float(_w(u))) for u, a in TORSO_W]; TORSO_D = [(u,a*float(_d(u))+float(_b(u)),b*float(_d(u))*float(_g(u))) for u, a, b in TORSO_D]
-_t = dial((.05,1),(.10,(1+SH["calves"])/2),(.18,SH["calves"]),(.24,SH["calves"]),(.29,(2+SH["calves"]+SH["thighs"])/4),(.36,SH["thighs"]),(.42,SH["thighs"]*.6+SH["hips"]*.4),(.485,SH["hips"]),(.56,SH["hips"])); _c = dial((.05,1+(SH["hips"]-1)*.5),(.29,1+(SH["hips"]-1)*.7),(.50,SH["hips"]),(.56,SH["hips"]))
+_t = dial((.05,1),(.10,(1+SH["calves"])/2),(.18,SH["calves"]),(.24,SH["calves"]),(.29,(2+SH["calves"]+SH["thighs"])/4),(.385,SH["thighs"]),(.42,SH["thighs"]*.6+SH["hips"]*.4),(.485,SH["hips"]),(.56,SH["hips"])); _c = dial((.05,1+(SH["hips"]-1)*.5),(.29,1+(SH["hips"]-1)*.7),(.50,SH["hips"]),(.56,SH["hips"]))
 def _leg(u, o, i, f, b):                                 # thicker legs grow outward, so the thighs never merge
-    r = (o-i)/2*float(_t(u)); c = max((o+i)/2*float(_c(u)),r+min(i,.0050)); z, q = (f+b)/2, (f-b)/2*float(_t(u)); return (u,c+r,c-r,z+q,z-q)
+    r = (o-i)/2*float(_t(u)); c = max((o+i)/2*float(_c(u)),r+min(i,.0050)); z, q = (f+b)/2, (f-b)/2*float(_t(u)); return (u,c+r,c-r,z+q,z-q-(SH["glutes"]-1)*.0140*math.exp(-((u-.455)/.040)**2))     # a bigger backside needs a fuller back of the thigh under it
 LEG = [_leg(*a) for a in LEG]
 W, F, K = col(TORSO_W,1), col(TORSO_D,1), col(TORSO_D,2); LO, LI, LF, LB = (col(LEG,i) for i in (1,2,3,4))
 def loft(P, lo, hi, cx, hw, zf, zb, e=2.2, h=.0012, fade=None):
@@ -64,6 +65,7 @@ def solid(fn, lo, hi, res, tris):                         # surface without stra
     v, t = surface(fn, lo, hi, res, tris); n = len(v); e = np.concatenate([t[:,:2],t[:,1:]]); k, c = connected_components(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)),False); keep = np.bincount(c) > 60
     t = t[keep[c[t[:,0]]]]; u, i = np.unique(t,return_inverse=True); return v[u], i.reshape(-1,3)
 # ---------------------------------------------------------------- shapes
+def ryaw(a): c, s = math.cos(a), math.sin(a); return np.array([[c,0,s],[0,1,0],[-s,0,c]],np.float32)
 SW = SH["shoulders"]; MU = SH["muscle"]
 #   Bust, measured from the owner's three sheets (docs: Docs/BODY_GUIDE.md). Each side is an egg that leans outward: narrow and high near the armpit, full and low at the front.
 #   size: 1.0 = half the rib cage wide. drop: 0 high and round, 1 hangs low. spread: 0 close together, 1 set wide. top: fullness above. out: how far it stands forward.
@@ -71,7 +73,6 @@ _bs = SH["bust"]; BUST = dict(size=.92*_bs, drop=SH["bust_drop"], spread=SH["bus
 BUST.update(x=.0390*T*(1+max(_bs-1,0)*.50+min(_bs-1,0)*.18+(SH["ribs"]-1)*.5)+(BUST["spread"]-.35)*.020, y=y(.7200)-(BUST["drop"]-.35)*.030*_bs-(_bs-1)*.012, z=.0430*T+(SH["ribs"]-1)*.045+(_bs-1)*.020)
 BUST["x"] = max(BUST["x"],.0735*BUST["size"]*.93)                                                                  # always a line between them, as on the sheets
 BUST_LOW = min(y(.6730),BUST["y"]-(.0800+.0080*BUST["drop"])*BUST["size"]-.012)                                      # tops and underwear must reach below this
-def ryaw(a): c, s = math.cos(a), math.sin(a); return np.array([[c,0,s],[0,1,0],[-s,0,c]],np.float32)
 _yaw = .20+.16*BUST["spread"]
 def d_bust(P, k=None):
     k = k or BUST; s, c, D = k["size"], V(k["x"],k["y"],k["z"]), k["drop"]; R_ = ryaw(_yaw)@rx(-.10+.16*D)@rz(.16)                  # turned out, tipped down, and leaning so the low end is the outer end
@@ -79,14 +80,39 @@ def d_bust(P, k=None):
     hi = c+V(-.004,.030-.004*D,-.010)*s; b = sm(b, ell(P, hi, V(.0560,.0560,.0480)*s*(.86+.30*k["top"]), R_), .040*s)       # the upper part, flatter
     b = sm(b, cone(P, V(.058*SW,y(.792),.024), hi+V(.002,.004,.006), .018+.006*k["top"], (.036+.018*k["top"])*s), .052)       # long slope from the collarbone
     return sm(b, cone(P, V(.100*SW,y(.772),-.004), c+V(.022,.010,-.026)*s, .022, .042*s), .046)                    # runs back into the armpit
+#   Backside, built like the bust from the owner's hip sheets: a slope from the lower back, a full round part a little below the middle, a wrap to the side of the hip and a clean fold above the thigh.
+#   size: 1.0 = full. drop: 0 high, 1 low. width: how far it wraps to the side. out: how far back it stands. top: 0 sloped, 1 a round shelf.
+_gs = SH["glutes"]-1; GLUTE = dict(size=SH["glutes"],drop=SH["glute_drop"],width=SH["glute_width"],out=SH["glute_out"],top=SH["glute_top"])
+GC = V(.0450*T*(1+(SH["hips"]-1)*.8)*(1+.36*_gs)+(GLUTE["width"]-.4)*.018,y(.5125)-(GLUTE["drop"]-.35)*.044-_gs*.014,-.0490*T-_gs*.040)
+GR = V(.0765*(1+.80*_gs)+(GLUTE["width"]-.4)*.010,.0725*(1+.62*_gs)+(GLUTE["drop"]-.35)*.006,.0650*(1+1.10*_gs)*GLUTE["out"]); GM = ryaw(-.26)@rx(.10-.22*GLUTE["drop"])
+GH = GC+V(.003,.042+.010*(1-GLUTE["drop"])+_gs*.020,.018-.014*GLUTE["top"]); GHR = V(.0640,.0520,.0440)*(1+.60*_gs)*(.82+.42*GLUTE["top"])
+FOLD_Y = float(GC[1]-GR[1])                                                                                       # height of the fold under the backside
+def d_glute(P):
+    Q = np.concatenate([np.sqrt(P[...,:1]**2+.0085**2),P[...,1:]],-1)                                              # a small rounding, so the line between the two sides is soft
+    b = ell(Q, GC, GR, GM); b = sm(b, ell(Q, GH, GHR, GM), .046)                                                   # the full lower part and the flatter upper part
+    b = sm(b, cone(Q, V(.030,y(.592),-.0330*T), GH+V(0,.006,.006), .022, .030+.016*GLUTE["top"]), .060)             # long slope from the lower back
+    return sm(b, cone(Q, GC+V(.018,.006,.022), V((.0600+.0140*GLUTE["width"])*T*SH["hips"],y(.530),-.030), .044, .026), .060)   # wraps to the side of the hip
+def under(P, a, b):
+    """Joins hips, thigh and backside: soft above and at the side, a clean fold below that fades out toward the outer thigh."""
+    k = .007+.041*ss(FOLD_Y,GC[1]+.075,P[...,1]); k = k+np.maximum(.050-k,0)*.75*ss(.085,.165,P[...,0]); h = np.maximum(k-np.abs(a-b),0)/k; return np.minimum(a,b)-h*h*k*.25
 def fold(P, a, b):
     """Joins bust and ribs: soft above, a clean crease below."""
     k = np.interp(P[...,1],[BUST["y"]-.075*BUST["size"],BUST["y"]-.020,BUST["y"]+.040],[.010+.010*(1-min(BUST["size"],1)),.022,.040]); h = np.maximum(k-np.abs(a-b),0)/k; return np.minimum(a,b)-h*h*k*.25
+def lz(f, front=True): return float((LF if front else LB)(f))*T
+_th, _ca = SH["thighs"], SH["calves"]
 def d_leg(P):
-    l = loft(P, y(.040), y(.558), lambda u: (LO(u)+LI(u))/2, lambda u: (LO(u)-LI(u))/2, LF, LB, 2.15, fade=lambda u: .10*np.clip((u-.500)/.040,0,2)**1.5)
-    l = sm(l, ell(P, V(legc(.290),y(.291),float(LF(.290))*T-.010), V(.020,.034,.014)), .030)                       # kneecap
+    l = loft(P, y(.040), y(.558), lambda u: (LO(u)+LI(u))/2, lambda u: (LO(u)-LI(u))/2, LF, LB, 2.15)
+    k, r = legc(.290), J["Leg"]
+    l = sm(l, ell(P, V(k-.020,y(.332),lz(.332)-.031), V(.0190,.0420,.0270), rz(.12)), .040)                               # inner knee: the thigh muscle that ends just above it
+    l = sm(l, ell(P, V(k+.023,y(.352),lz(.352)-.036), V(.0170,.0480,.0270), rz(-.06)), .040)                              # outer one, ends higher
+    l = sm(l, ell(P, V(k-.001,y(.2920),lz(.290)-.0095), V(.0190,.0290,.0135)), .030)                                     # kneecap
+    l = sm(l, ell(P, V(legc(.262),y(.2620),lz(.262)-.0105), V(.0110,.0190,.0105)), .030)                                 # shin just below it
+    l = sm(l, ell(P, V(legc(.222)+.0165*_ca,y(.2220),lz(.215,False)+.0300*_ca), V(.0260*_ca,.0820,.0330*_ca), rz(.05)), .022)   # calf: the outer half sits higher
+    l = sm(l, ell(P, V(legc(.196)-.0135*_ca,y(.1960),lz(.200,False)+.0275*_ca), V(.0250*_ca,.0760,.0330*_ca), rz(.03)), .022)   # and the inner half lower and rounder
     a = J["Foot"]; f = path(P, [(a+V(0,.004,.000),.0265),(a+V(.003,-.030,.034),.0255),(a+V(.006,-.052,.074),.0220),(a+V(.008,-.064,.104),.0170)], .020)
     f = sm(f, ell(P, a+V(-.001,-.050,-.012), V(.0225,.034,.027)), .034); f = sm(f, ell(P, a+V(.006,-.066,.092), V(.0330,.0170,.0320)), .018)
+    for e, h in ((-.0215,.0040),(.0225,-.0060)): f = sm(f, ell(P, a+V(e,h,-.004), V(.0085,.0120,.0115)), .016)          # ankle bones, the inner one higher
+    f = sm(f, cone(P, a+V(.006,-.058,-.008), a+V(.010,-.064,.075), .0180, .0160), .026)                                   # outer edge of the sole
     for dx, z, r in ((-.017,.140,.0118),(-.001,.142,.0092),(.0105,.137,.0085),(.0205,.130,.0079),(.0295,.121,.0074)): f = sm(f, cone(P, a+V(.006+dx*.8,-.070,.098), V(a[0]+.006+dx,.0135,a[2]+z), r*1.05, r), .0055)
     return np.maximum(sm(l, f, .024), .0012-P[...,1])
 def curve(pts, n):
@@ -97,9 +123,8 @@ def limb(a, b, rs): return [(*(a+(b-a)*t),r) for t, r in rs]
 AR = SH["arms"]; ARM = curve(limb(J["Arm"]+V(-.006,.002,0),J["ForeArm"],[(t,q*(1+(AR-1)*k)*(1+MU*m)) for t, q, k, m in ((0,.0335,.9,.03),(.18,.0345,1,.06),(.45,.0310,1,.09),(.75,.0262,.8,.02))])+limb(J["ForeArm"],J["Hand"],[(t,q*(1+(AR-1)*k)*(1+MU*m)) for t, q, k, m in ((0,.0240,.7,0),(.22,.0250,.8,.07),(.50,.0226,.7,.04),(.80,.0180,.4,0),(1,.0160,.25,0))]),26)
 def d_arm(P): return sm(path(P, ARM, .012), ell(P, J["Arm"]+V(.001,-.012,.001), V(.0335,.044,.0355)*(1+(AR-1)*.8)*(1+.07*MU)), .030)
 def d_torso(P):
-    d = loft(P, y(.452), y(.872), Zero, W, F, K, 2.2, fade=lambda u: .11*np.clip((.512-u)/.040,0,3)**1.5)
+    d = loft(P, y(.452), y(.872), Zero, W, F, K, 2.2)
     d = sm(d, cone(P, V(.012,y(.8205),-.024), J["Arm"]+V(-.012,.014,.002), .0200, .0230), .030)                    # shoulder line
-    d = sm(d, ell(P, V(.0440*T*(1+(SH["hips"]-1)*.8),y(.520),-.0520*T), V(.0470*T,.0480*T,.0330*T)*SH["glutes"]), .040)                               # backside
     return d
 def muscles(P, d):                                       # shallow grooves: sides of the stomach, two rows of abs, thigh and shoulder blade lines
     w = lambda u: float(W(u))*T; zf = lambda u, k: float(F(u))*T*(1-k); g = .0085*MU
@@ -116,8 +141,8 @@ def d_trunk(P):
     if MU > .02: d = muscles(P, d)
     d = smx(d, -ell(P, V(0,y(.6060),z0(.606,.0790)), V(.0052,.0100,.0110)), .008)                                            # navel
     d = smx(d, -cone(P, V(0,y(.775),-.1040-(SH["ribs"]-1)*.092), V(0,y(.572),-.1120-(float(_d(.572)*_g(.572))-1)*.110), .0100, .0040), .032)                              # spine
-    d = smx(d, -cone(P, V(0,y(.545),-.1480-(SH["glutes"]-1)*.050), V(0,y(.480),-.1380-(SH["glutes"]-1)*.050), .0090, .0090), .018)
-    return sm(d, d_leg(P), .016)
+    t = ss(.552,.464,U(P[...,1])); d = d*(1-t)+d_leg(P)*t                                                               # hips turn into legs over a hand's width, so there is no ledge
+    return under(P, d, d_glute(P))
 def d_body(P): return sm(d_trunk(P), d_arm(P), .022)
 def d_hand(P):
     d = path(P, [(H(-.030,0,0),.0172),(H(.008,-.001,0),.0195)], .01)
@@ -147,8 +172,7 @@ for t, f in (("Left",lambda p: p),("Right",mir)):
         q = [J[f"Hand{F_}{i}"] for i in (1,2,3)]; q.append(q[2]+(q[2]-q[1])*.8)
         for i in range(3): bone(f"{t}Hand{F_}{i+1}", t+"Hand" if i == 0 else f"{t}Hand{F_}{i}", f(q[i]), f(q[i+1]))
 BC = V(BUST["x"],BUST["y"],BUST["z"])
-for s_, n in ((1,"L"),(-1,"R")): bone(f"Jiggle_Bust_{n}","Spine2",V(s_*.062,y(.745),.012),V(s_*(BC[0]+.004),BC[1]-.006,BC[2]+.070)); bone(f"Jiggle_Glute_{n}","Hips",V(s_*.076*SH["hips"],y(.525),-.030),V(s_*.080*SH["hips"],y(.512),-.140*SH["glutes"]))
-def ss(a, b, x): t = np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
+for s_, n in ((1,"L"),(-1,"R")): bone(f"Jiggle_Bust_{n}","Spine2",V(s_*.062,y(.745),.012),V(s_*(BC[0]+.004),BC[1]-.006,BC[2]+.070)); bone(f"Jiggle_Glute_{n}","Hips",V(s_*GC[0]*.96,GC[1]+.022,-.030),V(s_*(GC[0]+.004),GC[1]-.004,GC[2]-GR[2]))
 def only(n, v): w = np.zeros((len(v),len(B)),np.float32); w[:,BI[n]] = 1; return w
 _IN = V(d1[1],-d1[0],0)                                    # across the arm, from its axis toward the ribs
 def arm_mask(q):
@@ -158,6 +182,14 @@ def arm_mask(q):
     out = ss(-.010,.010,f+.026*ss(-.02,.05,s))*(1-ss(.030,.062,q[:,2])*(q[:,0] < .19*SW)); return (out*(1-t)+ss(-.004,.046,f)*t)*ss(-.030,.042,s)*(q[:,1] > y(.4186))
 def d_under(P):                                          # what underwear bottoms are cut from: the body with the small gap between the legs bridged, so nothing shows
     return sm(d_trunk(P),ell(P,V(0,y(.4960),-.008),V(.0360,.0600,.0700)),.024)
+def glute_weight(q):
+    """.55 over the whole soft volume, easing to 0 at its edges. None in front, on the side of the hip bone or on the leg below the fold."""
+    p = np.asarray(q,np.float32); g = sm(ell(p,GC,GR,GM),ell(p,GH,GHR,GM),.046)                                    # meters outside the two round shapes: the skin leaves them where the soft part ends
+    e = max(0,.0685*T+GC[2]-GR[2])                                                                                  # on the smallest, flattest sizes the round shape lies just under the skin
+    return .55*ss(.038+e,.013+e,g)*ss(-.034,-.082,q[:,2])*ss(FOLD_Y-.012,FOLD_Y+.014,q[:,1])*ss(y(.600),y(.565),q[:,1])
+def brief_low(P, dip=.022):
+    """Lower edge of underwear bottoms. High at the side in front. At the back it stays under the fold, so every backside size is covered."""
+    x = np.abs(P[...,0]); a = y(.474)-dip*np.exp(-(P[...,0]/.022)**2)+np.maximum(0,x-.034)*.74; b = np.minimum(a,FOLD_Y-.006+np.maximum(0,x-.090)*.55); return a+(b-a)*ss(.010,-.055,P[...,2])
 def skin(v, noarm=False):
     v = np.asarray(v,float); n = len(v); w = np.zeros((n,len(B)),np.float32); ax, vy, z = np.abs(v[:,0]), v[:,1], v[:,2]; left = ss(-.018,.018,v[:,0]); q = np.stack([ax,vy,z],1); rem = np.ones(n)
     for (k, f), hw in zip((("Hips",.575),("Spine",.630),("Spine1",.690),("Spine2",.818),("Neck",.858)),(.030,.028,.028,.014,.012)): up = ss(y(f-hw),y(f+hw),vy); w[:,BI[k]] += rem*(1-up); rem = rem*up
@@ -167,7 +199,7 @@ def skin(v, noarm=False):
         w = w*(1-f)[:,None]; w[:,BI["Left"+k]] += f*left; w[:,BI["Right"+k]] += f*(1-left)
     am = np.zeros(n) if noarm else arm_mask(q); K_, An, To = J["Leg"], J["Foot"], J["ToeBase"]
     push("UpLeg", ss(y(.545),y(.462),vy-.25*np.clip(ax-.07,0,.1))*ss(0,.026,np.maximum(ax,ss(y(.490),y(.462),vy)*.026))*(1-am)); push("Leg", ss(K_[1]+.048,K_[1]-.044,vy)); push("Foot", ss(An[1]+.028,An[1]-.018,vy)); push("ToeBase", ss(To[2]-.022,To[2]+.014,z)*ss(.085,.055,vy))
-    gl = np.linalg.norm((q-V(.078*SH["hips"],y(.515),-.090*SH["glutes"]))/(V(.080,.075,.065)*SH["glutes"]),axis=1); gw = .55*ss(1.30,.92,gl)*ss(-.030,-.060,z); w = w*(1-gw)[:,None]; w[:,BI["Jiggle_Glute_L"]] += gw*left; w[:,BI["Jiggle_Glute_R"]] += gw*(1-left)
+    gw = glute_weight(q); w = w*(1-gw)[:,None]; w[:,BI["Jiggle_Glute_L"]] += gw*left; w[:,BI["Jiggle_Glute_R"]] += gw*(1-left)
     if not noarm:
         push("Shoulder", ss(.026,.090,ax)*ss(y(.755),y(.785),vy)*.7*(am < .99)); w = w*(1-am)[:,None]; w[:,BI["LeftArm"]] += am*left; w[:,BI["RightArm"]] += am*(1-left); push("ForeArm", ss(-.034,.034,(q-J["ForeArm"])@d2)*(am > 0)); push("Hand", ss(-.026,.018,(q-J["Hand"])@d2)*(am > 0))
     d = np.linalg.norm((q-BC)/(V(.086,.092,.080)*(.35+.65*SH["bust"])),axis=1); bw = .80*ss(1.22,.86,d)*ss(.016,.060,z)*(1-am); l2 = ss(-.010,.010,v[:,0]); w = w*(1-bw)[:,None]; w[:,BI["Jiggle_Bust_L"]] += bw*l2; w[:,BI["Jiggle_Bust_R"]] += bw*(1-l2); return w

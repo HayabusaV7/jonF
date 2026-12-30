@@ -1,5 +1,7 @@
 """Still sheets of the suit test body, plain gray.
 python pose_sheet.py sizes <out.png>     five sizes with no support: front, three-quarter, side
+python pose_sheet.py hips <out.png>      five backside sizes: back, three-quarter back, side, from the waist to the feet
+python pose_sheet.py shapes <out.png>    six backside shapes at one size, same views
 python pose_sheet.py poses <out.png>     seven poses, after gravity, arms and the floor have shaped her
 Add "quick" for a fast draft. Needs bpy and Pillow. Bodies are built on first use in the current folder."""
 import sys, os, json, subprocess, time, numpy as np
@@ -7,6 +9,13 @@ H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H); import sui
 from PIL import Image, ImageDraw, ImageFont
 kind, out = sys.argv[1:3]; QUICK = "quick" in sys.argv; INK, BACK = (28,33,40), (214,218,223)
 SIZES = (("Small",.65,dict(height=1.70,heads=7.1)),("Medium",.80,{}),("Full",1.0,{}),("Large",1.2,{}),("Extra large",1.4,{}))
+HIPS = (("Small",.70),("Medium",.85),("Full",1.0),("Large",1.2),("Extra large",1.4))
+SHAPES = (("Base","all shape dials at their default",{}),("High and round","drop 0, top 1",dict(glute_drop=0,glute_top=1)),("Low and sloped","drop 1, top 0",dict(glute_drop=1,glute_top=0)),("Narrow","width 0",dict(glute_width=0)),("Wide","width 1",dict(glute_width=1)),("Flatter","out 0.82",dict(glute_out=.82)),("Further back","out 1.22",dict(glute_out=1.22)))
+def lower(name, dials):
+    """A body with a supported chest, for sheets of the hips and legs."""
+    f = f"hips_{name}.npz"
+    if not os.path.exists(f): j = f[:-3]+"json"; json.dump(dict(dials,type="petite"),open(j,"w")); subprocess.run([sys.executable,os.path.join(H,"suit_body.py"),"bra",f],env=dict(os.environ,JONF_BODY=j,JONF_SUPPORT=""),check=True)
+    return f
 def body(b, own):
     f = "suit_%03d.npz" % round(b*100)
     if not os.path.exists(f): j = f[:-3]+"json"; json.dump(dict(own,type="petite",bust=b),open(j,"w")); subprocess.run([sys.executable,os.path.join(H,"suit_body.py"),f],env=dict(os.environ,JONF_BODY=j),check=True)
@@ -18,7 +27,15 @@ def font(n):
     return ImageFont.load_default(n)
 def text(d, x, y, t, n, c=INK): d.text((x,y),t,font=font(n),fill=c,anchor="mm")
 def shot(S, F, tgt, dist, ang, up, lens=70): p = os.path.abspath("_cell.jpg"); S.look(tgt,dist,ang,up,lens); S.shot(p); return Image.open(p).convert("RGB")
-if kind == "sizes":
+if kind in ("hips","shapes"):
+    cells = [(n,f"size {g:g}",lower("%03d" % round(g*100),dict(glutes=g))) for n, g in HIPS] if kind == "hips" else [(n,t,lower(n.lower().replace(" ","_"),dict(d,glutes=1.2))) for n, t, d in SHAPES]
+    W, Hh, G, L, TOP = 380, 620, 14, 190, 200; I = Image.new("RGB",(L+len(cells)*(W+G)+G,TOP+3*(Hh+G)+G),BACK); d = ImageDraw.Draw(I); text(d,I.width/2,54,"Backside and legs, five sizes" if kind == "hips" else 'Backside shapes, all at size 1.2 (large)',44)
+    for r, t in enumerate(("Back","Three-\nquarter\nback","Side")): d.multiline_text((L/2,TOP+r*(Hh+G)+Hh/2),t,font=font(28),fill=INK,anchor="mm",align="center")
+    for c, (n, t, f) in enumerate(cells):
+        F = sf.Figure(f); F.start(sf.POSES["overhead"]).settle(sf.POSES["overhead"],.2); S = ss.Stage(W,Hh,samples=16,quick=QUICK); S.figure(F); K = F.K; x = L+c*(W+G); text(d,x+W/2,126,n,32); text(d,x+W/2,166,t,20)       # arms are up, out of the picture, so nothing hides the hips
+        for r, a in enumerate((180,140,90)): I.paste(shot(S,F,(0,.02*K,.520*K),4.0*K,a,.02,120),(x,TOP+r*(Hh+G)))
+        I.save(out); print(n,flush=True)
+elif kind == "sizes":
     W, Hh, G, L, TOP = 420, 470, 14, 190, 190; I = Image.new("RGB",(L+5*(W+G)+G,TOP+3*(Hh+G)+G),BACK); d = ImageDraw.Draw(I); text(d,I.width/2,52,"Natural shape with no support, five sizes",44)
     for r, t in enumerate(("Front","Three-\nquarter","Side")): d.multiline_text((L/2,TOP+r*(Hh+G)+Hh/2),t,font=font(28),fill=INK,anchor="mm",align="center")
     for c, (n, b, own) in enumerate(SIZES):

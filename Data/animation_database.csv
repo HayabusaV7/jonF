@@ -14,3 +14,6 @@ AN_World_Door_Open,world,trigger,Door swings on its hinge,buildings,interact,"la
 AN_Loco_Idle_Breathing,locomotion,idle,Calm breathing idle,SK_Girl; SK_NPC_Qorath,always,,yes,OpenGame breathing_idle,placeholder,168 more clips come with each OpenGame character
 AN_Loco_Idle_LookAround,locomotion,idle,Looks around the room,SK_NPC_Kethra,always,,yes,OpenGame look_around_idle,placeholder,
 AN_World_Target_Fall,world,trigger,Practice target falls and stands back up,SM_Target_01,health reaches zero,"wood knock, chime",no,"code, Clay/src/world/targets.ts",first version,
+AN_Brawler_Idle,locomotion,idle,Breathing idle for the sword test,SK_Mouse_Brawler; SK_Smith,always,,yes,Tools/brawler/brawler_motion.py,test only,AN_Smith_Idle is the same for the Smith
+AN_Brawler_Hop,test,hop,Crouch and hop to show soft parts and hair,SK_Mouse_Brawler; SK_Smith,key H in Slash_Test,,no,Tools/brawler/brawler_motion.py,test only,The right upper arm flips for one frame near frame 66
+AN_Brawler_Stretch,test,stretch,"Arms to the side, overhead, then forward, to check shoulders and armpits",SK_Mouse_Brawler; SK_Smith,key G in Slash_Test,,no,Tools/brawler/brawler_motion.py,test only,AN_Smith_Stretch is the same for the Smith

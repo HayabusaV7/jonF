@@ -3,7 +3,7 @@
 A pose is a dict of numbers (see STAND), so two poses can be mixed with mix(a, b, t)."""
 import json, math, os, sys, numpy as np
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path += [os.path.join(H_,"..",d) for d in ("shared","mouse","brawler")]
-import jelly as JL
+import jelly as JL, shoulder as SH
 X, Y, Z = np.eye(3); unit = lambda v: np.asarray(v,float)/max(np.linalg.norm(v),1e-9)
 def R(ax, a): k = np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]],float); return np.eye(3)+math.sin(a)*k+(1-math.cos(a))*k@k
 def arc(a, b): a, b = unit(a), unit(b); c = np.cross(a,b); s = np.linalg.norm(c); return np.eye(3) if s < 1e-8 else R(c/s,math.atan2(s,a@b))
@@ -50,7 +50,7 @@ class Figure:
         s.tune = dict(tune or JL.LOOSE,**extra); s.J = s.net = JL.Jelly(s.X0,T,s.soft,**s.tune); s.bust = {k:np.clip(g("Jiggle_Bust_"+k)/.80,0,1) for k in "LR"}; s.glute = {k:np.clip(g("Jiggle_Glute_"+k)/.55,0,1) for k in "LR"}; s.chest = s.bust["L"]+s.bust["R"]; near = (s.soft > .01).astype(float)
         for _ in range(8): near = np.maximum(near,s.J.mean(near[:,None])[:,0] > 1e-9)
         s.sub = np.where(near > 0)[0]; ren = np.full(len(near),-1); ren[s.sub] = np.arange(len(s.sub)); T_ = ren[s.F[0]]; s.Ts = T_[(T_ >= 0).all(1)]; s.trunk = np.where((s.arm[s.sub] < .15)&(s.X0[s.sub][:,2] > .60*s.K))[0]            # the soft layer runs on the soft skin plus 8 rings around it. The rest is pure skeleton
-        s._mush0()
+        s._mush0(); s.sh = SH.Shoulders(s.names,s.H,s.T,s.X0,J,T)
     # ------------------------------------------------------------ joints keep their shape: smooth the bent skin, then put the fine shape back on top
     def _smooth(s, p, k=8):
         for _ in range(k): p = .4*p+.6*s.net.mean(p)
@@ -75,7 +75,7 @@ class Figure:
                 elif bn == S+"Shoulder":
                     c_ = ix["Spine2"]; A, E, W_ = ix[S+"Arm"], ix[S+"ForeArm"], ix[S+"Hand"]; q_ = p[h]; w = float(p[h+"w"][0]); l1, l2 = np.linalg.norm(H[E]-H[A]), np.linalg.norm(H[W_]-H[E]); C = D[c_]; pole = C@(q_[3:6]*m)
                     tg = (P[c_]+C@(q_[:3]*m*K-H[c_]))*(1-w)+q_[:3]*m*K*w; turn = lambda v: (C@(v*m))*(1-w)+(v*m)*w; hd, pa = unit(turn(q_[6:9])), turn(q_[9:12]); A0 = P[c_]+C@(H[A]-H[c_]); el, wr = ik(A0,tg,l1,l2,pole); u = C.T@unit(el-A0)*m                       # upper arm direction seen from the chest
-                    lift = float(np.clip((u[2]+.45)/1.45,0,1)); D[i] = C@R(Y,-sg*lift*.50)@R(Z,-sg*.34*float(np.clip(-u[1],-1,1))); s.info[S] = u; A1 = P[i]+D[i]@(H[A]-H[i]); el, wr = ik(A1,tg,l1,l2,pole); r0 = np.array([sg*.3,1.,0.]); up0 = H[E]-H[A]
+                    D[i] = C@SH.collar(u,sg,True); s.info[S] = u; A1 = P[i]+D[i]@(H[A]-H[i]); el, wr = ik(A1,tg,l1,l2,pole); r0 = np.array([sg*.3,1.,0.]); up0 = H[E]-H[A]
                     Da = frame(el-A1,pole)@frame(up0,r0).T; swing = arc(D[i]@up0,el-A1)@D[i]; Df = arc(Da@(H[W_]-H[E]),wr-el)@Da; al = unit(T[W_]-H[W_]); th = unit(H[ix[S+"HandIndex1"]]-H[ix[S+"HandPinky1"]]); pn = unit(np.cross(al,th)*sg)*-1; st["pn"+S] = pn; Dw = frame(hd,pa)@frame(al,pn).T
                     ax = unit(wr-el); Q = Dw@Df.T; q4 = quat(Q[None])[0]; tw = 2*math.atan2(q4[1:]@ax,q4[0]); tw = (tw+math.pi)%(2*math.pi)-math.pi; st.update({S+"Arm":Da,S+"ForeArm":Df,S+"Hand":Dw}); k = 0 if sg > 0 else 2; D[n+k], P[n+k], HH[n+k] = swing, A1, H[A]; D[n+k+1], P[n+k+1], HH[n+k+1] = R(ax,tw*.9)@Df, el, H[E]; s.info[S+"twist"] = math.degrees(tw)
                 elif bn in (S+"Leg",S+"Foot",S+"Arm",S+"ForeArm",S+"Hand"): D[i] = st[bn]
@@ -93,7 +93,7 @@ class Figure:
             u = s.info[S]; up = float(np.clip((u[2]+.35)/1.25,0,1)); up = up*up*(3-2*up); back = float(np.clip((u[1]-.10)/.60,0,1)); cross = float(np.clip((-u[1]-.25)/.7,0,1)); w = s.bust[k]**.8; high = np.clip((z-by)/(.07*size)+.5,0,1)
             o[:,2] += w*up*.026*size*(1-.25*high); o[:,1] += w*up*(.20*depth+.10*depth*high); o[:,0] += sg*w*(back*.013-cross*.004+up*.003)*size; o[:,1] += w*back*.05*depth
         return o
-    def target(s, p): s.solve(p); s.shift = s.tug(); return s._mush(s.skin(0))+s.shift@s.D[s.ix["Spine2"]].T
+    def target(s, p): s.solve(p); s.shift = s.tug(); return s.sh.pose(s.D,s.P).skin(s._mush(s.skin(0)))+s.shift@s.D[s.ix["Spine2"]].T
     # ------------------------------------------------------------ soft layer
     def limbs(s):
         """Her arms as tapered capsules: upper arm, forearm, hand. The first part of the upper arm is left out, that is her armpit."""

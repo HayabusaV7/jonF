@@ -8,9 +8,9 @@ import json, slice_ready
 THICK = .0032; PARTS = []                                  # suit thickness in meters
 def mesh(fn, lo, hi, res, tris): v, t = solid(fn,lo,hi,res,tris); return v, orient(v,t,grad(fn,v))
 def region(v):
-    """Below 0 inside the suit: scooped tank neckline, wide straps, fully closed at the sides up to the armpit, and a low leg line that covers the hips."""
+    """Below 0 inside the suit: scooped tank neckline, wide straps, fully closed at the sides up to the armpit, and a low leg line that covers the hips and the whole backside."""
     v = np.stack([np.abs(v[:,0]),v[:,1],v[:,2]],1); x, h, z = v.T; a = J["Arm"]; k = ss(-.045,.020,z); neck = .075*(1-np.hypot(x/.0600,(h-y(.8350))/(.050+.052*k))); neck = np.maximum(neck,np.minimum(h-y(.8300),.048-x)*.6); c = (v-a-V(.014,-.010,0))/V(1,1.20,1.5); hole = np.hypot(np.hypot(c[:,0],c[:,1]),c[:,2]); ring = .0560*(.7+.3*SW)-hole
-    f32 = v.astype(np.float32); arm = np.minimum((v-a)@d1-.016,d_trunk(f32)-d_arm(f32)); leg = y(.4600)+.16*np.maximum(x-.03,0)-h; o = neck
+    f32 = v.astype(np.float32); arm = np.minimum((v-a)@d1-.016,d_trunk(f32)-d_arm(f32)); leg = min(y(.4600),FOLD_Y-.017)+.16*np.maximum(x-.03,0)-h; o = neck                                                      # the hem stays under the fold at every backside size
     for q in (ring,arm,leg): m = np.maximum(.014-np.abs(o-q),0)/.014; o = np.maximum(o,q)+m*m*.0035                       # rounded corners
     return o
 def clip(v, t, f):

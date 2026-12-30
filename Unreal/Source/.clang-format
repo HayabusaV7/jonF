@@ -1,0 +1,17 @@
+BasedOnStyle: Microsoft
+Language: Cpp
+UseTab: Always
+IndentWidth: 4
+TabWidth: 4
+ColumnLimit: 150
+PointerAlignment: Left
+AccessModifierOffset: -4
+SortIncludes: Never
+AllowShortFunctionsOnASingleLine: InlineOnly
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Never
+AllowShortLambdasOnASingleLine: All
+NamespaceIndentation: All
+BreakBeforeBraces: Allman
+BinPackArguments: true

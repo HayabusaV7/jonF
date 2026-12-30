@@ -2,6 +2,33 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.13: Playable sword test in Unreal
+_2026-12-29_
+
+**Added**
+
+- Playable sword test in Unreal. The Brawler and the Smith stand in a round yard and can be cut anywhere, plain or textured. There is a foam ball to throw, slow motion, and a key that puts them back together.
+- Both characters are now in Unreal with their parts, textures, outlines and soft spots.
+- Butt sizes from small to extra large, with different shapes, and better thighs, knees and calves.
+- The butt moves like the chest does. It reacts to walking, sitting, walls, balls, touch and cuts.
+
+**Changed**
+
+- The game is made in Unreal from now on, with models from Blender. The old Clay test room is retired.
+
+**Fixed**
+
+- Armpits no longer stretch into a web, and upper arms no longer swell, when the arms go up.
+
+**Notes for AI models**
+
+- Level /Game/JonF/Maps/Slash_Test. Code in Unreal/Source/JonF, controls and compile steps in Unreal/README.md.
+- Tools/unreal/export_fbx.py, export_props.py, import_unreal.py. Skill: Skills/unreal-character.
+- glutes, glute_drop, glute_width, glute_out and glute_top in Tools/female/body_shape.py. All 11 body types have values.
+- Tools/shared/hips.py. Tests: Tools/slicing/hip_show.py and leg_sheet.py.
+- Tools/shared/shoulder.py, and Tools/unreal/arm_keys.py for the game (72 shape keys per character, driven in AJfFighter::DriveArms). Press G in the sword test.
+- See Memory/DECISIONS.md. Do not build on Clay/.
+
 ## 0.1.12: Realistic bodies, more shapes, and a slime idea
 _2026-12-29_
 

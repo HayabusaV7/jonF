@@ -2,7 +2,7 @@
 
 **Ours:** `asset-check`, `build-character`, `build-place`, `build-weapon`, `female-body`, `hair`, `head-and-chin`, `learn-likes`, `patch-notes`, `slice-and-detach`.
 
-**Blender skills:** every `blender-*` folder comes from [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills), commit `d26a132` (2026-12-26). MIT license, in `BLENDER_SKILLS_LICENSE.txt`. Start with `blender-core/SKILL.md`, which lists the rest.
+**Blender skills:** every `blender-*` folder comes from [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills), version 2.1.3, commit `d26a132` (2026-12-26). Checked again on 2026-12-29 against the zip the owner sent: identical. MIT license, in `BLENDER_SKILLS_LICENSE.txt`. Start with `blender-core/SKILL.md`, which lists the rest.
 
 - Do not edit the `blender-*` folders. Replace them with a newer copy instead, and read the changes first.
 - Our rulebook wins if a Blender skill disagrees with it.

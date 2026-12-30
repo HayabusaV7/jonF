@@ -27,6 +27,8 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: The full-body jello physics, for a slime enemy ("really cool").
 - 2026-12-29: Seeing tests twice, plain and textured, so he can judge the shape and the final look.
 - 2026-12-29: A good variety of women's bodies, slim ones included.
+- 2026-12-29: A variety of butt sizes and leg shapes, soft like the chest, that react to walls, balls, touch and cuts.
+- 2026-12-29: Playable tests in Unreal, not only videos.
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.
@@ -37,3 +39,5 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-29: The version 2 orange-haired girl overall ("just doesn't look right").
 - 2026-12-29: The mouse woman's first chin. It pinched into a knob and looked masculine. Third chin complaint, so check the chin first on every woman.
 - 2026-12-29: Full-body jello on human characters. On people, only the chest and backside are soft, and more realistic.
+- 2026-12-29: Armpits that stretch into a web or swell when the arms go up.
+- 2026-12-29: Any phone or web version of the game or its demos.

@@ -19,9 +19,9 @@ for s, m in (("L",1),("R",-1)): tt = t[v[t].mean(1)[:,0]*m > 0]; u, i = np.uniqu
 BW = max(.17*max(1,SH["ribs"]*1.08),BUST["x"]+.080*BUST["size"]+.012)                                                # the top reaches around the widest point of the bust
 BL = float(U(BUST_LOW))*T if SH["bust"] > 1.02 else BUST_LOW                                                         # solid() adds leg length itself. Without this, long legs cut the hem off above a full bust
 bra = lambda P: np.maximum(np.maximum(d_trunk(P)-.0040,-(d_trunk(P)+.005)),np.maximum(BUST_LOW-P[...,1],np.minimum(np.maximum(P[...,1]-np.where(P[...,2] > 0,y(.738)+.50*np.minimum(absx(P),.07),y(.718)),absx(P)-BW),np.maximum(np.maximum(P[...,1]-y(.850),y(.71)-P[...,1]),np.abs(absx(P)-.066)-.0085))))
-brief = lambda P: np.maximum(np.maximum(d_under(P)-.0040,-(d_under(P)+.005)),np.maximum(P[...,1]-y(.560),y(.474)-.036*np.exp(-(P[...,0]/.022)**2)+np.maximum(0,absx(P)-.034)*.74-P[...,1]))
+brief = lambda P: np.maximum(np.maximum(d_under(P)-.0040,-(d_under(P)+.005)),np.maximum(P[...,1]-y(.560),brief_low(P)-P[...,1]))
 v, t, n = mesh(bra,(0,BL-.03,-.14),(.24,1.47,.24),.0036,10000); add("Underwear_Top",v,t,skin(v,True),"Under",n)
-v, t, n = mesh(brief,(0,.76,-.19),(.20,.99,.12),.0036,8000); add("Underwear_Bottom",v,t,skin(v,True),"Under",n)
+v, t, n = mesh(brief,(0,.74,-.19),(.20,.99,.12),.0036,8000); add("Underwear_Bottom",v,t,skin(v,True),"Under",n)
 for n_ in body_shape.layers():
     if n_ not in body_shape.LAYERS: raise SystemExit(f"Unknown layer {n_}. Use: {', '.join(body_shape.LAYERS)}")
     import female_base as fb; f_, m_ = body_shape.LAYERS[n_]; g_ = lambda P: np.maximum(np.maximum(d_body(P)-.0022,-(d_body(P)+.0030)),f_(fb,np.concatenate([np.abs(P[...,:1]),P[...,1:]],-1)))
