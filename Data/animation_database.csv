@@ -17,3 +17,12 @@ AN_World_Target_Fall,world,trigger,Practice target falls and stands back up,SM_T
 AN_Brawler_Idle,locomotion,idle,Breathing idle for the sword test,SK_Mouse_Brawler; SK_Smith,always,,yes,Tools/brawler/brawler_motion.py,test only,AN_Smith_Idle is the same for the Smith
 AN_Brawler_Hop,locomotion,hop,Crouch and hop to show soft parts and hair,SK_Mouse_Brawler; SK_Smith,key H in Slash_Test,,no,Tools/brawler/brawler_motion.py,test only,The right upper arm flips for one frame near frame 66
 AN_Brawler_Stretch,locomotion,stretch,"Arms to the side, overhead, then forward, to check shoulders and armpits",SK_Mouse_Brawler; SK_Smith,key G in Slash_Test,,no,Tools/brawler/brawler_motion.py,test only,AN_Smith_Stretch is the same for the Smith
+AN_Floor_Kneel,floor,pose,"Sits on her heels",women,to be decided,cloth rustle,yes,Tools/slicing/floor_poses.py,first look in Blender,
+AN_Floor_Kneel_Wide,floor,pose,"Sits on her heels with the knees apart",women,to be decided,cloth rustle,yes,Tools/slicing/floor_poses.py,first look in Blender,
+AN_Floor_Crawl,floor,pose,"On hands and knees",women,to be decided,cloth rustle,yes,Tools/slicing/floor_poses.py,first look in Blender,
+AN_Floor_Crawl_Low,floor,pose,"On forearms and knees, under low things",women,to be decided,cloth rustle,yes,Tools/slicing/floor_poses.py,first look in Blender,
+AN_Floor_Lie_Front,floor,pose,"Lies on her front, head over her arms",women,to be decided,cloth rustle,yes,Tools/slicing/floor_poses.py,first look in Blender,
+AN_Floor_Lie_FeetUp,floor,pose,"Lies on her front on her elbows, feet up",women,to be decided,cloth rustle,yes,Tools/slicing/floor_poses.py,first look in Blender,
+AN_Floor_Sit_Cross,floor,pose,"Sits with crossed legs, leaning on her hands",women,to be decided,cloth rustle,yes,Tools/slicing/floor_poses.py,first look in Blender,
+AN_Floor_Sit_Side,floor,pose,"Sits with the legs to one side",women,to be decided,cloth rustle,yes,Tools/slicing/floor_poses.py,first look in Blender,
+AN_Floor_Sit_KneeUp,floor,pose,"Sits with one knee up, arm on the knee",women,to be decided,cloth rustle,yes,Tools/slicing/floor_poses.py,first look in Blender,

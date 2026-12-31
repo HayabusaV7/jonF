@@ -2,6 +2,17 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.24: Nine floor poses, first look
+_2026-12-31_
+
+**Added**
+
+- Nine poses on the floor, shown on the Brawler: two kinds of kneeling, crawling, a low crawl, lying down, lying with the feet up, and three ways of sitting. In Blender only, not in the game yet.
+
+**Notes for AI models**
+
+- Tools/slicing/floor_poses.py. Knees bend up to 154 degrees, which plain bones in Unreal cannot do well. They need shape keys like the ones in arm_keys.py first. On the Smith the apron and knee plates still go wrong.
+
 ## 0.1.23: Walls, pressure and a physics film
 _2026-12-31_
 
