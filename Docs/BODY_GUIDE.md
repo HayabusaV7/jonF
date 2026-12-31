@@ -127,6 +127,7 @@ New scripts: turn the `Shoulder` bone with `collar()`, make one `Shoulders` per 
 | `arm_len` | Length of upper arm and forearm |
 | `hand`, `hand_soft`, `ankle`, `knee`, `calf_blend` | Size and softness of hands and joints |
 | `chest`, `groove`, `seat`, `fold` | Depth of chest and backside, and how soft their folds are |
+| `bust_up`, `crotch_up` | How much higher the bust sits, in meters, and where the legs begin, as a share of the height. Underwear and trousers follow |
 | `head`, `head_forward`, `face` | Name of her own head outline, how far the head sits forward, and her ears |
 
   Measure the widths every 1% of the height from a plain body sheet, then compare the outlines in 8 views. Goal: 0.5 cm on average.

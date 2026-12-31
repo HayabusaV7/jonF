@@ -2,6 +2,38 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.22",
+      "date": "2026-12-31",
+      "title": "Brawler and Smith, rebuilt",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "The Brawler is rebuilt from her own drawings: body, face, hair and outfit. Violet eyes, a small fang in her grin, and a golden ponytail that fades to orange-red.",
+          "for_ai": "Tools/brawler. Read its README. Hair locks come from locks.py and trace_hair.py. She has her own outline in anime_head.py."
+        },
+        {
+          "type": "changed",
+          "text": "The Smith is rebuilt the same way: strong body, bigger awake eyes, layered teal hair with burnt orange tips, forge apron, steel shoulder plate and wrapped boots.",
+          "for_ai": "Tools/smith. Head size and eyes follow design.webp, not the body and face sheets."
+        },
+        {
+          "type": "added",
+          "text": "Both talk with nine mouth shapes, show 13 moods, tear in two steps and have bones inside. The Smith's shoulder plate dents and cracks, and her apron burns and splits.",
+          "for_ai": "Same tools as the Scout: speech.py, damage.py, extras.finish()."
+        },
+        {
+          "type": "fixed",
+          "text": "Slashing the same person many times in a row no longer makes the game stutter. The slowest cut went from 487 ms to 27 ms.",
+          "for_ai": "The blade lands when the sums are done and never waits. Shreds under 4.5 cm are dropped in FJfJob::Work. Start the game with -JfStress to measure it again."
+        },
+        {
+          "type": "added",
+          "text": "The Superbot folder on GitHub, with a page for its notes.",
+          "for_ai": "Claude does not enter it (TEAM-7)."
+        }
+      ]
+    },
+    {
       "version": "0.1.21",
       "date": "2026-12-30",
       "title": "Torn, talking and lighter",

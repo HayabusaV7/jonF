@@ -357,14 +357,14 @@ void AJfPlayer::Tick(float Dt)
 		P = FMath::Lerp(P, H, G);
 		D = FMath::Lerp(D, (Tip - H).GetSafeNormal(), G).GetSafeNormal();
 		bool bReady = true;
-		if (!bLanded && K > .22f && K < .8f) // if the sums need a little longer, it lands a few frames later instead of making the game wait
+		if (!bLanded && K > .22f && K < 3) // if the sums need a little longer, it lands a few frames later instead of making the game wait
 			for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) bReady &= It->IsReady();
 		if (!bLanded && K > .22f && bReady)
 		{
 			bLanded = true;
 			Land();
 		}
-		if (K >= 1) SwingT = -1;
+		if (K >= 1 && bLanded) SwingT = -1;
 	}
 	Hand->SetRelativeLocationAndRotation(P, FRotationMatrix::MakeFromZX(D, FVector::ForwardVector).ToQuat());
 }
@@ -520,7 +520,8 @@ void AJfGameMode::Tick(float Dt)
 {
 	Super::Tick(Dt);
 	T += Dt / FMath::Max(GetWorldSettings()->GetEffectiveTimeDilation(), .001f);
-	static const bool bTest = FParse::Param(FCommandLine::Get(), TEXT("JfTest")) || FParse::Param(FCommandLine::Get(), TEXT("JfFace"));
+	static const bool bTest = FParse::Param(FCommandLine::Get(), TEXT("JfTest")) || FParse::Param(FCommandLine::Get(), TEXT("JfFace")) ||
+							 FParse::Param(FCommandLine::Get(), TEXT("JfStress"));
 	if (bTest) AutoTest();
 }
 /** Plays by itself and takes pictures: UnrealEditor.exe JonF.uproject Slash_Test -game -JfTest */
@@ -555,7 +556,31 @@ void AJfGameMode::AutoTest()
 		t += Wait;
 		S.Add({t, MoveTemp(D)});
 	};
-	if (FParse::Param(FCommandLine::Get(), TEXT("JfFace"))) // only eyes and faces, about 50 seconds
+	if (FParse::Param(FCommandLine::Get(), TEXT("JfStress"))) // many quick slashes at the same person, as people really play
+	{
+		for (int32 f = 0; f < F.Num(); ++f)
+		{
+			Add(1.2f, [&, f] { Stand(F[f], 170, 10, -8); });
+			for (int32 k = 0; k < 14; ++k)
+				Add(k ? .55f : .5f,
+					[&, f, k]
+					{
+						Stand(F[f], 170, 10 + (k % 5 - 2) * 14, -4 - (k * 7) % 22);
+						P->SwingAt((k % 2 ? -155.f : -25.f) + (k * 37) % 50 - 25, false);
+					});
+			Add(1.f, [&, f] { Shot(*FString::Printf(TEXT("60_stress_%d_clothes"), f)); });
+			for (int32 k = 0; k < 5; ++k)
+				Add(.8f,
+					[&, f, k]
+					{
+						Stand(F[f], 170, 10, -10 - k * 9);
+						P->SwingAt(k % 2 ? 40.f : -10.f, true);
+					});
+			Add(1.6f, [&, f] { Shot(*FString::Printf(TEXT("61_stress_%d_cut"), f)); });
+			Add(.3f, [&] { P->ResetAll(); });
+		}
+	}
+	else if (FParse::Param(FCommandLine::Get(), TEXT("JfFace"))) // only eyes and faces, about 50 seconds
 	{
 		// Turn: how far round her the player stands. Up: how far above or below her eyes
 		auto Near = [&](AJfFighter* A, float Back, float Turn, float Up)
@@ -834,6 +859,20 @@ void AJfGameMode::AutoTest()
 		Add(.5f, [&] { Shot(TEXT("49_scout_bone_end_b")); });
 		Add(1.2f, [&] { Stand(F[2], 150, 20, -50); });
 		Add(.3f, [&] { Shot(TEXT("49_scout_bone_end_c")); });
+		Add(.3f, [&] { P->ResetAll(); });
+		for (int32 f = 0; f < 2; ++f) // the same for the other two
+		{
+			Add(.3f, [&, f] { Stand(F[f], 200, 15, -8); });
+			Add(.3f, [&, f] { Shot(*FString::Printf(TEXT("50_%s_whole"), *F[f]->Who)); });
+			Add(.2f, [&, f] { F[f]->HarmAll(); });
+			Add(.3f, [&, f] { Shot(*FString::Printf(TEXT("51_%s_torn"), *F[f]->Who)); });
+			Add(.2f, [&, f] { F[f]->HarmAll(); });
+			Add(.3f, [&, f] { Shot(*FString::Printf(TEXT("52_%s_badly_torn"), *F[f]->Who)); });
+			Add(.2f, [&, f] { F[f]->Xray(true); });
+			Add(.3f, [&, f] { Shot(*FString::Printf(TEXT("53_%s_bones"), *F[f]->Who)); });
+			Add(.2f, [&, f] { F[f]->Xray(false); });
+		}
+		Add(.2f, [&] { P->ResetAll(); });
 	}
 	Add(1.f, [&] { C->ConsoleCommand(TEXT("quit")); });
 	while (Step < S.Num() && T >= S[Step].At)

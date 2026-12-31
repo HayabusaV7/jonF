@@ -5,7 +5,7 @@ import subprocess, sys
 from pathlib import Path
 TOOLS = Path(__file__).resolve().parent.parent
 #        folder, module that holds _head() and CHIN, who uses it, her own outline in anime_head.OUTLINES or None for the shared sheet
-HEADS = [("mouse","body","Thief, Brawler, Ranger",None),("girl","sculpt","Orange-haired adventurer",None),("female","female_base","Female base body",None),("scout","body","Scout, against her own drawings","scout")]
+HEADS = [("mouse","body","Thief, Ranger",None),("girl","sculpt","Orange-haired adventurer",None),("female","female_base","Female base body",None),("scout","body","Scout, against her own drawings","scout"),("brawler","body","Brawler, against her own drawings","brawler"),("smith","body","Smith, against her own drawings","smith")]
 LIMIT = 1.0                                             # percent of head height, average, chin tip to eye line
 CODE = """
 import sys; sys.path[:0] = [%r, %r]

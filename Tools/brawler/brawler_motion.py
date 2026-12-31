@@ -21,7 +21,7 @@ def track(f, keys):
     for (a, x), (b, y) in zip(keys,keys[1:]):
         if f <= b: t = ease((f-a)/(b-a)); return np.array(x,float)*(1-t)+np.array(y,float)*t
     return np.array(keys[-1][1],float)
-OWN_SPRING = {"Scout":{"Bust":(3.6,.30,.015),"Glute":(4.4,.38,.008)}}          # a character whose soft parts move less, or more, than the usual
+OWN_SPRING = {"Scout":{"Bust":(3.6,.30,.015),"Glute":(4.4,.38,.008)},"Brawler":{"Side":(2.6,.40,.34),"Pony":(2.0,.38,.27),"Ear":(4.2,.28,.30)}}          # a character whose soft parts move less, or more, than the usual
 HOPS = (66, 108); END = 240
 def body_state(f):   # hips up/down, sideways, turn, lean, spine turn, height off the ground
     z = .006*math.sin(f/30*2*math.pi*.5)-.012; x = .022*math.sin(f/60*2*math.pi*.5+.6); yaw = .06*math.sin(f/60*2*math.pi*.5); lean = .02; tw = 0.; air = 0.; arms = 0.

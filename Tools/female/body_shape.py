@@ -56,6 +56,7 @@ BUILD = dict(ribs=.5,waist=1.0,hips=.8,glutes=.9,bust=.6,thighs=1.0,calves=.7,ar
 #       One smooth bend runs through them, so use few points. arm [[place, thickness in meters], ...]: 0 shoulder, 1 elbow, 2 wrist
 #     hand, chest (width above the bust), neck, neck_wide, neck_deep, shoulder_round, groove (middle line of the stomach), ankle, knee (the muscles that end above it): factors, 1 changes nothing   calf_blend, fold, hand_soft: how softly calf, seat and fingers join
 #     slope, arm_down, head_forward: how much lower the neck end of the shoulder line and the shoulder joint sit, how far forward the head and the seat, in meters
+#     bust_up: how much higher the bust sits, in meters. crotch_up: how much higher the legs begin, as a share of the height
 #     head: a name from OUTLINES in anime_head.py   face: eye [across, up], nose [bridge up, bridge out, tip up, tip out], ear (moved in), in head units
 #   Extra layers on top of the skin. Each one is its own mesh, so it can be hidden, swapped, lit or sliced alone.
 #   A layer is: function(b, P) -> negative inside the painted region. b is the female_base module, P the points.

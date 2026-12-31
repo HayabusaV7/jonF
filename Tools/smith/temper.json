@@ -5,5 +5,9 @@
  "clothes": [["Surprised", 0.4], ["Bored", 1.2], ["Angry", 2.6]],
  "hop": [["Smile", 6.0]],
  "ball": [["Bored", 2.4]],
- "back": [["Calm", 1.0]]
+ "back": [["Calm", 1.0]],
+ "touch": [["Surprised", 0.3], ["Bored", 2.0]],
+ "friend": [["Surprised", 0.5], ["Wary", 2.6]],
+ "bored": [["Bored", 2.4]],
+ "lines": ["Hold still. I am checking the seams.", "Good steel does not hurry. Neither do I.", "You bent it. I will make it straight.", "Mind the hammer. It has the right of way."]
 }

@@ -15,9 +15,9 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | T | Plain or textured |
 | F | Slow motion |
 | E | Shows the next face |
-| Q | They talk (only characters with speech, so far the Scout) |
-| N | Tears the clothes one step further (so far the Scout) |
-| X | Shows only the bones, press again to go back (so far the Scout) |
+| Q | They talk |
+| N | Tears the clothes one step further |
+| X | Shows only the bones, press again to go back |
 | B | Blood on or off. Off at first, and remembered |
 | H / G | Hop / stretch the arms |
 | R | Put everyone back together |
@@ -50,3 +50,5 @@ After editing, run `clang-format -i *.cpp *.h`. The style file is next to the co
 Add `-game -RenderOffscreen -JfTest` and it plays by itself and saves pictures in `Saved/JfTest`. Pictures 30 to 34 show clothes coming apart. Lines with `JonF layer` say what still held after each cut, and lines with `JonF cloth` give the points and milliseconds of each garment. Lines with `JonF soft` in the log show how far each soft part is from rest, in cm, after a landing, a knock and a ball.
 
 Add `-JfFace` as well and it only tests eyes and faces, about 50 seconds. Every mood is shown close up, then the player walks round her.
+
+Add `-JfStress` for 14 quick slashes and five heavy cuts at each person before the normal test. Read the `JonF cut` lines after it: no cut should take the game longer than about 30 ms, and `waited` must stay 0.

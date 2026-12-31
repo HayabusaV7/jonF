@@ -93,9 +93,10 @@ def sized(i, name, T, who):
     """Tells her material how big the picture is, so any size works. Smooth pictures stay half a pixel away from their neighbors."""
     ME.set_material_instance_vector_parameter_value(i,name,unreal.LinearColor(T.blueprint_get_size_x(),T.blueprint_get_size_y(),.5 if fine(who) else .02,0))
 FINE = {"Hair":("9088aa","c8bfd6"),"Skin":("c79b8e","ecc9b9"),"Cloth":("8a809c","c4bace")}               # quieter shadows for smooth characters. "shade" in her parts list can change them: slot: [deep, soft]
+WARM = {"Brawler":{"Hair":("b48066","e6c2a2")}}                                                              # golden hair turns olive under a cool shadow
 def shaded(i, slot, who):
     with open(os.path.join(SRC,f"{who}_Parts.json"),encoding="utf-8") as q: P = json.load(q)
-    c = {**(FINE if P.get("fine") else {}),**P.get("shade",{})}.get("Skin" if slot == "Hidden" else slot)
+    c = {**(FINE if P.get("fine") else {}),**WARM.get(who,{}),**P.get("shade",{})}.get("Skin" if slot == "Hidden" else slot)
     if c: [ME.set_material_instance_vector_parameter_value(i,n,unreal.LinearColor(*lin(h),0)) for n, h in zip(("ShadeDeep","ShadeSoft"),c)]
 def picture(who, kind, d):
     f = os.path.join(SRC,f"T_{who}_{kind}.png")

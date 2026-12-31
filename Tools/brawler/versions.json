@@ -1,75 +1,74 @@
 {
  "name": "Brawler",
- "line": "Tavern brawler mouse woman. An adult and an original design, built on our shared base body.",
+ "line": "Tavern brawler mouse woman of 27, sturdy and cocky. An adult and an original design.",
  "pose": "Brawler",
  "hip": 1,
  "accent": "#c2431c",
  "dark": "#2b2233",
  "tint": "#f3e4d9",
  "normal_face": "Normal (grin)",
- "reference_note": "Our measured guides.",
- "versions_note": "Same camera and pose. The jaw is measured against the head guide.",
+ "reference_note": "Measured from her own drawings.",
+ "versions_note": "Same camera and pose. Up to v8 the jaw is measured against the shared guide, v9 against her own outline.",
  "fixes": [
   {
-   "title": "Jaw from the front",
-   "line": "Built from the guide's numbers instead of by eye. Red is only the guide, blue is only the model.",
+   "title": "Head and hair",
+   "line": "Every lock of the front is its own closed piece, traced from her hair sheet and lock map.",
    "pictures": [
     [
-     "versions/v2_outline_front.png",
-     "v2"
+     "versions/v8_head.png",
+     "v8"
     ],
+    [
+     "versions/v9_head.png",
+     "v9"
+    ]
+   ],
+   "numbers": "v9: {v9.off_hair} cm off the drawing on average, goal 0.5"
+  },
+  {
+   "title": "Outfit",
+   "line": "Every piece was rebuilt from the approved design sheet: jacket off the shoulders, cargo trousers, sneakers, wraps.",
+   "pictures": [
+    [
+     "versions/v8_pose.png",
+     "v8"
+    ],
+    [
+     "versions/v9_pose.png",
+     "v9"
+    ]
+   ],
+   "numbers": "{v8.parts} → {v9.parts} parts, {v8.triangles} → {v9.triangles} triangles"
+  },
+  {
+   "title": "Head from the front",
+   "line": "She now follows her own drawing, not the shared guide. Red is only the outline, blue is only the model. The blue at the bottom is her neck.",
+   "pictures": [
     [
      "versions/v8_outline_front.png",
      "v8"
+    ],
+    [
+     "versions/v9_outline_front.png",
+     "v9"
     ]
    ],
-   "numbers": "{v2.jaw_miss}% off → {v8.jaw_miss}% off\nOverlap {v2.overlap_front} → {v8.overlap_front}"
+   "numbers": "Overlap with her own outline: {v9.overlap_front}\nFace outline {v9.off_face} cm off on average"
   },
   {
    "title": "Face from the side",
-   "line": "The front alone is not enough. The blue that is left is her nose, which the guide leaves out.",
+   "line": "Fitted to her drawn profile, with nose, lips and chin.",
    "pictures": [
-    [
-     "versions/v2_outline_side.png",
-     "v2"
-    ],
     [
      "versions/v8_outline_side.png",
      "v8"
-    ]
-   ],
-   "numbers": "Overlap {v2.overlap_side} → {v8.overlap_side}"
-  },
-  {
-   "title": "Grown-up proportions",
-   "line": "Moved to the base body. No woman may be under 6 heads tall. Drawn from the numbers.",
-   "pictures": [
-    [
-     "heads:v3",
-     "v3"
     ],
     [
-     "heads:v4",
-     "v4"
+     "versions/v9_outline_side.png",
+     "v9"
     ]
    ],
-   "numbers": "{v3.heads} → {v4.heads} heads tall"
-  },
-  {
-   "title": "Torso and soft areas",
-   "line": "A slope from the collarbone with a round lower half. Later the skin was tied to its soft bones again.",
-   "pictures": [
-    [
-     "versions/v5_chest.png",
-     "v5"
-    ],
-    [
-     "versions/v7_chest.png",
-     "v7"
-    ]
-   ],
-   "numbers": "Skin follows the soft bones, 0 to 1:\nchest {v5.soft_bust} → {v7.soft_bust}\nbackside {v5.soft_glute} → {v7.soft_glute}",
-   "cover": true
+   "numbers": "Overlap with her own outline: {v9.overlap_side}"
   },
   {
    "title": "Armpits, arms going up",
@@ -86,73 +85,57 @@
    ],
    "numbers": "Size of shoulder and upper arm:\n122% → 107% of normal",
    "cover": true
-  },
-  {
-   "title": "Hips and legs",
-   "line": "Better shape, but only a small change under trousers. Right: red is only v7, blue is only v8.",
-   "pictures": [
-    [
-     "versions/v7_hips.png",
-     "v7"
-    ],
-    [
-     "versions/v8_hips.png",
-     "v8"
-    ],
-    [
-     "overlay:v7:v8:hips",
-     "Both"
-    ]
-   ],
-   "numbers": "v7 and v8 overlap {overlay:v7:v8:hips}",
-   "cover": true
   }
  ],
  "faces_note": "Same head, new face pictures.",
- "faces_missing": "In the game the eyes follow you, she blinks, and she has 13 moods. Not built yet: mouth shapes for speech.",
+ "faces_missing": "In the game the eyes follow you, she blinks, has 13 moods and nine mouths for speech.",
  "worked": [
   [
-   "Measure instead of judging by eye",
-   "Two versions by eye left the jaw {v1.jaw_miss}% and {v2.jaw_miss}% off. The guide's numbers gave {v3.jaw_miss}% in one step."
+   "One drawing sheet per part",
+   "Body {v9.off_body} cm, face {v9.off_face} cm and hair {v9.off_hair} cm off the drawings on average."
   ],
   [
-   "Match the side as well as the front",
-   "Side overlap went from {v2.overlap_side} to {v3.overlap_side} with the same guide."
+   "Moods traced, not guessed",
+   "Brows, closed eyes and mouths are cut out of her features sheet."
+  ],
+  [
+   "Dark edge lines painted on",
+   "Lines along hems and straps are part of the paint. They stay even, also where cloth lies on cloth."
   ],
   [
    "One base body for every woman",
    "Clothes are cut from the body's own surface, so nothing pokes through."
-  ],
-  [
-   "A few big hair locks",
-   "Large shapes read better than many small ones. One big shape, her ears, makes her easy to spot."
   ]
  ],
  "wrong": [
   [
-   "Clothes hid a bad body",
-   "The plain gray view showed rippled legs and a shelf at the hips. Look at it plain first."
+   "A tear in the wrong place",
+   "The first torn top showed underwear. A picture showed it before the check was run. Now it only tears at the hem on her sides."
   ],
   [
-   "Softness was lost without a sign",
-   "The chest followed its soft bones at only {v6.soft_bust} until someone measured it. It is now {v7.soft_bust}."
+   "A fang that hung out of her mouth",
+   "It looked like a drip. A tooth must end at the lip line."
   ],
   [
-   "Changing only the cloth",
-   "In a crouch, skin showed through. Skin, underwear and trousers need the same bone weights."
+   "Roots of the bangs",
+   "They stopped at the parting and looked like stumps. Now they run on under the pulled back hair."
   ],
   [
    "Trusting a still picture",
-   "Hair, armpits and knees only failed in a jump. Always test in motion."
+   "The face locks swung up like a bob in the hop. Always test in motion."
   ]
  ],
  "left": [
-  "The owner has not approved the finished look yet.",
-  "She was matched to our head and body guides. There is no drawing of the Brawler herself to compare with.",
-  "Her big side lock covers part of her left eye from the front, so some faces read best from her right.",
-  "Clothes have no damage states yet, only the undamaged one (D0). There are no separate bones inside the body."
+  "Hair: the worst spot is {v9.off_hair_worst} cm from the drawing, goal 1.2. The drawn views do not agree with each other. The ponytail has 11 pieces, the lock map shows more.",
+  "Ponytail length was only matched by eye to the design sheet.",
+  "Body: one of eight drawn views does not fit, because her feet stand together there. The back quarter views have spots of about 2 cm.",
+  "Face: the chin seen from 65 and 135 degrees has spots of 0.9 to 1.0 cm, goal 0.7. From the side her brow is shorter than drawn.",
+  "Fingers are held together, the drawing spreads them.",
+  "Folds of cloth are mostly painted. The drawing has more.",
+  "The jacket is one piece with closed sleeves. It has no working zip.",
+  "Belt, pouch, choker, cargo pockets and the trim of shoes and jacket have no damage states. The top tears only a little, on purpose."
  ],
- "foot": "Reference drawings are by other artists, so only our measurements are shown. Jaw off: average miss of the front outline from chin to eyes, in percent of head height (limit 1). Overlap: shared area divided by total area, 1 is perfect. Old versions were drawn again from their saved files or code with today's camera. The triangle count leaves out the ink-line copy. Made with Tools/shared/model_sheet.py.",
+ "foot": "Drawings made for this character with an image tool. The sheets themselves are not shown here. Jaw off: average miss of the front outline from chin to eyes, in percent of head height (limit 1). Overlap: shared area divided by total area, 1 is perfect. Body numbers: front, back and both sides, armpit to ankle. Hair is measured down to the collar. The triangle count leaves out the ink-line copy, torn states and bones. Made with Tools/shared/model_sheet.py.",
  "versions": [
   {
    "id": "v1",
@@ -299,6 +282,119 @@
     "overlap_side": 0.988,
     "soft_bust": 0.8,
     "soft_glute": 0.56
+   }
+  },
+  {
+   "id": "v9",
+   "patch": "0.1.22",
+   "date": "2026-12-30",
+   "change": "Rebuilt from her own drawings: body, head, face, hair, outfit. Speech mouths, torn states, bones.",
+   "measured": {
+    "triangles": 119892,
+    "parts": 133,
+    "bones": 75,
+    "height": 1.57,
+    "heads": 6.6,
+    "jaw_miss": 0.62,
+    "overlap_front": 0.982,
+    "overlap_side": 0.987,
+    "soft_bust": 0.8,
+    "soft_glute": 0.55,
+    "off_body": 0.22,
+    "off_body_worst": 1.23,
+    "off_body_views": {
+     "front": [
+      0.2,
+      0.98
+     ],
+     "t315": [
+      0.41,
+      1.55
+     ],
+     "left": [
+      0.23,
+      1.13
+     ],
+     "b135": [
+      0.49,
+      2.18
+     ],
+     "back": [
+      0.2,
+      1.23
+     ],
+     "b225": [
+      0.45,
+      1.88
+     ],
+     "right": [
+      0.24,
+      0.98
+     ],
+     "t45": [
+      1.15,
+      6.83
+     ]
+    },
+    "off_face": 0.1,
+    "off_face_views": {
+     "front": [
+      0.06,
+      0.25
+     ],
+     "t25": [
+      0.06,
+      0.29
+     ],
+     "t45": [
+      0.08,
+      0.37
+     ],
+     "t65": [
+      0.13,
+      0.88
+     ],
+     "left": [
+      0.07,
+      0.49
+     ],
+     "b135": [
+      0.2,
+      0.98
+     ]
+    },
+    "off_hair": 0.51,
+    "off_hair_worst": 4.13,
+    "off_hair_views": {
+     "front": [
+      0.5,
+      2.99
+     ],
+     "t45": [
+      0.5,
+      2.77
+     ],
+     "left": [
+      0.27,
+      2.59
+     ],
+     "b135": [
+      0.73,
+      4.13
+     ],
+     "back": [
+      0.46,
+      3.19
+     ],
+     "b225": [
+      0.47,
+      1.9
+     ],
+     "right": [
+      0.67,
+      2.25
+     ]
+    }
    }
   }
  ]

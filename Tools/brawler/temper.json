@@ -1,6 +1,13 @@
 {
- "notice": [["Wink", 1.1], ["Smile", 1.2]],
+ "notice": [["Wink", 1.1], ["Calm", 1.0]],
  "close": [["Wary", 0.9], ["Smile", 1.4]],
  "swing": [["Surprised", 0.5], ["Shout", 0.7]],
- "clothes": [["Surprised", 0.5], ["Angry", 1.6], ["Shout", 1.2], ["Angry", 1.4]]
+ "clothes": [["Surprised", 0.5], ["Angry", 1.6], ["Shout", 1.2], ["Angry", 1.4]],
+ "touch": [["Surprised", 0.4], ["Angry", 1.4]],
+ "ball": [["Surprised", 0.4], ["Happy", 1.2]],
+ "friend": [["Surprised", 0.7], ["Angry", 2.6]],
+ "hop": [["Happy", 6.0]],
+ "bored": [["Bored", 1.6], ["Wink", 1.2]],
+ "back": [["Smile", 1.2], ["Calm", 1.0]],
+ "lines": ["Hit me first. It's only polite.", "Last guy blinked. He's still asleep.", "Big talk. Tiny fists.", "Mind the tail. It bites too."]
 }

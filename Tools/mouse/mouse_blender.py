@@ -17,7 +17,7 @@ def toon_mat(name, img, kind, eevee, mask=False):          # kind may name its o
         df = N.new("ShaderNodeBsdfDiffuse"); sr = N.new("ShaderNodeShaderToRGB"); L(df.outputs[0],sr.inputs[0]); src = sr.outputs[0]; e = (.10,.40)
     else:
         ge = N.new("ShaderNodeNewGeometry"); dp = N.new("ShaderNodeVectorMath"); dp.operation = "DOT_PRODUCT"; dp.inputs[1].default_value = LIGHT; L(ge.outputs["Normal"],dp.inputs[0]); src = dp.outputs["Value"]; e = (-.35,.12) if kind != "face" else (-.6,-.25)
-    r = N.new("ShaderNodeValToRGB"); r.color_ramp.interpolation = "CONSTANT"; E = r.color_ramp.elements; sh = {"skin":("b98a9e","dcb0b4"),"face":("dcb0b4","f1d6d2"),"metal":("6d5f86","b9b0cc"),"hair":("b9767a","e0b0a0"),"glow":("ffffff","ffffff"),"lilac":("a197ad","c8becd"),"peach":("d6b1a4","ecd1c4"),"soft":("bfa49c","e2cfc6")}.get(own or kind,("6f5f8c","a596b8"))
+    r = N.new("ShaderNodeValToRGB"); r.color_ramp.interpolation = "CONSTANT"; E = r.color_ramp.elements; sh = {"skin":("b98a9e","dcb0b4"),"face":("dcb0b4","f1d6d2"),"metal":("6d5f86","b9b0cc"),"hair":("b9767a","e0b0a0"),"glow":("ffffff","ffffff"),"lilac":("a197ad","c8becd"),"peach":("d6b1a4","ecd1c4"),"soft":("bfa49c","e2cfc6"),"gold":("c98c5c","e3b98c")}.get(own or kind,("6f5f8c","a596b8"))
     E[0].color = (*lin(sh[0]),1); E[1].position = max(e[0],0.0); E[1].color = (*lin(sh[1]),1); q = E.new(max(e[1],.001)); q.color = (1,1,1,1)
     if e[0] < 0:   # ramps start at zero, so shift the value up
         ad = N.new("ShaderNodeMath"); ad.operation = "MULTIPLY_ADD"; ad.inputs[1].default_value = .5; ad.inputs[2].default_value = .5; L(src,ad.inputs[0]); src = ad.outputs[0]; E[1].position = e[0]*.5+.5; E[2].position = e[1]*.5+.5

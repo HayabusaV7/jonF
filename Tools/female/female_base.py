@@ -79,6 +79,7 @@ SW = SH["shoulders"]; MU = SH["muscle"]
 #   size: 1.0 = half the rib cage wide. drop: 0 high and round, 1 hangs low. spread: 0 close together, 1 set wide. top: fullness above. out: how far it stands forward.
 _bs = SH["bust"]; BUST = dict(size=.92*_bs, drop=SH["bust_drop"], spread=SH["bust_spread"], top=SH["bust_top"], out=SH["bust_out"])
 BUST.update(x=.0390*T*(1+max(_bs-1,0)*.50+min(_bs-1,0)*.18+(SH["ribs"]-1)*.5)+(BUST["spread"]-.35)*.020, y=y(.7200)-(BUST["drop"]-.35)*.030*_bs-(_bs-1)*.012, z=.0430*T+(SH["ribs"]-1)*.045+(_bs-1)*.020)
+BUST["y"] += FIT.get("bust_up",0)
 BUST["x"] = max(BUST["x"],.0735*BUST["size"]*.93)                                                                  # always a line between them, as on the sheets
 BUST_LOW = min(y(.6730),BUST["y"]-(.0800+.0080*BUST["drop"])*BUST["size"]-.012)                                      # tops and underwear must reach below this
 _yaw = .20+.16*BUST["spread"]
@@ -143,7 +144,7 @@ def muscles(P, d):                                       # shallow grooves: side
     d = smx(d, -cone(P, V(w(.700)*.52,y(.700),zf(.700,.02)+.0065), V(w(.590)*.46,y(.575),zf(.575,.02)+.0070), g, g*.7), .016)
     for u in (.672,.640): d = smx(d, -cone(P, V(0,y(u),zf(u,0)+.0062), V(w(u)*.42,y(u)+.004,zf(u,.03)+.0062), g*.80, g*.5), .012)
     return smx(d, -cone(P, V(.030,y(.742),-.0560*T*SH["ribs"]-.012), V(.082*SW,y(.728),-.0500*T*SH["ribs"]-.010), g, g*.6), .020)
-_SL = FIT.get("slope",0); _gr = FIT.get("groove",1)
+_CR = FIT.get("crotch_up",0); _SL = FIT.get("slope",0); _gr = FIT.get("groove",1)
 def d_trunk(P):
     d = fold(P, d_torso(P), d_bust(P))
     d = sm(d, cone(P, V(.012,y(.8075)-_SL*.5,.030), V(.100*SW,y(.8155)-_SL,.000), .0050, .0056), .013)                            # collarbone
@@ -154,7 +155,7 @@ def d_trunk(P):
     if MU > .02: d = muscles(P, d)
     d = smx(d, -ell(P, V(0,y(.6060),z0(.606,.0790)), V(.0052,.0100,.0110)*np.float32(_gr)), .008)                                            # navel
     d = smx(d, -cone(P, V(0,y(.775),-.1040-(SH["ribs"]-1)*.092), V(0,y(.572),-.1120-(float(_d(.572)*_g(.572))-1)*.110), .0100, .0040), .032)                              # spine
-    t = ss(.552,.464,U(P[...,1])); d = d*(1-t)+d_leg(P)*t                                                               # hips turn into legs over a hand's width, so there is no ledge
+    t = ss(.552,.464+_CR*1.6,U(P[...,1])); d = d*(1-t)+d_leg(P)*t                                                               # hips turn into legs over a hand's width, so there is no ledge
     return under(P, d, d_glute(P))
 def d_body(P): return sm(d_trunk(P), d_arm(P), .022)
 _hs = FIT.get("hand_soft",(.004,.0042)); _wr = lambda a: float(_ak(2+a/_AL[1]))+.0005
@@ -202,7 +203,7 @@ def arm_mask(q):
     p = np.asarray(q,np.float32); a = p-J["Arm"]; s = a@d1; f = d_trunk(p)-d_arm(p); t = ss(-.020,.020,a@_IN)*(1-ss(.150,.215,s))
     out = ss(-.010,.010,f+.026*ss(-.02,.05,s))*(1-ss(.030,.062,q[:,2])*(q[:,0] < .19*SW)); return (out*(1-t)+ss(-.004,.046,f)*t)*ss(-.030,.042,s)*(q[:,1] > y(.4186))
 def d_under(P):                                          # what underwear bottoms are cut from: the body with the small gap between the legs bridged, so nothing shows
-    return sm(d_trunk(P),ell(P,V(0,y(.4960),-.008),V(.0360,.0600,.0700)),.024)
+    return sm(d_trunk(P),ell(P,V(0,y(.4960+_CR),-.008),V(.0360,.0600,.0700)),.024)
 def glute_weight(q):
     """.55 over the whole soft volume, easing to 0 at its edges. None in front, on the side of the hip bone or on the leg below the fold."""
     p = np.asarray(q,np.float32); g = sm(ell(p,GC,GR,GM),ell(p,GH,GHR,GM),.046)                                    # meters outside the two round shapes: the skin leaves them where the soft part ends
@@ -210,7 +211,7 @@ def glute_weight(q):
     return .55*ss(.038+e,.013+e,g)*ss(-.034,-.082,q[:,2])*ss(FOLD_Y-.012,FOLD_Y+.014,q[:,1])*ss(y(.600),y(.565),q[:,1])
 def brief_low(P, dip=.022):
     """Lower edge of underwear bottoms. High at the side in front. At the back it stays under the fold, so every backside size is covered."""
-    x = np.abs(P[...,0]); a = y(.474)-dip*np.exp(-(P[...,0]/.022)**2)+np.maximum(0,x-.034)*.74; b = np.minimum(a,FOLD_Y-.006+np.maximum(0,x-.090)*.55); return a+(b-a)*ss(.010,-.055,P[...,2])
+    x = np.abs(P[...,0]); a = y(.474+_CR)-dip*np.exp(-(P[...,0]/.022)**2)+np.maximum(0,x-.034)*.74; b = np.minimum(a,FOLD_Y-.006+np.maximum(0,x-.090)*.55); return a+(b-a)*ss(.010,-.055,P[...,2])
 def skin(v, noarm=False):
     v = np.asarray(v,float); n = len(v); w = np.zeros((n,len(B)),np.float32); ax, vy, z = np.abs(v[:,0]), v[:,1], v[:,2]; left = ss(-.018,.018,v[:,0]); q = np.stack([ax,vy,z],1); rem = np.ones(n)
     for (k, f), hw in zip((("Hips",.575),("Spine",.630),("Spine1",.690),("Spine2",.818),("Neck",.858)),(.030,.028,.028,.014,.012)): up = ss(y(f-hw),y(f+hw),vy); w[:,BI[k]] += rem*(1-up); rem = rem*up

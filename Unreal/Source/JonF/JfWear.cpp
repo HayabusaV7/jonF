@@ -1,5 +1,6 @@
 // What happens to her clothes after a slash (CHR-10). JfLayers says what still holds, JfGarment hangs it up or lets it fall.
 #include "JfFighter.h"
+#include "Misc/ScopeExit.h"
 #include "JfGarment.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
@@ -119,8 +120,23 @@ void AJfFighter::Redress(FJfJob& J, const FVector& Swipe)
 void AJfFighter::HangOn(const TArray<FJfLoose>& Things, const TArray<AJfPiece*>& On, const FTransform& At, const FVector& Swipe, const FVector& Vel)
 {
 	const FVector Along = Swipe.GetSafeNormal();
+	const double T0 = FPlatformTime::Seconds();
+	double Worst = 0, Last = T0;
+	int32 Soft = 0, Solid = 0;
+	ON_SCOPE_EXIT
+	{
+		const double Ms = (FPlatformTime::Seconds() - T0) * 1000;
+		if (Ms > 8) UE_LOG(LogTemp, Display, TEXT("JonF hanging %s: %.0f ms for %d soft and %d solid things, the slowest %.0f ms"), *Who, Ms, Soft, Solid, Worst * 1000);
+	};
 	for (const FJfLoose& I : Things)
 	{
+		ON_SCOPE_EXIT
+		{
+			const double T = FPlatformTime::Seconds();
+			Worst = FMath::Max(Worst, T - Last);
+			Last = T;
+			++(I.Cloth ? Soft : Solid);
+		};
 		if (I.bHeld)
 		{
 			AddGarment(I.Cloth, On.IsValidIndex(I.Host) ? On[I.Host] : nullptr, At, Vel);

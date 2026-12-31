@@ -2,7 +2,7 @@
 Every part must be a closed shape, and no piece of clothing may stick out from the body further than its own kind allows. A slab that shoots out of a waist or a sheet that hangs in the air fails here."""
 import json, sys, numpy as np
 from scipy.spatial import cKDTree
-FREE = {"Cape": .26, "Map_": .32, "Hair": .18, "Antenna": .30, "Pouch": .12, "Shirt": .085}          # how far these may stand off, in meters. Everything else: .08
+FREE = {"Cape": .26, "Map_": .32, "Hair": .18, "Antenna": .30, "Pouch": .12, "Shirt": .085, "Ear": .20, "Tail": .46, "Pants_Pocket": .10, "Apron": .10, "Hammer": .16, "Horn": .10}          # how far these may stand off, in meters. Everything else: .08
 def check(npz):
     D = np.load(npz); M = json.loads(bytes(D["meta"]).decode()); P = M["parts"]; bad = []; B = np.concatenate([D[f"{i}_v"] for i, p in enumerate(P) if p["name"].endswith("_Flesh")]); T = cKDTree(B)
     for i, p in enumerate(P):

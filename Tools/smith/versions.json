@@ -1,164 +1,124 @@
 {
  "name": "Smith",
- "line": "Guild smith and enchanter with small horns. Tall, strong, an adult and an original design.",
+ "line": "Guild blacksmith with small ram horns. A tall, strong adult woman of 34 and an original design.",
  "pose": "Smith",
  "hip": -1,
  "accent": "#17716e",
  "dark": "#12333a",
  "tint": "#d6e7e3",
- "normal_face": "Normal (smirk)",
- "reference_note": "Our measured guides.",
- "versions_note": "Same camera and pose. The jaw is measured against the head guide.",
+ "normal_face": "Normal (calm)",
+ "reference_note": "Measured from her own drawings.",
+ "versions_note": "v1 to v4: old design. v5: built from her drawings. Same camera and pose.",
  "fixes": [
   {
-   "title": "Jaw from the front",
-   "line": "She started from the guide, so little was left to fix. Red is only the guide, blue is only the model.",
+   "title": "Hair",
+   "line": "v5 has 36 large locks, each one closed piece with its own depth and one sharp tip. The orange follows each tip.",
    "pictures": [
     [
-     "versions/v1_outline_front.png",
-     "v1"
+     "versions/v4_head.png",
+     "v4"
     ],
+    [
+     "versions/v5_head.png",
+     "v5"
+    ]
+   ],
+   "numbers": "{v5.off_hair} cm off the hair drawing on average, goal 0.5"
+  },
+  {
+   "title": "Head from the front",
+   "line": "v5 follows her own drawing, not the shared guide. Red is only the drawing, blue is only the model. The blue at the bottom is her neck.",
+   "pictures": [
     [
      "versions/v4_outline_front.png",
      "v4"
+    ],
+    [
+     "versions/v5_outline_front.png",
+     "v5"
     ]
    ],
-   "numbers": "{v1.jaw_miss}% off → {v4.jaw_miss}% off\nOverlap {v1.overlap_front} → {v4.overlap_front}"
+   "numbers": "Face {v5.off_face} cm off her face sheet on average, goal 0.3"
   },
   {
-   "title": "Face from the side",
-   "line": "Good from the first version. The blue is her nose, which the guide leaves out.",
+   "title": "Whole figure",
+   "line": "New body, outfit and colors, all from her design sheet.",
    "pictures": [
     [
-     "versions/v1_outline_side.png",
-     "v1"
-    ],
-    [
-     "versions/v4_outline_side.png",
-     "v4"
-    ]
-   ],
-   "numbers": "Overlap {v1.overlap_side} → {v4.overlap_side}"
-  },
-  {
-   "title": "Torso",
-   "line": "New chest shape under the same clothes. The outline hardly changes. Right: red is only v1, blue is only v2.",
-   "pictures": [
-    [
-     "versions/v1_chest.png",
-     "v1"
-    ],
-    [
-     "versions/v2_chest.png",
-     "v2"
-    ],
-    [
-     "overlay:v1:v2:chest",
-     "Both"
-    ]
-   ],
-   "numbers": "v1 and v2 overlap {overlay:v1:v2:chest}",
-   "cover": true
-  },
-  {
-   "title": "Soft areas",
-   "line": "Set the same way on every body. It looks the same standing still and moves better.",
-   "pictures": [
-    [
-     "versions/v2_chest.png",
-     "v2"
-    ],
-    [
-     "versions/v3_chest.png",
-     "v3"
-    ]
-   ],
-   "numbers": "Skin follows the soft bones, 0 to 1:\nchest {v2.soft_bust} → {v3.soft_bust}\nbackside {v2.soft_glute} → {v3.soft_glute}",
-   "cover": true
-  },
-  {
-   "title": "Armpits, arms going up",
-   "line": "Shown on the plain test body. Every woman uses the same fix. Measured with arms at 135 degrees.",
-   "pictures": [
-    [
-     "versions/armpit_before.jpg",
-     "Before"
-    ],
-    [
-     "versions/armpit_after.jpg",
-     "After"
-    ]
-   ],
-   "numbers": "Size of shoulder and upper arm:\n122% → 107% of normal",
-   "cover": true
-  },
-  {
-   "title": "Hips and legs",
-   "line": "Better shape, but only a small change under trousers. Right: red is only v3, blue is only v4.",
-   "pictures": [
-    [
-     "versions/v3_hips.png",
-     "v3"
-    ],
-    [
-     "versions/v4_hips.png",
+     "versions/v4_pose.png",
      "v4"
     ],
     [
-     "overlay:v3:v4:hips",
-     "Both"
+     "versions/v5_pose.png",
+     "v5"
     ]
    ],
-   "numbers": "v3 and v4 overlap {overlay:v3:v4:hips}",
-   "cover": true
+   "numbers": "Body {v5.off_body} cm off the body sheet on average, goal 0.5"
+  },
+  {
+   "title": "Lighter model",
+   "line": "More detail on hair and outfit with fewer triangles.",
+   "pictures": [
+    [
+     "versions/v4_side.png",
+     "v4"
+    ],
+    [
+     "versions/v5_side.png",
+     "v5"
+    ]
+   ],
+   "numbers": "{v4.triangles} → {v5.triangles} triangles"
   }
  ],
  "faces_note": "Same head, new face pictures.",
- "faces_missing": "In the game the eyes follow you, she blinks, and she has 13 moods. Not built yet: mouth shapes for speech.",
+ "faces_missing": "In the game the eyes follow you, she blinks, has 13 moods and nine mouths for speech.",
  "worked": [
   [
-   "Start from the measured head",
-   "Her first version was already {v1.jaw_miss}% off, under the limit of 1. The Brawler started at 1.8%."
+   "The design sheet wins",
+   "Body and face sheets were met, and she still looked like someone else. Head and eyes had to grow to the size on the design sheet."
   ],
   [
-   "Save the dials, not the shape",
-   "Her body is the strong type, seed 5, with a few dials. It can be built again at any time."
+   "Locks like roof tiles",
+   "Every lock lies at its own depth. A test paints each one in one color and counts where one pokes through another."
   ],
   [
-   "Hair in layers",
-   "Cap, nape, back, sides, crown, bangs, then a few loose strands. The dark cap hides every gap."
+   "An apron that walks along",
+   "Above the belt it moves with the shirt, below it with both thighs."
   ],
   [
-   "Same face, new person",
-   "Eyes, brows, lips, hair and skin make her different. The chin stays the same."
+   "New damage for metal and leather",
+   "Dents, cracks and a broken edge for the plate. Burns with a dark ring and cuts for the apron."
   ]
  ],
  "wrong": [
   [
-   "Fixed sizes in an outfit",
-   "Sleeves and choker with fixed sizes were the only things that broke on a strong body."
+   "Two fat blobs of hair",
+   "The first hair matched the outline but had no locks inside. An outline number is not enough."
   ],
   [
-   "Too many loose strands",
-   "More than ten looks like straw. She has four."
+   "Orange in one band",
+   "Coloring by height looks like a dipped brush. Color must follow each lock."
   ],
   [
-   "Hair through the shoulders",
-   "Hair needs blockers for shoulders, upper back and arms, checked halfway along each strand too."
+   "Straight armholes",
+   "A straight cut left a step behind the arm. The crease between arm and chest is the right line."
   ],
   [
-   "Shoulder plate against the hair",
-   "Her left arm cannot go straight up beside the plate. It goes up more to the front."
+   "Thigh through the apron",
+   "With hip weights at the top of the apron, the thigh came through in a lunge."
   ]
  ],
  "left": [
-  "The owner has not approved the finished design yet.",
-  "From behind, the gap between the trouser legs starts too high, so a speck of underwear shows. The shadows on the seat are patchy.",
-  "She was matched to our head and body guides. There is no drawing of the smith herself to compare with.",
-  "Clothes and armor have no damage states yet, only the undamaged one (D0). There are no separate bones inside the body.",
-  "Her horns, hammer and shoulder plate have not been checked against a reference."
+  "Hair: the worst tips are {v5.off_hair_worst} cm from the drawing, goal 1.2. The side locks are wider than on the hair sheet on purpose, because the design sheet draws them wider.",
+  "Face: the chin at 65 degrees is {v5.off_face_worst} cm off, goal 0.7. The drawings disagree there.",
+  "Her backside is flatter from the side than on the design sheet. The body follows the body sheet.",
+  "Sitting or squatting deep, the apron stands off her lap a little.",
+  "After a cut through the clothes, the shirt can show through the apron in small patches.",
+  "Belt, pouches, hammer, knee plates and toe caps have no damage states.",
+  "These pictures come from Blender, not from Unreal."
  ],
- "foot": "Reference drawings are by other artists, so only our measurements are shown. Jaw off: average miss of the front outline from chin to eyes, in percent of head height (limit 1). Overlap: shared area divided by total area, 1 is perfect. Old versions were drawn again from their saved files or code with today's camera. The triangle count leaves out the ink-line copy. Made with Tools/shared/model_sheet.py.",
+ "foot": "Drawings made for this character with an image tool. The sheets themselves are not shown here. Jaw off: average miss of the front outline from chin to eyes, in percent of head height (limit 1). Overlap: shared area divided by total area, 1 is perfect. Old versions were drawn again from their saved files or code with today's camera. The triangle count leaves out the ink-line copy. Made with Tools/shared/model_sheet.py.",
  "versions": [
   {
    "id": "v1",
@@ -230,6 +190,86 @@
     "overlap_side": 0.988,
     "soft_bust": 0.8,
     "soft_glute": 0.56
+   }
+  },
+  {
+   "id": "v5",
+   "patch": "0.1.22",
+   "date": "2026-12-30",
+   "change": "Rebuilt from her own drawings: body, face, hair lock by lock, new outfit, speech mouths, damage states, bones.",
+   "measured": {
+    "triangles": 113198,
+    "parts": 138,
+    "bones": 62,
+    "height": 1.78,
+    "heads": 7.6,
+    "jaw_miss": 0.8,
+    "overlap_front": 0.981,
+    "overlap_side": 0.994,
+    "soft_bust": 0.8,
+    "soft_glute": 0.55,
+    "off_hair": 0.64,
+    "off_hair_worst": 4.73,
+    "off_hair_views": {
+     "front": [
+      0.61,
+      3.56
+     ],
+     "t45": [
+      0.73,
+      3.69
+     ],
+     "left": [
+      0.51,
+      2.8
+     ],
+     "b135": [
+      0.66,
+      4.73
+     ],
+     "back": [
+      0.61,
+      3.58
+     ],
+     "b225": [
+      0.63,
+      2.74
+     ],
+     "right": [
+      0.75,
+      3.17
+     ]
+    },
+    "off_body": 0.25,
+    "off_body_worst": 1.19,
+    "off_face": 0.14,
+    "off_face_worst": 1.34,
+    "off_face_views": {
+     "t25": [
+      0.12,
+      0.53
+     ],
+     "t45": [
+      0.16,
+      0.41
+     ],
+     "t65": [
+      0.28,
+      1.34
+     ],
+     "t135": [
+      0.2,
+      0.82
+     ],
+     "front": [
+      0.05,
+      0.19
+     ],
+     "side": [
+      0.06,
+      0.57
+     ]
+    }
    }
   }
  ]

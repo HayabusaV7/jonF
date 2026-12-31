@@ -505,10 +505,17 @@ bool AJfFighter::Slash(const FVector& Eye, const FVector& RayA, const FVector& R
 			continue;
 		bAny |= J.bCut;
 	}
+	double Cut = 0, Clo = 0, Sha = 0;
+	for (FJfPlan::FTask& K : Now->Tasks)
+	{
+		Cut = FMath::Max(Cut, K.Job->CutMs);
+		Clo = FMath::Max(Clo, K.Job->ClothMs);
+		Sha = FMath::Max(Sha, K.Job->ShapeMs);
+	}
 	if (Now->Tasks.Num())
-		UE_LOG(LogTemp, Display, TEXT("JonF cut %s, %s: %s, %d pieces, %.0f ms. Getting ready %.0f ms, %d jobs, longest %.0f ms, waited %.0f ms"),
+		UE_LOG(LogTemp, Display, TEXT("JonF cut %s, %s: %s, %d pieces, %.0f ms. Getting ready %.0f ms, %d jobs, longest %.0f ms, waited %.0f ms. Cut %.0f, clothes %.0f, shapes %.0f, %d garments"),
 			   *Who, bHeavy ? TEXT("heavy") : TEXT("light"), bAny ? TEXT("yes") : TEXT("no"), Pieces.Num(), (FPlatformTime::Seconds() - T0) * 1000,
-			   Now->ReadyMs, Now->Tasks.Num(), Slow, Waited * 1000);
+			   Now->ReadyMs, Now->Tasks.Num(), Slow, Waited * 1000, Cut, Clo, Sha, Wear.Num());
 	return bAny;
 }
 /** The blade reached her while she was whole. */
@@ -663,6 +670,7 @@ void AJfPiece::Build(AJfFighter* From, const TSharedPtr<FJfShape>& In, const TAr
 	Owner_ = From;
 	Shape = In;
 	Bones = InBones;
+	const double T0 = FPlatformTime::Seconds();
 	for (const FJfSection& F : Shape->Faces)
 	{
 		JfShow(Skin, F.Slot, F);
@@ -674,6 +682,7 @@ void AJfPiece::Build(AJfFighter* From, const TSharedPtr<FJfShape>& In, const TAr
 		if (From->InkLook) Ink->SetMaterial(0, From->InkLook);
 	}
 	int32 Sec = 8;
+	const double T1 = FPlatformTime::Seconds();
 	for (FJfCap& C : Shape->Caps)
 	{
 		C.Bake();
@@ -701,7 +710,12 @@ void AJfPiece::Build(AJfFighter* From, const TSharedPtr<FJfShape>& In, const TAr
 		}
 		++Sec;
 	}
+	const double T2 = FPlatformTime::Seconds();
 	Skin->SetCollisionConvexMeshes(Shape->Hulls);
+	const double T3 = FPlatformTime::Seconds();
+	if (T3 - T0 > .02)
+		UE_LOG(LogTemp, Display, TEXT("JonF slow piece of %s: skin %.0f ms, %d cut faces %.0f ms, %d solids %.0f ms, %d triangles"), *From->Who, (T1 - T0) * 1000,
+			   Shape->Caps.Num(), (T2 - T1) * 1000, Shape->Hulls.Num(), (T3 - T2) * 1000, Shape->Mesh.Slot.Num());
 	Low = 1e9;
 	const FTransform T = GetActorTransform();
 	for (const FVector& P : Shape->Spread) Low = FMath::Min(Low, (float)T.TransformPosition(P).Z);

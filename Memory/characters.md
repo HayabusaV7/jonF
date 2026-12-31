@@ -74,3 +74,18 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-30: Skin under clothes is left out of the game. Work that out against the badly torn clothes, or a tear shows a hole. `Tools/unreal/check_export.py` finds it.
 - 2026-12-30: Measure arms along the arm (length and thickness), not by outline. The pose on a sheet is never quite the same.
 - 2026-12-30: Bone ends: do not cut the bone meshes along with the body. A short tube on the smaller piece, placed where the bone line meets the painted cut face, looks right and costs nothing.
+- 2026-12-30: Painted edge lines look cleaner than the ink shell where cloth lies on cloth. Store the distance to the edge as the first texture number, paint the line there and take the shell away.
+- 2026-12-30: Let bangs start behind the parting, under the pulled back hair. Roots that stop at the parting look like stumps.
+- 2026-12-30: A tear in the hem must start at the real hem. Under a jacket the finder picked a higher spot and the tear opened over the underwear. Run `check_cover.py` on both torn states and look at a picture.
+- 2026-12-30: Needle triangles in a simplified garment show as ticks of ink. Swap or fold them, see `untangle()` in `Tools/brawler/brawler.py`.
+- 2026-12-30: Quarter views on a sheet are rarely at exactly 45 degrees, and the feet may stand differently. Search the best angle and write it down before judging the body.
+- 2026-12-30: Look at long face locks in a hop. With the shared springs they swung up like a bob. `OWN_SPRING` in `brawler_motion.py` gives one character her own.
+- 2026-12-30: One drawing can be split into sheets that disagree. Say which one wins before measuring. The Smith fitted her face and body sheets and still did not look like herself, because the design sheet draws head and eyes larger.
+- 2026-12-30: Give every lock of hair its own depth, like roof tiles, and test it: paint each lock in one flat color and count the pieces per view.
+- 2026-12-30: Paint the tip color of hair along each lock, not by height. A band at one height looks like a dipped brush.
+- 2026-12-30: Take hair colors from the render, not only from the sheet. Compare the most common colors of both pictures.
+- 2026-12-30: A hanging apron takes the bone weights of the thighs right from the belt down, with a narrow blend in the middle. With hip weights the thigh comes through it in a lunge.
+- 2026-12-30: Work out the slow distance to the body only close to a strap or plate (`round_shell` in `Tools/smith/smith.py`). Same shape, about ten times faster.
+- 2026-12-30: The crease between arm and chest is the best armhole for a sleeveless top. A straight cut leaves a step behind the arm.
+- 2026-12-31: A dent in a thin plate must move both walls the same way. Along each point's own normal the walls run through each other, the plate turns inside out, and the ink line shows as black patches in Unreal.
+- 2026-12-31: `expressions.py --game` alone writes a wrong eye position. `export_fbx.py` corrects it afterwards. After painting only new faces, keep the old `eye` value in `<Name>_Face.json`.

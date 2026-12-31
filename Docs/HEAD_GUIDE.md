@@ -10,7 +10,7 @@ The owner's reference sheet sets the head, jaw and chin for **every** character,
 | `point` | 1 is the sheet. Higher is sharper, lower is softer |
 | `full` | 1 is the sheet. Higher is fuller cheeks and a wider jaw |
 
-**Women stay close together:** `point` 1.0 to 1.15 and `full` 0.97 to 1.04, so all female chins match. Men start from the same shape with `point` 0.75 to 0.95 and `full` 1.04 to 1.12. Never invent a new chin. The Scout is the one exception: the owner asked for the head of her own drawing, so she has her own outline (`OUTLINES["scout"]`), and `check_chin.py` measures her against that. Step by step: `Skills/head-and-chin/SKILL.md`.
+**Women stay close together:** `point` 1.0 to 1.15 and `full` 0.97 to 1.04, so all female chins match. Men start from the same shape with `point` 0.75 to 0.95 and `full` 1.04 to 1.12. Never invent a new chin. Scout and Brawler are exceptions: they were rebuilt from their own drawings, so each has her own outline (`OUTLINES["scout"]`, `OUTLINES["brawler"]`), and `check_chin.py` measures them against that. Step by step: `Skills/head-and-chin/SKILL.md`.
 
 ## The shape, as fractions of head height above the chin tip
 | Height | Half-width | What it is |

@@ -32,6 +32,41 @@ TArray<FVector> JfShape::Spread(const TArray<FVector>& P, int32 Want)
 	}
 	return O;
 }
+/** Points for one collision shape. Flat or thin ones get a little thickness, because the physics cannot build a shape without any. */
+static TArray<FVector> JfSolid(const TArray<FVector>& P, int32 Want)
+{
+	TArray<FVector> Q = JfShape::Spread(P, Want);
+	auto Box = [&]
+	{
+		const FBox B(P);
+		const FVector E = B.GetExtent().ComponentMax(FVector(.5)), C = B.GetCenter();
+		TArray<FVector> O;
+		for (int32 k = 0; k < 8; ++k) O.Add(C + E * FVector(k & 1 ? 1 : -1, k & 2 ? 1 : -1, k & 4 ? 1 : -1));
+		return O;
+	};
+	if (Q.Num() < 4) return Box();
+	FVector Far = Q[0], N = FVector::ZeroVector;
+	for (const FVector& V : Q)
+		if (FVector::DistSquared(V, Q[0]) > FVector::DistSquared(Far, Q[0])) Far = V;
+	for (const FVector& V : Q)
+		if (const FVector X = (Far - Q[0]) ^ (V - Q[0]); X.SizeSquared() > N.SizeSquared()) N = X;
+	if (N.Size() < .3 * FVector::Dist(Far, Q[0]) || !N.Normalize()) return Box(); // as thin as a thread
+	double Lo = 0, Hi = 0;
+	for (const FVector& V : Q)
+	{
+		const double d = (V - Q[0]) | N;
+		Lo = FMath::Min(Lo, d);
+		Hi = FMath::Max(Hi, d);
+	}
+	if (Hi - Lo > .5) return Q;
+	TArray<FVector> O;
+	for (const FVector& V : Q)
+	{
+		O.Add(V + N * .3);
+		O.Add(V - N * .3);
+	}
+	return O;
+}
 static void JfInk(FJfSection& Ink, const FJfSection& F)
 {
 	const int32 B0 = Ink.V.Num();
@@ -186,19 +221,10 @@ void FJfShape::Make(const FJfInfo& Info, const FJfSewn* Sewn, const TSet<int32>&
 				Near[B].Add(P);
 			}
 			for (const TArray<FVector>& P : Near)
-				if (P.Num() > 7) Hulls.Add(JfShape::Spread(P, 40));
+				if (P.Num() > 7) Hulls.Add(JfSolid(P, 40));
 		}
 	if (!Hulls.Num())
-	{
-		TArray<FVector> Q = JfShape::Spread(All, 32);
-		if (Q.Num() < 5 || Bx.GetExtent().GetMin() < .4)
-		{
-			const FVector E = Bx.GetExtent().ComponentMax(FVector(.5)), C = Bx.GetCenter();
-			Q.Reset();
-			for (int32 k = 0; k < 8; ++k) Q.Add(C + E * FVector(k & 1 ? 1 : -1, k & 2 ? 1 : -1, k & 4 ? 1 : -1));
-		}
-		Hulls.Add(Q);
-	}
+		Hulls.Add(JfSolid(All, 32));
 	if (Soles) FootMiddle /= Soles;
 	Spread = JfShape::Spread(All, 40);
 	Cloud.Build(Info, Mesh, Gone);
@@ -470,6 +496,13 @@ void FJfJob::Work()
 		if (!I.bMoves) continue;
 		for (int32 v = 0; v < I.Mesh.Num(); ++v)
 			if (I.Mesh.Weld[v] < Sewn->Welds && (!I.bHeld || (I.Own[v] >= 0 && I.Alive[I.Own[v]] > JfShown))) Went.Add(I.Mesh.Weld[v]);
+	}
+	for (FJfIsle& I : Isles) // shreds as small as a fingertip only cost time, nobody sees them fall
+	{
+		if (I.bHeld || !I.Mesh.Num()) continue;
+		FBox3f Size(ForceInit);
+		for (const FVector3f& V : I.Mesh.Pos) Size += V;
+		if (Size.GetSize().Size() < 4.5f) I.Mesh = FJfMesh();
 	}
 	TSet<int32> All = *Gone;
 	All.Append(Went);

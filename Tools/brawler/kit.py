@@ -1,6 +1,7 @@
 from body import *
 PARTS = []
 TRIS = {}                                                  # a character's own triangle budget: part name -> triangles. Body, Hands and Eyelids are keys too. Empty: the usual counts
+BRA_SIDE = .62                                             # how steeply the top edge of the underwear falls toward the arm. Higher keeps it further out of the armpit
 def add(name, v, t, uvl, W, tex, ol=.0030, smooth=True, n=None):
     v = np.asarray(v, np.float32); t = np.asarray(t, np.int64)
     if len(uvl) == len(v) and len(uvl) != 3*len(t): uvl = uvl[t.reshape(-1)]
@@ -13,6 +14,9 @@ def sm_part(name, fn, lo, hi, res, tris, tex, W=None, sided=False, ol=.0030, smo
     v, t = surface(fn, lo, hi, res, TRIS.get(name,tris), sided); n = grad(fn, v, sided); t = orient(v, t, n)
     add(name, v, t, (uv or fuv)(v), skin(v) if W is None else W(v), tex, ol, smooth, nfix(v, n) if nfix else None)
 absx = lambda P: np.abs(P[...,0])
+BAND = lambda P: 0.                                       # how much higher the lower edge of the upper underwear is than usual, in meters
+HEAD_BOX = (.12,1.75,.12)                                  # how far the sampling of the head reaches. A bigger head needs more room for its nose
+STRAP = lambda P: .066                                     # where the straps of the underwear run, in meters from the middle. A character whose top has slanted straps sets her own
 X_, Y_, Z_ = (lambda P: P[...,0]), (lambda P: P[...,1]), (lambda P: P[...,2])
 Rg = lambda f: (lambda P: f(absx(P), Y_(P), Z_(P)))
 def shell(base, out, inn, region): return lambda P: np.maximum(np.maximum(base(P)-out, -(base(P)+inn)), region(P))
@@ -80,12 +84,12 @@ def body_parts(fine=False):
     for k, m in reg.items(): u, i = np.unique(t[m],return_inverse=True); tt = i.reshape(-1,3); vv = v[u]; fz = np.cross(vv[tt[:,1]]-vv[tt[:,0]],vv[tt[:,2]]-vv[tt[:,0]])[:,2]; uvl = fuv(vv)[tt.reshape(-1)]; uvl[np.repeat(fz < 0,3),0] += 1.24; add(k+"_Flesh",vv,tt,uvl,W_[u],"Skin",.0024,n=n[u])
     v, t = solid(d_hand,(.18,.70,-.10),(.60,1.02,.12),*((.0021,TRIS.get("Hands",8000)) if fine else (.0030,2400))); n = grad(d_hand,v); t = orient(v,t,n)
     for s, m in (("L",1),("R",-1)): tt = t[v[t].mean(1)[:,0]*m > 0]; u, i = np.unique(tt,return_inverse=True); add(f"Hand_{s}_Flesh",v[u],i.reshape(-1,3),fuv(v[u]),skin_hand(v[u]),"Skin",.0018,n=n[u])
-    sm_part("Head_Flesh",d_head,(0,1.38,-.17*max(1,SH["ribs"]*1.08)),(.12,1.75,.12),*((.0024,16000) if fine else (.0028,11000)),"Face",W=lambda v: only("Head",v),nfix=face_n,uv=head_uv,ol=.0024)
+    sm_part("Head_Flesh",d_head,(0,1.38,-.17*max(1,SH["ribs"]*1.08)),HEAD_BOX,*((.0024,16000) if fine else (.0028,11000)),"Face",W=lambda v: only("Head",v),nfix=face_n,uv=head_uv,ol=.0024)
     patch("Eyelids",0,EY+.010*KS,.236*KS,.150*KS,.0014,"Lids",*TRIS.get("Eyelids",(44,28)))
     for s, m in (("L",1),("R",-1)): patch(f"Eye_{s}_Iris",EX*m,EY,.074*KS,.080*KS,.0007,"Iris")
     def bra(P):                                                 # the straps are narrow and thin, so the straps of a top always hide them, also when she bends
-        up = np.where(P[...,2] > .012,y(.7255)+.60*np.minimum(absx(P),.064)-.62*np.maximum(absx(P)-.070,0),y(.716)); d = d_trunk(P); up = up if not fine else (lambda k: (y(.7255)+.60*np.minimum(absx(P),.064)-.62*np.maximum(absx(P)-.070,0))*k+y(.716)*(1-k))(ss(-.030,.034,P[...,2])); cut = np.minimum(np.maximum(P[...,1]-up,absx(P)-.17*max(1,SH["ribs"]*1.08)),np.maximum(np.maximum(P[...,1]-y(.850),y(.71)-P[...,1]),np.abs(absx(P)-.066)-.0050))
-        return np.maximum(np.maximum(d-.0034+.0014*ss(0,.012,P[...,1]-up),-(d+.005)),np.maximum(min(y(.6750),BUST_LOW+.002)-P[...,1],cut))
+        up = np.where(P[...,2] > .012,y(.7255)+.60*np.minimum(absx(P),.064)-BRA_SIDE*np.maximum(absx(P)-.070,0),y(.716)); d = d_trunk(P); up = up if not fine else (lambda k: (y(.7255)+.60*np.minimum(absx(P),.064)-BRA_SIDE*np.maximum(absx(P)-.070,0))*k+y(.716)*(1-k))(ss(-.030,.034,P[...,2])); cut = np.minimum(np.maximum(P[...,1]-up,absx(P)-.17*max(1,SH["ribs"]*1.08)),np.maximum(np.maximum(P[...,1]-y(.850),y(.71)-P[...,1]),np.abs(absx(P)-STRAP(P))-.0050))
+        return np.maximum(np.maximum(d-.0034+.0014*ss(0,.012,P[...,1]-up),-(d+.005)),np.maximum(min(y(.6750),BUST_LOW+.002)+BAND(P)-P[...,1],cut))
     brief = lambda P: np.maximum(np.maximum(d_under(P)-.0034,-(d_under(P)+.005)),np.maximum(P[...,1]-y(.548),brief_low(P)-P[...,1]))
     na = lambda v: skin(v,noarm=True); sm_part("Underwear_Top",bra,(0,BUST_LOW-.03,-.14),(.24,1.47,.24),*((.0025,15000) if fine else (.0036,8000)),"Under",W=na,ol=.0012); sm_part("Underwear_Bottom",brief,(0,.74,-.19),(.20,.97,.12),*((.0027,10000) if fine else (.0036,6000)),"Under",W=na,ol=.0012)
 def face_n(v, n):
