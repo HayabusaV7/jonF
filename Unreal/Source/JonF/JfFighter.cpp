@@ -130,11 +130,80 @@ void AJfFighter::Tick(float Dt)
 		Lean += LeanV * h;
 	}
 	const FVector L = GetActorTransform().InverseTransformVectorNoScale(FVector(Lean.X, Lean.Y, 0));
-	Body->SetRelativeRotation(FQuat(FRotator(FMath::Clamp(-L.X, -9., 9.), 0, FMath::Clamp(L.Y, -9., 9.))) * Rest.GetRotation());
+	Body->SetRelativeRotation(FQuat(FRotator(FMath::Clamp(-L.X, -9., 9.) - Tilt, 0, FMath::Clamp(L.Y, -9., 9.))) * Rest.GetRotation());
 }
 UJfSoftMesh* AJfFighter::Soft() const
 {
 	return Cast<UJfSoftMesh>(Body.Get());
+}
+float AJfFighter::SetWall(const FVector& At, const FVector& Way, float Half)
+{
+	constexpr float Squeeze = 1.1f;			// over how many cm things in front of the wall get squeezed
+	FLinearColor Inner(-1, -2, -1, -2); // the part numbers of her underwear, first to last, twice, so it stays behind what she wears over it
+	if (Info)
+		for (int32 p = 0, k = 0; p < Info->Parts.Num(); ++p)
+		{
+			const int32 L = Info->Parts[p].Layer;
+			if (!Info->Layers.IsValidIndex(L) || Info->Layers[L].Order != 0) continue;
+			float* U = &Inner.R;
+			if (U[k + 1] >= 0 && U[k + 1] != p - 1) k = 2;
+			if (U[k] < 0) U[k] = p;
+			U[k + 1] = p;
+		}
+	for (UMaterialInstanceDynamic* L :
+		 {Looks[0].Get(), Looks[1].Get(), Looks[2].Get(), Looks[3].Get(), Looks[4].Get(), Looks[5].Get(), InkLook.Get()})
+		if (L)
+		{
+			L->SetVectorParameterValue(TEXT("WallAt"), FLinearColor(At.X, At.Y, At.Z, Squeeze));
+			L->SetVectorParameterValue(TEXT("WallWay"), FLinearColor(Way.X, Way.Y, Way.Z, Half));
+			L->SetVectorParameterValue(TEXT("WallUnder"), Inner);
+		}
+	if (!Soft() || !bWhole) return 0;
+	TArray<FVector> Mid;
+	TArray<float> Size;
+	Soft()->Middles(Mid, Size);
+	if (!bWall) // measured once, when it comes near
+	{
+		bWall = true;
+		HideParts();
+		Cover.Init(0, Mid.Num());
+		for (int32 i = 0; i < Mid.Num(); ++i)
+			if (FJfHit H; FMath::Abs(Mid[i].Z - At.Z) < Half && Trace(Mid[i] - Way * 30, Way, H)) Cover[i] = FMath::Clamp(30 - H.Distance, 0.f, 16.f);
+	}
+	float Deep = 0;
+	for (int32 i = 0; i < Mid.Num() && i < Cover.Num(); ++i)
+	{
+		const float In = Cover[i] - ((Mid[i] - At) | Way);
+		if (Cover[i] < 2 || In <= 0) continue;
+		Soft()->Press(Mid[i], Way * FMath::Min(In, 7.f) / FMath::Max(Soft()->Tune.Give, .1f), 1);
+		Deep = FMath::Max(Deep, In);
+	}
+	return Deep;
+}
+void AJfFighter::NoWall()
+{
+	if (bWall && Info)
+	{
+		bWall = false;
+		HideParts();
+	}
+	for (UMaterialInstanceDynamic* L :
+		 {Looks[0].Get(), Looks[1].Get(), Looks[2].Get(), Looks[3].Get(), Looks[4].Get(), Looks[5].Get(), InkLook.Get()})
+		if (L) L->SetVectorParameterValue(TEXT("WallAt"), FLinearColor(0, 0, 0, 0));
+}
+void AJfFighter::HoldPose(float Time)
+{
+	if (Soft()) Soft()->NewClip();
+	if (Time < 0 || !Stretch || !bWhole)
+	{
+		ClipLeft = 0;
+		PlayIdle();
+		return;
+	}
+	Body->PlayAnimation(Stretch, false);
+	Body->SetPosition(Time, false);
+	Body->SetPlayRate(0);
+	ClipLeft = 1e6;
 }
 void AJfFighter::PlayIdle()
 {
@@ -261,6 +330,8 @@ void AJfFighter::Restore()
 	HideParts();
 	ClipLeft = 0;
 	Lean = LeanV = FVector2D::ZeroVector;
+	Tilt = 0;
+	NoWall();
 	Body->SetVisibility(true, true);
 	Capsule->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	PlayIdle();
@@ -737,6 +808,8 @@ void AJfPiece::Release(const FVector& V, const FVector& W)
 	Skin->SetAngularDamping(.5f);
 	Skin->SetPhysicsLinearVelocity(V);
 	Skin->SetPhysicsAngularVelocityInDegrees(W);
+	Fresh = .7f;
+	Lift = FMath::Max(0., V.Z) + 40;
 }
 void AJfPiece::Tick(float Dt)
 {
@@ -745,6 +818,13 @@ void AJfPiece::Tick(float Dt)
 	{
 		Wait -= Dt;
 		if (Wait <= 0) Release(FVector::ZeroVector, (FVector::UpVector ^ Tip) * 38);
+	}
+	if (Fresh > 0 && Skin->IsSimulatingPhysics()) // two halves that still touch push each other away. That must not throw one into the air
+	{
+		Fresh -= Dt;
+		FVector V = Skin->GetPhysicsLinearVelocity(), W = Skin->GetPhysicsAngularVelocityInDegrees();
+		if (V.Z > Lift) Skin->SetPhysicsLinearVelocity(FVector(V.X, V.Y, Lift));
+		if (W.Size() > 300) Skin->SetPhysicsAngularVelocityInDegrees(W.GetClampedToMaxSize(300));
 	}
 	if (GetActorLocation().Z < -3000) Destroy();
 }

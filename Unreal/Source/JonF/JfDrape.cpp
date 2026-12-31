@@ -4,6 +4,7 @@
 // numbers shared with Tools/slicing/drape.py
 static constexpr float JfStep = 1.f / 120, JfGravity = -981.f;
 static constexpr int32 JfRounds = 6;
+static constexpr float JfCarry = .75f; // how much of her own movement loose cloth takes along at once. The rest makes it swing
 static constexpr float JfGap = .9f;							 // how far a cloth point stays off the skin, in cm
 static constexpr float JfFloorGap = .45f, JfTooFast = 800.f; // cm, cm/s
 static constexpr float JfCalm = 3.f, JfCalmFor = .45f;		 // asleep once nothing moves faster than this for that long
@@ -153,6 +154,7 @@ void FJfCloth::Begin(const FJfIsle& I, EJfStuff Stuff, int32 InOrder, const TArr
 	Need.Init(-1, N);
 	Clear.Init(-1, N);
 	R.SetNum(N);
+	Went.Init(FVector3f::ZeroVector, N);
 	for (const FIntPoint& e : Link) LinkLen.Add(FVector3f::Distance(H[e.X], H[e.Y]));
 	for (const FIntPoint& e : Fold) FoldLen.Add(FVector3f::Distance(H[e.X], H[e.Y]));
 }
@@ -225,6 +227,7 @@ void FJfCloth::Step(float Dt, const TArray<FVector>& Home, const TArray<FJfTouch
 			H[i] = Now;
 			X[i] += D;
 			Pin[i] += D;
+			Went[i] += D;
 			Most = FMath::Max(Most, D.SizeSquared());
 		}
 		if (Most < FMath::Square(JfWakeSpeed * Dt)) return;
@@ -240,14 +243,21 @@ void FJfCloth::Step(float Dt, const TArray<FVector>& Home, const TArray<FJfTouch
 	const float Floor = (float)(FloorZ - Origin.Z) + JfFloorGap;
 	// the nearest skin below every loose point
 	const float Look = 4.f;
+	// Clothes ride along with her. Without this she jumps right through them, since the skin they lie on was looked up a moment ago
+	TArray<FVector3f> Ride;
+	Ride.SetNumUninitialized(N);
 	for (int32 i = 0; i < N; ++i)
 	{
-		H[i] = FVector3f(Home[i] - Origin);
+		const FVector3f New(Home[i] - Origin);
+		Ride[i] = New - H[i];
+		Went[i] += Ride[i];
+		H[i] = New;
+		At[i] += Ride[i];
 		if (Alive[i] <= .02f && !bFirst) continue;
 		if (!bFirst && (i + FMath::RoundToInt(Age / JfStep / FMath::Max(1, Steps))) % 2) continue; // every other point, every other frame
 		Need[i] = -1;
 		float Best = Look * Look;
-		const FVector W = Origin + FVector(X[i]);
+		const FVector W = Origin + FVector(X[i] + Ride[i]);
 		for (const FJfTouch& T : Touch)
 		{
 			const FVector L = T.At.InverseTransformPosition(W);
@@ -277,11 +287,14 @@ void FJfCloth::Step(float Dt, const TArray<FVector>& Home, const TArray<FJfTouch
 	TArray<float> Rub;
 	Rub.SetNumZeroed(N);
 	float Fast = 0;
+	for (int32 i = 0; i < N; ++i) At[i] -= Ride[i];
 	for (int32 s = 0; s < Steps; ++s)
 	{
 		const float f = (float)(s + 1) / Steps;
 		for (int32 i = 0; i < N; ++i)
 		{
+			At[i] += Ride[i] / Steps;
+			if (Alive[i] > .02f) X[i] += Ride[i] * (JfCarry / Steps); // not counted as speed
 			Rub[i] = 0;
 			if (Alive[i] > .02f)
 			{
@@ -415,6 +428,7 @@ void FJfCloth::KeepOut(TArray<FVector>& P, const TArray<FVector>& Nm, const TArr
 	{
 		if (B[i].Ride >= 0) continue;
 		if (Alive[B[i].At[0]] <= .02f) continue; // it still sits where it was made to sit
+		if (!bAll && bSkin[i]) SkinAt[i] += Went[B[i].At[0]];
 		if (bAll || (i + Round) % 4 == 0)		 // looks around in every fourth frame
 		{
 			bSkin[i] = 0;
@@ -440,6 +454,7 @@ void FJfCloth::KeepOut(TArray<FVector>& P, const TArray<FVector>& Nm, const TArr
 		}
 		P[i].Z = FMath::Max(P[i].Z, (double)Floor + .1);
 	}
+	for (FVector3f& W : Went) W = FVector3f::ZeroVector;
 	// a tool or a buckle lies on the floor, not in it
 	TArray<double> Low;
 	Low.Init(0, Rides_.Num());

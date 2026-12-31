@@ -76,6 +76,7 @@ private:
 	TArray<int32> NearAt, NearTo, All;
 	TArray<FTurn> R;
 	TArray<FVector3f> SkinAt, SkinOff; // by drawn point
+	TArray<FVector3f> Went;			   // how far the place each point belongs to moved since KeepOut looked
 	TArray<uint8> bSkin;
 	int32 Round = 0;
 	struct FRide

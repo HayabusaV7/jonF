@@ -5,6 +5,7 @@ import math, numpy as np
 from numba import njit
 from scipy.spatial import cKDTree
 STEP, ROUNDS, GRAVITY = 1/120, 6, -981.
+CARRY = .75                                                    # how much of her own movement loose cloth takes along at once. The rest makes it swing
 GAP = .9                                                 # how far a cloth point stays off the skin
 STUFF = {"cloth":dict(bend=.05,squash=.35,peel=1.6,drag=1.1),"leather":dict(bend=.22,squash=.7,peel=1.0,drag=.5),"plate":dict(bend=1.,squash=1.,peel=0.,drag=.25)}
 CALM, CALM_FOR, LONGEST = 3.0, .45, 7.0                  # asleep once nothing moves faster than this for that long, and at the latest after this many seconds
@@ -104,7 +105,7 @@ class Drape:
     def frame(s, dt, R=np.eye(3), t=np.zeros(3), rest=None):
         """Moves on by dt. R, t: where the piece it hangs on is now. rest: where the points of the net would be on a moving body, if it bends."""
         if s.asleep: return s
-        now = s.goal(s.h0@R.T+t if rest is None else rest,R); s.time += dt; best = np.full(s.net.n,1e9); pl = np.zeros_like(s.x); aw = np.zeros_like(s.x); need = np.full(s.net.n,-1.)
+        now = s.goal(s.h0@R.T+t if rest is None else rest,R); s.x[s.a > .02] += CARRY*(now-s.home)[s.a > .02]; s.time += dt; best = np.full(s.net.n,1e9); pl = np.zeros_like(s.x); aw = np.zeros_like(s.x); need = np.full(s.net.n,-1.)
         for q, k in enumerate(s.skins):
             d, p, o = k.near(s.x); h = ((s.x-p)*o).sum(1); m = (d < best)&(h > -6)&(d < 9); best[m] = d[m]; pl[m] = p[m]; aw[m] = o[m]; need[m] = np.minimum(GAP,np.maximum(s.clear,.15))[m] if q == 0 and s.time < .1 else GAP
         k = s.k; steps = max(1,round(dt/STEP)); solve(s.x,s.v,s.home,now,s.a,s.e,s.L,s.b,s.M,k["bend"],k["squash"],k["drag"]+max(0,s.time-LONGEST+2)*6,pl,aw,need,s.floor+.45,steps,dt/steps,ROUNDS if not s.hard else 3,s.hard,s.h0); s.home = now; sp = np.linalg.norm(s.v,axis=1).max(); s.calm = s.calm+dt if sp < CALM else 0; s.asleep = s.calm > CALM_FOR or s.time > LONGEST; return s

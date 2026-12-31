@@ -212,8 +212,12 @@ void AJfFighter::HideParts()
 {
 	float Bits[12] = {0};
 	const TArray<bool> Off = Asleep();
+	// pressed flat against a wall, underwear could show through whole clothes, and nobody can see it there anyway
+	bool bNeat = bWall && bWhole && !Taken.Contains(true);
+	for (uint8 h : Harmed) bNeat &= h == 0;
+	auto Covered = [&](int32 p) { return bNeat && Info->Layers.IsValidIndex(Info->Parts[p].Layer) && Info->Layers[Info->Parts[p].Layer].Order == 0; };
 	for (int32 p = 0; p < FMath::Min(Off.Num(), 264); ++p)
-		if (bXray && bWhole ? !Info->Parts[p].bInside : Off[p] || (Taken.IsValidIndex(p) && Taken[p])) Bits[p / 22] += (float)(1 << (p % 22));
+		if (bXray && bWhole ? !Info->Parts[p].bInside : Off[p] || Covered(p) || (Taken.IsValidIndex(p) && Taken[p])) Bits[p / 22] += (float)(1 << (p % 22));
 	bool bThere = true;
 	auto Tell = [&](UMaterialInstanceDynamic* L)
 	{

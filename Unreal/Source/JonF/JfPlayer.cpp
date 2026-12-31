@@ -462,7 +462,7 @@ void AJfHud::DrawHUD()
 {
 	Super::DrawHUD();
 	const AJfPlayer* P = Cast<AJfPlayer>(GetOwningPawn());
-	if (!P || !Canvas) return;
+	if (!P || !Canvas || P->bFilm) return;
 	const float W = Canvas->ClipX, H = Canvas->ClipY, S = FMath::Max(.8f, H / 1080);
 	const FVector2D C(W / 2, H / 2);
 	const FLinearColor Ink(.96f, .94f, .89f, 1), Hot(1.f, .48f, .18f, 1);
@@ -522,7 +522,12 @@ void AJfGameMode::Tick(float Dt)
 	T += Dt / FMath::Max(GetWorldSettings()->GetEffectiveTimeDilation(), .001f);
 	static const bool bTest = FParse::Param(FCommandLine::Get(), TEXT("JfTest")) || FParse::Param(FCommandLine::Get(), TEXT("JfFace")) ||
 							 FParse::Param(FCommandLine::Get(), TEXT("JfStress"));
-	if (bTest) AutoTest();
+	static FString Star;
+	static const bool bFilm = FParse::Value(FCommandLine::Get(), TEXT("JfFilm="), Star);
+	if (bFilm)
+		Film(Star);
+	else if (bTest)
+		AutoTest();
 }
 /** Plays by itself and takes pictures: UnrealEditor.exe JonF.uproject Slash_Test -game -JfTest */
 void AJfGameMode::AutoTest()

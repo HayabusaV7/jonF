@@ -2,6 +2,28 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.23: Walls, pressure and a physics film
+_2026-12-31_
+
+**Added**
+
+- Bodies and clothes now flatten against a wall or anything flat that presses on them, and swing back when it lets go.
+- A physics film that records itself: jumps, balls, pressure, walls, cut clothes and cut bodies.
+
+**Fixed**
+
+- Cut clothes no longer break into black shards when she jumps. They travel with her now.
+- Pieces that were cut off no longer shoot up into the air.
+- Thin pieces get proper collision, so they rest on the floor as they should.
+
+**Notes for AI models**
+
+- AJfFighter::SetWall every frame, NoWall at the end. The materials do the flattening (WALL in import_unreal.py), UJfSoftMesh::Press holds the soft parts. Only a test wall and a test pad use it so far, not level walls.
+- Start the game with -JfTest -JfFilm=Brawler. -JfPart=<word> films one part. Pictures go to Saved/JfFilm. See JfFilm.cpp.
+- JfCarry in JfDrape.cpp, CARRY in Tools/slicing/drape.py. The skin under a cloth point is carried along until it is looked up again.
+- AJfPiece limits rise and spin for .7 s after Release.
+- JfSolid in JfShape.cpp. A -JfStress run had 101 cuts, slowest 26 ms, waited 0, no convex warnings.
+
 ## 0.1.22: Brawler and Smith, rebuilt
 _2026-12-31_
 

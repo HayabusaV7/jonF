@@ -2,6 +2,38 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.23",
+      "date": "2026-12-31",
+      "title": "Walls, pressure and a physics film",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Bodies and clothes now flatten against a wall or anything flat that presses on them, and swing back when it lets go.",
+          "for_ai": "AJfFighter::SetWall every frame, NoWall at the end. The materials do the flattening (WALL in import_unreal.py), UJfSoftMesh::Press holds the soft parts. Only a test wall and a test pad use it so far, not level walls."
+        },
+        {
+          "type": "added",
+          "text": "A physics film that records itself: jumps, balls, pressure, walls, cut clothes and cut bodies.",
+          "for_ai": "Start the game with -JfTest -JfFilm=Brawler. -JfPart=<word> films one part. Pictures go to Saved/JfFilm. See JfFilm.cpp."
+        },
+        {
+          "type": "fixed",
+          "text": "Cut clothes no longer break into black shards when she jumps. They travel with her now.",
+          "for_ai": "JfCarry in JfDrape.cpp, CARRY in Tools/slicing/drape.py. The skin under a cloth point is carried along until it is looked up again."
+        },
+        {
+          "type": "fixed",
+          "text": "Pieces that were cut off no longer shoot up into the air.",
+          "for_ai": "AJfPiece limits rise and spin for .7 s after Release."
+        },
+        {
+          "type": "fixed",
+          "text": "Thin pieces get proper collision, so they rest on the floor as they should.",
+          "for_ai": "JfSolid in JfShape.cpp. A -JfStress run had 101 cuts, slowest 26 ms, waited 0, no convex warnings."
+        }
+      ]
+    },
+    {
       "version": "0.1.22",
       "date": "2026-12-31",
       "title": "Brawler and Smith, rebuilt",

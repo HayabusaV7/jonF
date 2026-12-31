@@ -51,4 +51,6 @@ Add `-game -RenderOffscreen -JfTest` and it plays by itself and saves pictures i
 
 Add `-JfFace` as well and it only tests eyes and faces, about 50 seconds. Every mood is shown close up, then the player walks round her.
 
+Add `-JfFilm=Brawler` (or another name) for a physics film: one picture per frame in `Saved/JfFilm`, 30 per second, and `chapters.txt` with the start of each part. `-JfPart=wall` films only the parts with that word in their name. Test walls and pads are clear, so one sees what they do.
+
 Add `-JfStress` for 14 quick slashes and five heavy cuts at each person before the normal test. Read the `JonF cut` lines after it: no cut should take the game longer than about 30 ms, and `waited` must stay 0.

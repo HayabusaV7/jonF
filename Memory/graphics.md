@@ -9,3 +9,5 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: Walls that only touch leak light at the seam. Overlap them.
 - 2026-12-29: Unreal: the cartoon materials are unlit and work out their own two shadow steps with the same light direction as Blender. Only the floor is lit, so it can catch real shadows.
 - 2026-12-29: Unreal: ink lines are a second copy of the mesh, pushed out along the normals, showing only its back faces.
+- 2026-12-31: Anything that looks up a place in the world and keeps it for a few frames must be carried along with the body, or a jump tears it. Cloth did this wrong.
+- 2026-12-31: To record the game, use FScreenshotRequest with OnScreenshotCaptured. Reading the viewport in Tick gives black pictures.

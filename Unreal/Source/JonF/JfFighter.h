@@ -81,6 +81,15 @@ public:
 	FVector EyesAt() const;
 	/** Her chest and backside. See JfSoft.h for the numbers that tune them. */
 	UJfSoftMesh* Soft() const;
+	/** Something flat presses on her, such as a wall or a test pad. At: a point on it. Way: the way it pushes. Half: half its height in cm. Skin and
+	 * clothes flatten against it, and the soft parts behind it are held in and get wider. Call it every frame. Returns how deep it presses, in cm. */
+	float SetWall(const FVector& At, const FVector& Way, float Half);
+	/** The wall is gone. What was pressed swings back. */
+	void NoWall();
+	/** Stands still in one moment of the stretch, for tests. Below 0 lets her go. */
+	void HoldPose(float Time);
+	/** Leans her whole body from the feet, in degrees. Above 0 is forward. */
+	float Tilt = 0;
 	TSharedPtr<FJfInfo> Info;
 	int32 Welds = 0, FullSize = 1;
 
@@ -91,7 +100,8 @@ private:
 	FVector WatchAt = FVector::ZeroVector;
 	FVector2D Aside = FVector2D::ZeroVector;
 	float Watch = 0, Glance = 3, Unseen = 9, Closeness = 0;
-	bool bKnown = false, bAway = false;
+	bool bKnown = false, bAway = false, bWall = false;
+	TArray<float> Cover; // how far the skin over each soft part lies in front of its middle, toward the wall
 	bool bWhole = true;
 	int32 NextHit = 0;
 	float ClipLeft = 0; // seconds until the hop or the stretch is over and she idles again
@@ -146,5 +156,6 @@ public:
 	TArray<FJfBone> Bones;
 	bool bStanding = false;
 	float Wait = 0, Low = 0;
+	float Fresh = 0, Lift = 0; // seconds since it was cut off, and how fast it may go up in that time
 	FVector Tip = FVector::ZeroVector;
 };

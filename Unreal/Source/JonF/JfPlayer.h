@@ -27,6 +27,8 @@ public:
 	float Charge() const;
 	void ToggleBlood();
 	void ThrowBall();
+	void UseSword();
+	void UseBall();
 	void ResetAll();
 	void TogglePlain();
 	void ToggleSlow();
@@ -37,7 +39,7 @@ public:
 	void Talk();
 	void Tear();
 	void XrayAll();
-	bool bAim = false, bBall = false, bPlain = false, bSlow = false;
+	bool bAim = false, bBall = false, bPlain = false, bSlow = false, bFilm = false;
 	float AimAngle = 0;
 	FString Note;
 	float NoteLeft = 0;
@@ -52,8 +54,6 @@ private:
 	float PickAngle();
 	void AimOn();
 	void AimOff();
-	void UseSword();
-	void UseBall();
 	void Land();
 	void Speed();
 	int32 FaceNow = 0, LineNow = 0;
@@ -104,4 +104,7 @@ private:
 	int32 Step = 0;
 	void Shot(const TCHAR* Name);
 	void AutoTest();
+	/** Records a physics film of one person, picture by picture, in JfFilm.cpp: -JfFilm=Brawler */
+	void Film(const FString& Who);
+	int32 Frame = -1;
 };
