@@ -2,6 +2,18 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.25",
+      "date": "2026-12-31",
+      "title": "Getting into a pose",
+      "changes": [
+        {
+          "type": "added",
+          "text": "The Brawler walks to a marked spot and gets down by herself: kneeling, and sitting with one knee up. In Blender only, as an example for the other seven poses.",
+          "for_ai": "Tools/slicing/floor_moves.py. Feet, body and hands have their own keys, and clean() keeps everything out of the floor. Render it with Blender on a PC with a graphics card, it takes about 1.3 seconds a frame. Known: the belt pouch dips into her lap while she crouches."
+        }
+      ]
+    },
+    {
       "version": "0.1.24",
       "date": "2026-12-31",
       "title": "Nine floor poses, first look",

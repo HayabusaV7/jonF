@@ -10,3 +10,4 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-30: Pick eyes and mouth separately. Every open pair of eyes needs its own half closed and closed picture with the same brows, or the brows jump in a blink.
 - 2026-12-30: A bone turned after the clip must be put back first when Unreal reuses the old pose, or the head keeps turning. See `UJfSoftMesh::Nod`.
 - 2026-12-31: Floor poses: rest the feet first, then lower the hips until the knees, seat or belly touch. Loose gear on the belt has to be lifted out of the floor by itself. An apron needs real cloth to sit well.
+- 2026-12-31: To get someone down to the floor, plan which knee, hand or foot carries her at each moment, and keep separate keys for feet and body. Hands that go from swinging to resting are first turned into places in the room.

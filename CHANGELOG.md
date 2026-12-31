@@ -2,6 +2,17 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.25: Getting into a pose
+_2026-12-31_
+
+**Added**
+
+- The Brawler walks to a marked spot and gets down by herself: kneeling, and sitting with one knee up. In Blender only, as an example for the other seven poses.
+
+**Notes for AI models**
+
+- Tools/slicing/floor_moves.py. Feet, body and hands have their own keys, and clean() keeps everything out of the floor. Render it with Blender on a PC with a graphics card, it takes about 1.3 seconds a frame. Known: the belt pouch dips into her lap while she crouches.
+
 ## 0.1.24: Nine floor poses, first look
 _2026-12-31_
 
