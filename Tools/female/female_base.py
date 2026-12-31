@@ -58,11 +58,11 @@ J.update({"Hips":V(0,y(.545),-.018),"Spine":V(0,y(.590),-.014),"Spine1":V(0,y(.6
  "UpLeg":V(.0560*T*SH["hips"],y(.512),-.010),"Leg":V(legc(.288),y(.288),legz(.288)+.004),"Foot":V(legc(.050),y(.050),legz(.050)),"ToeBase":V(legc(.050)+.010,.020,.070),"Shoulder":V(.018,y(.806),-.018),"Arm":V(.0730*T*SH["shoulders"],y(.8005),-.020)})
 J["Arm"][1] -= FIT.get("arm_down",0); J["Shoulder"][1] -= FIT.get("arm_down",0)*.6; _AL = FIT.get("arm_len",(.262,.232)); J["ForeArm"] = J["Arm"]+d1*_AL[0]; J["Hand"] = J["ForeArm"]+d2*_AL[1]          # arm_len: upper arm and forearm
 HK = .94*FIT.get("hand",1)                                # small hands, as the sheets ask
-H = lambda a, b, c: J["Hand"]+(S.hx*a+S.hz*b+S.hn*c)*HK
+H = lambda a, b, c: J["Hand"]+(S.hx*a+S.hz*b-S.hn*c)*HK          # along the hand, to the thumb side, to the BACK of the hand. S.hn points to the thigh, and that is where a palm faces
 S.H = H; S.HS, S.HC = HS, HC
 for n, (b, L) in FING.items():
-    k = abs(b-.007)*.18; J[f"Hand{n}1"] = H(.082-k,b*.94,0); J[f"Hand{n}2"] = H(.082+.036*L-k,b*1.0,-.002); J[f"Hand{n}3"] = H(.082+.062*L-k,b*1.02,-.007)
-J["HandThumb1"] = H(.022,.026,-.006); J["HandThumb2"] = H(.046,.043,-.012); J["HandThumb3"] = H(.068,.053,-.017)
+    k = abs(b-.007)*.18; J[f"Hand{n}1"] = H(.080-k,b*.96,.001); J[f"Hand{n}2"] = H(.080+.038*L-k,b*1.05,-.0015); J[f"Hand{n}3"] = H(.080+.063*L-k,b*1.10,-.0055)
+J["HandThumb1"] = H(.020,.024,-.010); J["HandThumb2"] = H(.048,.043,-.020); J["HandThumb3"] = H(.074,.053,-.025)
 def fit(lo, hi):                                         # a sampling box made for the base, widened to hold this body
     if SH == dict(SH,**{k:v[0] for k, v in body_shape.DIALS.items() if k not in ("height","point","full")}): return lo, hi
     g = max(SH[k] for k in ("shoulders","ribs","waist","hips","thighs","bust","arms","glutes"))-1; up = max(0,TOP-T); m = .012+g*.10+abs(SH["shoulders"]-1)*.11
@@ -158,12 +158,15 @@ def d_trunk(P):
     t = ss(.552,.464+_CR*1.6,U(P[...,1])); d = d*(1-t)+d_leg(P)*t                                                               # hips turn into legs over a hand's width, so there is no ledge
     return under(P, d, d_glute(P))
 def d_body(P): return sm(d_trunk(P), d_arm(P), .022)
-_hs = FIT.get("hand_soft",(.004,.0042)); _wr = lambda a: float(_ak(2+a/_AL[1]))+.0005
+_wr = lambda a: float(_ak(2+a/_AL[1]))+.0005
 def d_hand(P):
     d = path(P, [(H(-.030,0,0),.0172),(H(.008,-.001,0),.0195)], .01) if "arm" not in FIT else path(P, [(J["Hand"]-d2*.052,_wr(-.052)),(J["Hand"]-d2*.022,_wr(-.022)),(H(.012,-.001,0),.0190)], .02)          # with her own arm curve the hand starts at exactly that thickness, so no ring shows at the wrist
-    for n, (b, L) in FING.items(): d = sm(d, cone(P, H(.012,b*.62,0), J[f"Hand{n}1"], .0138, .0112), .011) if "arm" not in FIT else sm(d, cone(P, H(.022,b*.55,0), J[f"Hand{n}1"], .0128, .0110), .016)
-    for n in FING: a, b, c = (J[f"Hand{n}{i}"] for i in (1,2,3)); d = sm(d, path(P, [(a,.0092),(b,.0082),(c,.0074),(c+(c-b)*.80,.0054)], _hs[0]), _hs[1])
-    a, b, c = (J[f"HandThumb{i}"] for i in (1,2,3)); return sm(d, path(P, [(H(.004,.010,-.004),.0150),(a,.0128),(b,.0100),(c,.0088),(c+(c-b)*.75,.0060)], .008), .009)
+    for n, (b, L) in FING.items(): d = sm(d, cone(P, H(.020,b*.58,.001), J[f"Hand{n}1"], .0122, .0098), .013)
+    d = sm(d, cone(P, H(.012,.014,-.010), H(.040,.027,-.012), .0128, .0100), .012); d = sm(d, cone(P, H(.012,-.017,-.007), H(.056,-.023,-.007), .0108, .0086), .012)          # the two pads of the palm: below the thumb and below the little finger, with a hollow between them
+    f = None
+    for n, (b, L) in FING.items():
+        a, b_, c = (J[f"Hand{n}{i}"] for i in (1,2,3)); g = .92 if n == "Pinky" else 1.; e = path(P, [(a,.0092*g),(b_,.0080*g),(c,.0072*g),(c+(c-b_)*.86,.0050*g)], .0035); f = e if f is None else sm(f, e, .0016)          # fingers stay apart from each other
+    d = sm(d, f, .0065); a, b, c = (J[f"HandThumb{i}"] for i in (1,2,3)); return sm(d, path(P, [(H(.006,.012,-.006),.0130),(a,.0125),(b,.0094),(c,.0086),(c+(c-b)*.72,.0056)], .006), .008)
 CHIN = 1.580; HEAD = Head(CHIN,1.815-CHIN,.0835,SH["point"],SH["full"],FIT.get("head")); _FC = FIT.get("face") or {}; _NK = .0275*FIT.get("neck",1)
 def _head(P):
     if _FC:                                                # a head fitted to her own drawings: nose, lips and brow are in the outline already. Only the neck joins it here, wider and further back toward the nape
@@ -226,13 +229,15 @@ def skin(v, noarm=False):
         push("Shoulder", ss(.026,.090,ax)*ss(y(.755),y(.785),vy)*.7*(am < .99)); w = w*(1-am)[:,None]; w[:,BI["LeftArm"]] += am*left; w[:,BI["RightArm"]] += am*(1-left); push("ForeArm", ss(-.034,.034,(q-J["ForeArm"])@d2)*(am > 0)); push("Hand", ss(-.026,.018,(q-J["Hand"])@d2)*(am > 0))
     d = np.linalg.norm((q-BC)/(V(.086,.092,.080)*(.35+.65*SH["bust"])),axis=1); bw = .80*ss(1.22,.86,d)*ss(.016,.060,z)*(1-am); l2 = ss(-.010,.010,v[:,0]); w = w*(1-bw)[:,None]; w[:,BI["Jiggle_Bust_L"]] += bw*l2; w[:,BI["Jiggle_Bust_R"]] += bw*(1-l2); return w
 def skin_hand(v):
-    v = np.asarray(v,float); n = len(v); w = np.zeros((n,len(B)),np.float32); p = np.concatenate([np.abs(v[:,:1]),v[:,1:]],1)-J["Hand"]; a, b = p@S.hx/HK, p@S.hz/HK; side = np.where(v[:,0] >= 0,0,1)
-    idx = np.stack([np.abs(b-FING[f][0]*1.0) for f in FING],1).argmin(1); th = (b > .034+.12*np.maximum(0,.02-a))&(a < .092)&(a > -.005)
+    v = np.asarray(v,float); n = len(v); w = np.zeros((n,len(B)),np.float32); p = np.concatenate([np.abs(v[:,:1]),v[:,1:]],1)-J["Hand"]; a, b = p@S.hx/HK, p@S.hz/HK; side = np.where(v[:,0] >= 0,0,1); p = p+J["Hand"]
+    idx = np.stack([np.abs(b-FING[f][0]*np.interp(a,(.08,.143),(.96,1.10))) for f in FING],1).argmin(1)
+    def off(f): q = [J[f"Hand{f}{i}"] for i in (1,2,3)]; return np.minimum(np.minimum(cone(p,q[0],q[1],0,0),cone(p,q[1],q[2],0,0)),cone(p,q[2],q[2]+(q[2]-q[1])*.8,0,0))
+    dt = off("Thumb"); th = (dt < off("Index"))&(dt < .026)&(a > -.005)
     for k, t in enumerate(("Left","Right")):
         m = side == k; u = ss(-.040,.005,a[m]); r = np.where(m)[0]; w[r,BI[t+"ForeArm"]] += 1-u; w[r,BI[t+"Hand"]] += u
         for fi, f in enumerate(FING):
             q = np.where(m&(idx == fi)&~th)[0]
             for i in (1,2,3): j = (J[f"Hand{f}{i}"]-J["Hand"])@S.hx/HK; c = ss(j-.007,j+.007,a[q]); w[q] *= (1-c)[:,None]; w[q,BI[f"{t}Hand{f}{i}"]] += c
         q = np.where(m&th)[0]; dr = J["HandThumb3"]-J["HandThumb1"]; dr = dr/np.linalg.norm(dr)
-        for i in (1,2,3): c = ss(-.012,.012,(np.concatenate([np.abs(v[q,:1]),v[q,1:]],1)-J[f"HandThumb{i}"])@dr); w[q] *= (1-c)[:,None]; w[q,BI[f"{t}HandThumb{i}"]] += c
+        for i in (1,2,3): c = ss(-.012,.012,(np.concatenate([np.abs(v[q,:1]),v[q,1:]],1)-J[f"HandThumb{i}"])@dr)*(ss(.026,.017,dt[q]) if i == 1 else 1); w[q] *= (1-c)[:,None]; w[q,BI[f"{t}HandThumb{i}"]] += c
     return w

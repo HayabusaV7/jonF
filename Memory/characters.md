@@ -89,3 +89,5 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-30: The crease between arm and chest is the best armhole for a sleeveless top. A straight cut leaves a step behind the arm.
 - 2026-12-31: A dent in a thin plate must move both walls the same way. Along each point's own normal the walls run through each other, the plate turns inside out, and the ink line shows as black patches in Unreal.
 - 2026-12-31: `expressions.py --game` alone writes a wrong eye position. `export_fbx.py` corrects it afterwards. After painting only new faces, keep the old `eye` value in `<Name>_Face.json`.
+- 2026-12-31: Check which way a palm faces before anything else: curl the fingers and look. All hands were mirrored for two days, and the pose code had the same mistake, so neither gave the other away.
+- 2026-12-31: After a rebuild, compare every part with the approved file. Only the parts of the edit may differ.

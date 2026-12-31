@@ -1,4 +1,5 @@
 #include "JfCutter.h"
+#include "Async/ParallelFor.h"
 #include "JfFace.h"
 #include "JfLayers.h"
 #include "Animation/MorphTarget.h"
@@ -502,10 +503,10 @@ bool JfCutter::ReadPose(USkeletalMeshComponent* Body, const FJfInfo& Info, FJfMe
 		};
 		for (int32 b = 0; b < Sk.GetNum(); ++b)
 		{
-			if (Sk.GetBoneName(b).ToString().StartsWith(TEXT("Jiggle"))) continue;
+			if (Helper(Sk.GetBoneName(b))) continue;
 			FVector End = RestOf(b);
 			for (int32 c = b + 1; c < Sk.GetNum(); ++c)
-				if (Sk.GetParentIndex(c) == b && !Sk.GetBoneName(c).ToString().StartsWith(TEXT("Jiggle")))
+				if (Sk.GetParentIndex(c) == b && !Helper(Sk.GetBoneName(c)))
 				{
 					End = RestOf(c);
 					break;
@@ -623,7 +624,24 @@ bool FJfFollow::Init(USkeletalMeshComponent* Body, const TArray<FJfMix>& In)
 	}
 	return true;
 }
-void FJfFollow::Now(USkeletalMeshComponent* Body, const TArray<FMatrix44f>& Bones, TArray<FVector3f>& Out)
+FMatrix44f FJfFollow::Blend(const TArray<FMatrix44f>& Bones, int32 Point) const
+{
+	const FJfMix& M = Points[Point];
+	int32 B = 0;
+	for (int32 k = 1; k < 3; ++k)
+		if (M.At[k] >= 0 && M.Share[k] > M.Share[B]) B = k;
+	const FHold& H = Hold[M.At[B]];
+	FMatrix44f O(ForceInitToZero);
+	for (int32 k = H.First, End = k + H.Num; k < End; ++k) O += Bones[Bone[k]] * Weight[k];
+	return O;
+}
+void FJfFollow::Unturn(const TArray<FMatrix44f>& Bones, TArray<FVector3f>& Way) const
+{
+	if (Way.Num() != Points.Num()) return;
+	ParallelFor(Points.Num(), [&](int32 i) { Way[i] = Blend(Bones, i).GetTransposed().TransformVector(Way[i]).GetSafeNormal(); });
+}
+void FJfFollow::Now(USkeletalMeshComponent* Body, const TArray<FMatrix44f>& Bones, TArray<FVector3f>& Out, const TArray<FVector3f>* Way,
+					TArray<FVector3f>* OutWay)
 {
 	Moved = Rest;
 	for (const FKey& K : Keys)
@@ -633,21 +651,29 @@ void FJfFollow::Now(USkeletalMeshComponent* Body, const TArray<FMatrix44f>& Bone
 		for (int32 i = 0; i < K.At.Num(); ++i) Moved[K.At[i]] += K.Move[i] * On;
 	}
 	Placed.SetNumUninitialized(Rest.Num());
-	for (int32 i = 0; i < Rest.Num(); ++i)
-	{
-		FVector3f P = FVector3f::ZeroVector;
-		for (int32 k = Hold[i].First, End = k + Hold[i].Num; k < End; ++k) P += FVector3f(Bones[Bone[k]].TransformPosition(Moved[i])) * Weight[k];
-		Placed[i] = P;
-	}
+	const EParallelForFlags Few = Rest.Num() < 4000 ? EParallelForFlags::ForceSingleThread : EParallelForFlags::None;
+	ParallelFor(TEXT("JfFollow"), Rest.Num(), 1500,
+				[&](int32 i)
+				{
+					FVector3f P = FVector3f::ZeroVector;
+					for (int32 k = Hold[i].First, End = k + Hold[i].Num; k < End; ++k) P += FVector3f(Bones[Bone[k]].TransformPosition(Moved[i])) * Weight[k];
+					Placed[i] = P;
+				},
+				Few);
 	Out.SetNumUninitialized(Points.Num());
-	for (int32 i = 0; i < Points.Num(); ++i)
-	{
-		const FJfMix& M = Points[i];
-		FVector3f P = Placed[M.At[0]] * M.Share[0];
-		if (M.At[1] >= 0) P += Placed[M.At[1]] * M.Share[1];
-		if (M.At[2] >= 0) P += Placed[M.At[2]] * M.Share[2];
-		Out[i] = P;
-	}
+	const bool bWay = Way && OutWay && Way->Num() == Points.Num();
+	if (bWay) OutWay->SetNumUninitialized(Points.Num());
+	ParallelFor(TEXT("JfFollow"), Points.Num(), 1500,
+				[&](int32 i)
+				{
+					const FJfMix& M = Points[i];
+					FVector3f P = Placed[M.At[0]] * M.Share[0];
+					if (M.At[1] >= 0) P += Placed[M.At[1]] * M.Share[1];
+					if (M.At[2] >= 0) P += Placed[M.At[2]] * M.Share[2];
+					Out[i] = P;
+					if (bWay) (*OutWay)[i] = FVector3f(Blend(Bones, i).TransformVector((*Way)[i])).GetSafeNormal();
+				},
+				Few);
 }
 
 namespace

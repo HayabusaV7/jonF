@@ -11,5 +11,5 @@ def load(D, M):
     """[(what it is, its arrays)] in the order in which they are exported."""
     return [(m,{k:D[f"x{i}_{k}"] for k in ("v","t","n","wi","ww","ink","uv","tx")}) for i, m in enumerate(M.get("extra",[]))]
 def finish(path):
-    """Last step of a build: torn clothes, then bones. In processes of their own, because the tearing needs bpy."""
-    for tool in ("damage.py","skeleton_parts.py"): subprocess.run([sys.executable,str(Path(__file__).resolve().parent/tool),str(path)],check=True)
+    """Last step of a build: torn clothes, then bones, then the helper bones of the forearms. In processes of their own, because the tearing needs bpy."""
+    for tool in ("damage.py","skeleton_parts.py","hands.py"): subprocess.run([sys.executable,str(Path(__file__).resolve().parent/tool),str(path)],check=True)

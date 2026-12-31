@@ -45,3 +45,5 @@
 | 2026-12-31 | After a deadly slice the main body keeps doing its animation for a random 1 to 4 seconds, slows down, stumbles, then the knees give out. Every deadly slice, and it does no damage | Owner: "To replicate the body not realizing it died" |
 | 2026-12-31 | Claude's Unreal copy lives in `D:\JonF_Claude`, and its editor may stay open while Claude works. Only one Unreal of Claude's at a time, because another agent has its own open | Owner picked both to save time |
 | 2026-12-31 | Tests are shown rough and early. Characters and levels get full polish first. Several helpers at once only for big jobs | Owner picked it |
+| 2026-12-31 | Edits only redo the parts that need it, never a whole character (TEAM-8) | Owner |
+| 2026-12-31 | An arm alone is not a deadly loss: she goes on moving | Claude's choice, the owner only decided on deadly slices |

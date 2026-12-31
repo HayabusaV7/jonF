@@ -333,6 +333,7 @@ void AJfFighter::Restore()
 {
 	Plan.Reset();
 	Body->bPauseAnims = false;
+	Body->GlobalAnimRateScale = 1;
 	for (AJfPiece* P : Pieces)
 		if (IsValid(P)) P->Destroy();
 	Pieces.Reset();
@@ -478,8 +479,9 @@ void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& R
 				if (!bMeets && IsValid(G) && G->Piece == P) bMeets = Meets(G->Cloth->Bounds);
 			if (!bMeets) continue;
 			const TSharedPtr<FJfJob> J = Begin(FJfJob::EKind::Piece, P->GetActorTransform(), bHeavy);
-			J->Shape = P->Shape;
-			J->Bones = P->Bones;
+			J->Shape = P->Life ? P->Life->Now(Body) : P->Shape;
+			J->Bones = P->Life ? P->Life->Bones(Body) : P->Bones;
+			Body->bPauseAnims |= P->Life.IsValid(); // it holds still until the blade is through
 			for (AJfGarment* G : Wear)
 				if (IsValid(G) && G->Piece == P) G->Current(J->T, J->More.AddDefaulted_GetRef());
 			Start(J, P, nullptr);
@@ -519,7 +521,7 @@ void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& R
 			if (I == INDEX_NONE) continue;
 			TArray<FName> Kids;
 			for (int32 c = I + 1; c < Body->GetNumBones(); ++c)
-				if (Body->GetParentBone(Body->GetBoneName(c)) == Bn && !Body->GetBoneName(c).ToString().StartsWith(TEXT("Jiggle")))
+				if (Body->GetParentBone(Body->GetBoneName(c)) == Bn && !JfCutter::Helper(Body->GetBoneName(c)))
 				{
 					Kids.Add(Body->GetBoneName(c));
 					if (K.Key != TEXT("Hips")) break;
@@ -569,13 +571,14 @@ bool AJfFighter::Slash(const FVector& Eye, const FVector& RayA, const FVector& R
 		{
 			AJfPiece* P = K.Piece.Get();
 			const FTransform T = P->GetActorTransform(); // it may have fallen a little further since
-			const bool bStood = P->bStanding || P->Wait > 0;
+			const bool bStood = P->bStanding || P->Wait > 0 || P->Life;
+			const TSharedPtr<FJfLife> Old = P->Life;
 			const FVector V = P->Skin->IsSimulatingPhysics() ? P->Skin->GetPhysicsLinearVelocity() : FVector::ZeroVector;
 			Displaced.Append(J.Went);
 			Pieces.Remove(P);
 			DropWear(P);
 			TArray<AJfPiece*> Made;
-			SpawnPieces(J.Pieces, T, J.Bones, J.N, Swipe, bStood, V, &Made);
+			SpawnPieces(J.Pieces, T, J.Bones, J.N, Swipe, bStood, V, &Made, Old);
 			HangOn(J.Loose, Made, T, Swipe, V);
 			P->Destroy();
 		}
@@ -652,8 +655,16 @@ void AJfFighter::Part(FJfJob& J, const FVector& Swipe)
 	}
 }
 void AJfFighter::SpawnPieces(const TArray<TSharedPtr<FJfShape>>& Chunks, const FTransform& At, const TArray<FJfBone>& Bones, const FVector& Normal,
-							 const FVector& Swipe, bool bStood, const FVector& Vel, TArray<AJfPiece*>* Made)
+							 const FVector& Swipe, bool bStood, const FVector& Vel, TArray<AJfPiece*>* Made, const TSharedPtr<FJfLife>& Old)
 {
+	// deadly: her head, her neck or her trunk is no longer in one piece. An arm alone is not
+	int32 Vital = 0;
+	for (const TSharedPtr<FJfShape>& C : Chunks)
+	{
+		int32 n = 0;
+		for (uint8 q : C->Mesh.Part) n += Info->Parts[q].Name.StartsWith(TEXT("Head_Flesh")) || Info->Parts[q].Name.StartsWith(TEXT("Neck")) || Info->Parts[q].Name.StartsWith(TEXT("Torso"));
+		Vital += n > 60;
+	}
 	const FVector N = At.TransformVectorNoScale(Normal);
 	FVector Mid = FVector::ZeroVector;
 	TArray<AJfPiece*> New;
@@ -675,6 +686,7 @@ void AJfFighter::SpawnPieces(const TArray<TSharedPtr<FJfShape>>& Chunks, const F
 								 .GetSafeNormal();
 		const bool bFeet = C->bFeet && P->Low < GetActorLocation().Z - 85 + 5;
 		const bool bBoth = C->bFoot[0] && C->bFoot[1];
+		if (bStood && bFeet && bBoth && P->Live(Vital > 1, Swipe, Old)) continue;
 		P->bStanding = bStood && bFeet && bBoth && Share > .55f;
 		if (P->bStanding) continue;
 		if (Chunks.Num() == 1) // only clothes came off this piece, so it goes on as it was
@@ -825,9 +837,94 @@ void AJfPiece::Release(const FVector& V, const FVector& W)
 	Fresh = .7f;
 	Lift = FMath::Max(0., V.Z) + 40;
 }
+bool AJfPiece::Live(bool bDeadly, const FVector& Push, const TSharedPtr<FJfLife>& Old)
+{
+	if (!Owner_ || !Shape) return false;
+	const double T0 = FPlatformTime::Seconds();
+	const TSharedPtr<FJfLife> L = MakeShared<FJfLife>();
+	if (!L->Begin(Owner_->Body, Shape, Bones, Old ? Old->Mats : Owner_->BoneMats())) return false;
+	const FVector D = Owner_->Body->GetComponentTransform().InverseTransformVectorNoScale(Push);
+	if (Old && (!Old->Gait.bEndless || !bDeadly))
+		L->Gait = Old->Gait; // cut again: what was going on goes on
+	else
+		L->Gait.Begin(FVector2D(D.X, D.Y), bDeadly);
+	Life = L;
+	AddTickPrerequisiteActor(Owner_);
+	AddTickPrerequisiteComponent(Owner_->Body);
+	Life->Pose(Owner_->Body, Owner_->BoneMats());
+	UE_LOG(LogTemp, Display, TEXT("JonF %s: her body goes on for %.1f s%s. %d points, ready in %.1f ms"), *Owner_->Who, Life->Gait.Span,
+		   Life->Gait.bEndless ? TEXT(" and longer, that was not deadly") : TEXT(""), Shape->Mesh.Num(), (FPlatformTime::Seconds() - T0) * 1000);
+	return true;
+}
+const FJfCloud& AJfPiece::CloudNow() const
+{
+	return Life && Owner_ ? Life->Cloud(Owner_->Body) : Shape->Cloud;
+}
+/** Draws it where its bones are now. */
+void AJfPiece::Move()
+{
+	const TArray<FVector3f>&P = Life->P, &N = Life->N;
+	TArray<FVector> IV, IN_;
+	for (const FJfSection& F : Shape->Faces)
+	{
+		TArray<FVector> V, W;
+		V.SetNumUninitialized(F.Point.Num());
+		W.SetNumUninitialized(F.Point.Num());
+		for (int32 k = 0; k < F.Point.Num(); ++k)
+		{
+			V[k] = FVector(P[F.Point[k]]);
+			W[k] = Owner_->Info->Parts[Shape->Mesh.Part[F.Point[k]]].bSmooth ? FVector(N[F.Point[k]]) : FVector(F.N[k]);
+		}
+		Skin->UpdateMeshSection(F.Slot, V, W, TArray<FVector2D>(), TArray<FColor>(), TArray<FProcMeshTangent>());
+		if (F.Slot == 6) continue;
+		IV.Append(V);
+		IN_.Append(W);
+	}
+	if (IV.Num()) Ink->UpdateMeshSection(0, IV, IN_, TArray<FVector2D>(), TArray<FColor>(), TArray<FProcMeshTangent>());
+	for (int32 k = 0; k < Life->Caps.Num(); ++k)
+	{
+		TArray<FVector> W;
+		W.Init(Life->CapN[k], Life->Caps[k].Num());
+		Skin->UpdateMeshSection(8 + k, Life->Caps[k], W, TArray<FVector2D>(), TArray<FColor>(), TArray<FProcMeshTangent>());
+	}
+}
+/** Now it knows. From here on it is a thing that falls. */
+void AJfPiece::Drop()
+{
+	const FVector2D To = Life->Gait.Way;
+	UE_LOG(LogTemp, Display, TEXT("JonF %s goes on no longer after %.1f s, %.1f ms per frame"), *Owner_->Who, Life->Gait.Age, LifeMs / FMath::Max(1, LifeTicks));
+	for (AJfGarment* G : Owner_->Wear)
+		if (IsValid(G) && G->Piece == this) G->Freeze();
+	Shape = Life->Now(Owner_->Body);
+	Bones = Life->Bones(Owner_->Body);
+	Life.Reset();
+	Owner_->Body->GlobalAnimRateScale = 1;
+	Skin->SetCollisionConvexMeshes(Shape->Hulls);
+	const FVector D = GetActorTransform().TransformVectorNoScale(FVector(To.X * .6, FMath::Abs(To.Y) + .5, 0)).GetSafeNormal(); // off her knees she goes forward
+	Release(D * 22, (FVector::UpVector ^ D) * 62);
+}
 void AJfPiece::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	if (Life && Owner_ && !Owner_->Plan) // while a blade is on its way it holds still, so the cut lands where it was worked out
+	{
+		const double T0 = FPlatformTime::Seconds();
+		const bool bDrop = Life->Gait.Go(Dt);
+		Owner_->Body->GlobalAnimRateScale = Life->Gait.Speed();
+		SetActorTransform(Owner_->Body->GetComponentTransform());
+		Life->Pose(Owner_->Body, Owner_->BoneMats());
+		Move();
+		LifeMs += (FPlatformTime::Seconds() - T0) * 1000;
+		++LifeTicks;
+		if (!Life->Gait.bEndless && Life->Gait.Fall < .5f && (Spurt -= Dt) <= 0 && Life->Caps.Num() && Life->Caps[0].Num())
+		{
+			Spurt = FMath::FRandRange(.35f, .6f);
+			FVector C = FVector::ZeroVector;
+			for (const FVector& V : Life->Caps.Last()) C += V / Life->Caps.Last().Num();
+			AJfSplash::At(Owner_, GetActorTransform().TransformPosition(C), GetActorTransform().TransformVectorNoScale(Life->CapN.Last()) * 70);
+		}
+		if (bDrop) Drop();
+	}
 	if (Wait > 0)
 	{
 		Wait -= Dt;

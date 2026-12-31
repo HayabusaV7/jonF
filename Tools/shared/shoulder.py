@@ -37,7 +37,7 @@ class Shoulders:
     def __init__(s, names, H, T, v, W, tri, **tune):
         """H, T: heads and tails of the bones at rest, Z up, facing -Y. v, W, tri: the whole skin as one joined mesh and its weight per bone."""
         s.ix = {n:i for i, n in enumerate(names)}; s.n = len(names); s.H, s.T = np.asarray(H,float), np.asarray(T,float); s.k = dict(TUNE,**tune); s.K = K = s.H[s.ix["Neck"]][2]/1.2905; s.c = s.ix["Spine2"]
-        s.chain = {S:[s.ix[S+"Arm"],s.ix[S+"ForeArm"]]+[i for n, i in s.ix.items() if n.startswith(S+"Hand")] for S in ("Left","Right")}; s.limb = sorted(sum(s.chain.values(),[])+[s.ix["LeftShoulder"],s.ix["RightShoulder"]]); s.bust = [i for n, i in s.ix.items() if "Bust" in n]
+        s.chain = {S:[s.ix[S+"Arm"],s.ix[S+"ForeArm"]]+[i for n, i in s.ix.items() if n.startswith((S+"Hand",S+"ForeArmTwist"))] for S in ("Left","Right")}; s.limb = sorted(sum(s.chain.values(),[])+[s.ix["LeftShoulder"],s.ix["RightShoulder"]]); s.bust = [i for n, i in s.ix.items() if "Bust" in n]
         s.A, s.E, s.C = (s.H[s.ix["Left"+b]] for b in ("Arm","ForeArm","Shoulder")); s.L = np.linalg.norm(s.E-s.A); s.d = (s.E-s.A)/s.L; s.inn = np.array([s.d[2],0,-s.d[0]]); s.inn /= np.linalg.norm(s.inn)         # across the arm, toward the ribs
         # measure: how thick the arm is along its length, and how wide and deep the ribs are at each height
         q = np.abs(v*[1,0,0])+v*[0,1,1]; w = np.asarray(W,float); arm = w[:,s.chain["Left"]+s.chain["Right"]].sum(1); h = (q-s.A)@s.d; r = np.linalg.norm(q-s.A-h[:,None]*s.d,axis=1); on = arm > .97; s.at = np.array([.30,.45,.60,.75,.90])*s.L

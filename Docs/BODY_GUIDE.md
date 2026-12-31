@@ -113,6 +113,16 @@ A raised arm lifts its shoulder. `Tools/shared/shoulder.py` does this for every 
 
 New scripts: turn the `Shoulder` bone with `collar()`, make one `Shoulders` per woman, then each frame call `pose()`, `skin()` for the body, `dress()` for each piece of clothing and `tuck()` last. `HipFigure` and `Dressed` already do all of this. Test sheet: `Tools/slicing/shoulder_sheet.py`. Volume of the shoulder and upper arm must stay within about 10% of rest.
 
+## Arms and hands
+Every arm and hand goes through `Tools/shared/hands.py`, so none can come out backwards or broken.
+
+- **A hanging arm:** thumb in front, palm to the thigh, elbow a little bent and pointing back. Fingers close a bit, more toward the little finger.
+- **Fingers bend toward the palm.** The palm has a pad below the thumb, one below the little finger, and a hollow between them. The thumb closes across the palm, not beside it.
+- **Limits:** the forearm turns 80 to 85 degrees each way, the wrist bends 62 toward the palm and 55 back, and 20 to 28 sideways. `aim()` never goes past them.
+- **The forearm turns with the hand.** `ForeArmTwist1` and `ForeArmTwist2` carry half and all of the turn, so a wrist never wrings. `hands.py` adds them as the last step of a build.
+- **A hand on something rests on it.** `rest_hand.py` finds a pose that touches the clothes without going in.
+- **Check:** `python Tools/shared/hands.py check` after any change to an arm, and `quick_look.py` for a picture in seconds.
+
 ## Making different women
 - Turn the dials in `Tools/female/body_shape.py`: 11 body types, 24 dials and a seeded randomizer. The `female-body` skill explains how.
 - Then change skin, face, hair and outfit.

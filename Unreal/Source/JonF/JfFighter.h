@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "JfFace.h"
+#include "JfLife.h"
 #include "JfShape.h"
 #include "JfFighter.generated.h"
 class UAnimSequence;
@@ -116,7 +117,7 @@ private:
 	/** Turns on the shape keys that keep shoulders and armpits right when an arm goes up. */
 	void DriveArms();
 	void SpawnPieces(const TArray<TSharedPtr<FJfShape>>& Chunks, const FTransform& At, const TArray<FJfBone>& Bones, const FVector& Normal,
-					 const FVector& Swipe, bool bStood, const FVector& Vel, TArray<AJfPiece*>* Made = nullptr);
+					 const FVector& Swipe, bool bStood, const FVector& Vel, TArray<AJfPiece*>* Made = nullptr, const TSharedPtr<FJfLife>& Old = nullptr);
 	TSharedPtr<struct FJfPlan> Plan;
 	void Part(FJfJob& J, const FVector& Swipe);
 	// clothes, in JfWear.cpp
@@ -157,7 +158,18 @@ public:
 	TSharedPtr<FJfShape> Shape; // its mesh, cut faces and what cloth can lie on
 	TArray<FJfBone> Bones;
 	bool bStanding = false;
+	/** Set while it has not noticed that it is dead: it goes on with her clip for 1 to 4 seconds, stumbles, and its knees give out. */
+	TSharedPtr<FJfLife> Life;
+	bool Live(bool bDeadly, const FVector& Push, const TSharedPtr<FJfLife>& Old);
+	const FJfCloud& CloudNow() const;
 	float Wait = 0, Low = 0;
 	float Fresh = 0, Lift = 0; // seconds since it was cut off, and how fast it may go up in that time
 	FVector Tip = FVector::ZeroVector;
+
+private:
+	void Move();
+	void Drop();
+	float Spurt = .3f;
+	double LifeMs = 0;
+	int32 LifeTicks = 0;
 };

@@ -55,7 +55,7 @@ def stance(rig, name):
             elif b.name == S_+"ForeArm": D[i] = st[S_+"fa"]
             elif b.name == S_+"Hand": D[i] = st[S_+"h"]
             elif b.name.startswith(S_+"Hand"):
-                h = idx[S_+"Hand"]; al = unit(TL[h]-H[h]); th = unit(H[idx[S_+"HandIndex1"]]-H[idx[S_+"HandPinky1"]]); nr = unit(np.cross(al,th)*sg); D[i] = D[p]@R(unit(np.cross(al,-nr)),st[S_+"cu"]*(.35 if "Thumb" in b.name else .8))
+                h = idx[S_+"Hand"]; al = unit(TL[h]-H[h]); th = unit(H[idx[S_+"HandIndex1"]]-H[idx[S_+"HandPinky1"]]); nr = unit(np.cross(al,th)*sg); D[i] = D[p]@R(unit(np.cross(al,nr)),st[S_+"cu"]*(.35 if "Thumb" in b.name else .8))
     for i, b in enumerate(bones):
         pb = rig.pose.bones[b.name]; pb.rotation_mode = "QUATERNION"; L = (D[par[i]].T if par[i] >= 0 else np.eye(3))@D[i]; pb.rotation_quaternion = Matrix((RS[i].T@L@RS[i]).tolist()).to_quaternion()
         if par[i] < 0: pb.location = (RS[i].T@(P[i]-H[i])).tolist()

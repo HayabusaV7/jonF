@@ -11,3 +11,5 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-30: A bone turned after the clip must be put back first when Unreal reuses the old pose, or the head keeps turning. See `UJfSoftMesh::Nod`.
 - 2026-12-31: Floor poses: rest the feet first, then lower the hips until the knees, seat or belly touch. Loose gear on the belt has to be lifted out of the floor by itself. An apron needs real cloth to sit well.
 - 2026-12-31: To get someone down to the floor, plan which knee, hand or foot carries her at each moment, and keep separate keys for feet and body. Hands that go from swinging to resting are first turned into places in the room.
+- 2026-12-31: Pointing a hand somewhere is not enough. A pose needs the palm direction too, or the wrist ends up anywhere.
+- 2026-12-31: A cut body can stay on its skeleton: every point still knows its bones. Bend the bones after the clip, then hand over to the physics with solids made from the last pose.

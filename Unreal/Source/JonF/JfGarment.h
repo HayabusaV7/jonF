@@ -25,6 +25,10 @@ public:
 	/** The garment as it hangs now, ready to be cut again, in the given space. */
 	void Current(const FTransform& Space, FJfMesh& Out);
 	bool OnBody() const { return Hang->Isle.bHeld && !bOnPiece; }
+	/** True while what it hangs on is moving by its bones: her, or a piece of her that has not noticed yet. */
+	bool Rides() const;
+	/** The piece stands still from now on. */
+	void Freeze();
 	bool Loose() const { return !Hang->Isle.bHeld; }
 	bool Asleep() const { return !Hang->bSoft || Net.bAsleep; }
 	void Settle() { Net.bAsleep = true; }

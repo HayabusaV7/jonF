@@ -5,6 +5,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "EngineUtils.h"
@@ -58,6 +59,8 @@ void AJfGameMode::Film(const FString& Who)
 			M->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			M->GetStaticMeshComponent()->SetCastShadow(false);
 			M->SetActorHiddenInGame(true);
+			M->SetActorEnableCollision(false);
+			M->SetActorLocation(FVector(0, 0, -5000)); // out of the way until it is needed
 			return M;
 		};
 		Pad = Thing(TEXT("/Engine/BasicShapes/Cube.Cube"), TEXT("/Game/JonF/Materials/M_JF_Glass.M_JF_Glass")); // clear, so one sees what it does
@@ -111,8 +114,11 @@ void AJfGameMode::Film(const FString& Who)
 		Slow(false);
 		P->ResetAll();
 		P->UseBall();
-		Pad->SetActorHiddenInGame(true);
-		Pane->SetActorHiddenInGame(true);
+		for (AStaticMeshActor* M : {Pad.Get(), Pane.Get()})
+		{
+			M->SetActorHiddenInGame(true);
+			M->SetActorLocation(FVector(0, 0, -5000));
+		}
 	};
 	/** How far the wall is behind the first touch. Depth over time in, wall position out. */
 	auto PushFlat = [&](AStaticMeshActor* M, bool bPad, const FVector& Way, float High, float Half, float Wide, float Depth, bool bFirst)
@@ -258,6 +264,24 @@ void AJfGameMode::Film(const FString& Who)
 			 if (When(u, b, 7.f)) P->UseBall();
 			 if (u > 7.f) Cam(230, Mix(14, 60, (u - 7.f) / 4.f), 165, 22, 60);
 		 }},
+		{TEXT("Her body has not noticed yet"), 21.f, // three deadly cuts: neck, waist, and the neck again in the middle of a stretch
+		 [&](float u, float b)
+		 {
+			 const float v = FMath::Fmod(u, 7.f), w = b < 0 ? -1.f : FMath::Fmod(b, 7.f);
+			 const bool bFirst = b < 0 || w > v;
+			 const int32 k = FMath::Min(2, (int32)(u / 7));
+			 if (bFirst)
+			 {
+				 Reset();
+				 P->UseSword();
+				 if (k == 2) A->DoStretch();
+			 }
+			 const float Hit = k == 2 ? 1.6f : .8f, High = k == 1 ? Tall * .66f : Tall * .81f;
+			 Cam(Mix(165, 390 * Big, (v - Hit - .25f) / .5f), 20 + 10 * k, Mix(Tall * .93f, Mid + 30, (v - Hit - .25f) / .5f), Mix(High, Mid - 16, (v - Hit - .25f) / .5f),
+				 Mix(76, 56, (v - Hit - .25f) / .5f));
+			 if (v >= Hit && (bFirst || w < Hit)) P->SwingAt(k == 1 ? -8 : -5, true);
+			 if (v >= Hit + .6f && (bFirst || w < Hit + .6f)) P->UseBall();
+		 }},
 	};
 	if (Frame >= Warm)
 	{
@@ -283,5 +307,15 @@ void AJfGameMode::Film(const FString& Who)
 	}
 	else
 		Cam(330, 24, Mid + 22, Mid + 16, 62);
+	if (Frame % 60 == 0 && FParse::Param(FCommandLine::Get(), TEXT("JfSolid"))) // names everything solid around her, to find out what holds something up
+	{
+		TArray<FOverlapResult> R;
+		FCollisionObjectQueryParams All(FCollisionObjectQueryParams::AllObjects);
+		GetWorld()->OverlapMultiByObjectType(R, FVector(O.X, O.Y, 30), FQuat::Identity, All, FCollisionShape::MakeBox(FVector(120, 120, 22)));
+		for (const FOverlapResult& H : R)
+			if (H.GetComponent())
+				UE_LOG(LogTemp, Display, TEXT("JonF solid %d: %s %s, kind %d, box %s to %s"), Frame, *GetNameSafe(H.GetActor()), *H.GetComponent()->GetName(),
+					   (int32)H.GetComponent()->GetCollisionObjectType(), *H.GetComponent()->Bounds.GetBox().Min.ToCompactString(), *H.GetComponent()->Bounds.GetBox().Max.ToCompactString());
+	}
 	++Frame;
 }

@@ -32,7 +32,7 @@ FTransform AJfGarment::Frame() const
 void AJfGarment::Home(TArray<FVector>& Out, const FTransform& At)
 {
 	Out.Init(FVector::ZeroVector, Hang->Isle.Net.Num());
-	if (!OnBody())
+	if (!Rides())
 	{
 		for (int32 i = 0; i < Out.Num(); ++i) Out[i] = At.TransformPosition(FVector(Hang->Isle.Net.Home[i]));
 		return;
@@ -43,14 +43,14 @@ void AJfGarment::Home(TArray<FVector>& Out, const FTransform& At)
 void AJfGarment::Touching(TArray<FJfTouch>& Out) const
 {
 	if (!Owner_) return;
-	if (IsValid(Piece)) Out.Add({&Piece->Shape->Cloud, Piece->GetActorTransform()});
+	if (IsValid(Piece)) Out.Add({&Piece->CloudNow(), Piece->GetActorTransform()});
 	if (Owner_->IsWhole())
 		Out.Add({&Owner_->BodyCloud(), Owner_->Body->GetComponentTransform()});
 	else if (!Hang->Isle.bHeld)
 		for (const TObjectPtr<AJfPiece>& P : Owner_->Pieces)
 			if (IsValid(P) && P->Shape->Cloud.Num() &&
-				P->Shape->Cloud.Box.ExpandBy(120).IsInside(P->GetActorTransform().InverseTransformPosition(Net.Middle())))
-				Out.Add({&P->Shape->Cloud, P->GetActorTransform()});
+				P->CloudNow().Box.ExpandBy(120).IsInside(P->GetActorTransform().InverseTransformPosition(Net.Middle())))
+				Out.Add({&P->CloudNow(), P->GetActorTransform()});
 }
 void AJfGarment::Build(AJfFighter* From, const TSharedPtr<FJfHang>& In, AJfPiece* InPiece, const FTransform& Space, const FVector& Push)
 {
@@ -71,10 +71,11 @@ void AJfGarment::Build(AJfFighter* From, const TSharedPtr<FJfHang>& In, AJfPiece
 		Ink->CreateMeshSection_LinearColor(0, F.V, F.T, F.N, F.A, F.B, F.C, F.D, {}, {}, false);
 		if (From->InkLook) Ink->SetMaterial(0, From->InkLook);
 	}
-	if (OnBody())
+	if (Rides())
 	{
 		Follow.Init(From->Body, Hang->Src);
 		AddTickPrerequisiteActor(From);
+		if (Piece) AddTickPrerequisiteActor(Piece);
 	}
 	const FTransform At = Frame();
 	SetActorTransform(At);
@@ -98,7 +99,30 @@ void AJfGarment::Build(AJfFighter* From, const TSharedPtr<FJfHang>& In, AJfPiece
 		Net.Begin(Is, L.Stuff, L.Order, H, S0, Push);
 	}
 	else
-		SetActorTickEnabled(OnBody());
+		SetActorTickEnabled(Rides());
+}
+bool AJfGarment::Rides() const
+{
+	return OnBody() || (Hang->Isle.bHeld && IsValid(Piece) && Piece->Life.IsValid());
+}
+void AJfGarment::Freeze()
+{
+	if (OnBody() || !Rides()) return;
+	TArray<FVector3f> P;
+	Follow.Now(Owner_->Body, Piece->Life->Mats, P);
+	if (P.Num() == Hang->Worn.Num()) Hang->Worn = P;
+	TArray<FVector3f>& H = Hang->Isle.Net.Home;
+	TArray<FVector3f> S;
+	S.Init(FVector3f::ZeroVector, H.Num());
+	for (int32 i = 0; i < Hang->Own.Num(); ++i)
+		if (Hang->Own[i] >= 0) S[Hang->Own[i]] += P[i] / FMath::Max(1, Hang->Count[Hang->Own[i]]);
+	for (int32 i = 0; i < H.Num(); ++i)
+		if (Hang->Count[i]) H[i] = S[i];
+	if (Hang->bSoft) return;
+	const FTransform At = Frame();
+	for (int32 i = 0; i < P.Num(); ++i) Now[i] = At.TransformPosition(FVector(P[i]));
+	Draw(At, false);
+	SetActorTickEnabled(false);
 }
 void AJfGarment::Draw(const FTransform& At, bool bPlaced)
 {
@@ -132,17 +156,17 @@ void AJfGarment::Tick(float Dt)
 		return;
 	}
 	const FTransform At = Frame();
-	if (!OnBody() && Net.bAsleep)
+	if (!Rides() && Net.bAsleep)
 	{
 		if (!Piece || (FVector::Dist(Fixed.GetLocation(), At.GetLocation()) < .8 && Fixed.GetRotation().AngularDistance(At.GetRotation()) < .03))
 			return; // lies still and costs nothing
 		Net.Wake();
 	}
-	if (OnBody())
+	if (Rides())
 	{
 		TArray<FVector3f> P;
-		Follow.Now(Owner_->Body, Owner_->BoneMats(), P);
-		SetActorTransform(At);
+		Follow.Now(Owner_->Body, OnBody() ? Owner_->BoneMats() : Piece->Life->Mats, P);
+		if (OnBody()) SetActorTransform(At);
 		for (int32 i = 0; i < P.Num(); ++i) Now[i] = At.TransformPosition(FVector(P[i]));
 	}
 	if (!Hang->bSoft)
@@ -150,7 +174,7 @@ void AJfGarment::Tick(float Dt)
 		Draw(At, false);
 		return;
 	}
-	if (!OnBody())
+	if (!Rides())
 		for (int32 i = 0; i < Hang->Worn.Num(); ++i) Now[i] = At.TransformPosition(FVector(Hang->Worn[i]));
 	TArray<FVector> H;
 	Home(H, At);
@@ -162,8 +186,14 @@ void AJfGarment::Tick(float Dt)
 		FloorWait = .3f;
 		FHitResult Hit;
 		const FVector C = Net.Middle();
-		if (GetWorld()->LineTraceSingleByObjectType(Hit, C + FVector(0, 0, 60), C - FVector(0, 0, 400), FCollisionObjectQueryParams(ECC_WorldStatic)))
+		FCollisionQueryParams How(SCENE_QUERY_STAT(JfClothFloor), false, Owner_);
+		How.bFindInitialOverlaps = false; // something she stands in is not a floor
+		if (GetWorld()->LineTraceSingleByObjectType(Hit, C + FVector(0, 0, 60), C - FVector(0, 0, 400), FCollisionObjectQueryParams(ECC_WorldStatic), How))
+		{
+			if (Hit.ImpactPoint.Z > C.Z + 30 && !bLogged)
+				UE_LOG(LogTemp, Warning, TEXT("JonF cloth: %s takes %s for a floor, %.0f cm over it"), *Title(), *GetNameSafe(Hit.GetActor()), Hit.ImpactPoint.Z - C.Z);
 			FloorZ = (float)Hit.ImpactPoint.Z;
+		}
 	}
 	const bool bSlept = Net.bAsleep;
 	Net.Step(Dt, H, Touch, FloorZ);
@@ -193,12 +223,12 @@ void AJfGarment::Current(const FTransform& Space, FJfMesh& Out)
 {
 	FJfMesh M = Hang->Isle.Mesh;
 	TArray<FVector3f> P;
-	if (OnBody()) Follow.Now(Owner_->Body, Owner_->BoneMats(), P);
+	if (Rides()) Follow.Now(Owner_->Body, OnBody() ? Owner_->BoneMats() : Piece->Life->Mats, P);
 	M.Flat.SetNumUninitialized(M.Num());
 	for (int32 v = 0; v < M.Num(); ++v)
 	{
 		M.Pos[v] = FVector3f(Space.InverseTransformPosition(Now[Hang->PointOf[v]]));
-		M.Flat[v] = OnBody() ? P[Hang->PointOf[v]] : Hang->Worn[Hang->PointOf[v]];
+		M.Flat[v] = Rides() ? P[Hang->PointOf[v]] : Hang->Worn[Hang->PointOf[v]];
 	}
 	Out.Append(M, false);
 }

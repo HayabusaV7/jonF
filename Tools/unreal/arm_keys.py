@@ -53,7 +53,7 @@ class Figure:
         n = len(s.names); D = np.stack([np.eye(3)]*n) if base is None else base[0].copy(); P = s.H.copy() if base is None else base[1].copy(); Q = D[s.ix["Spine2"]]
         for S, g, u, tw in (("Left",1,left,roll[0]),("Right",-1,right,roll[1])):
             if u is None: continue
-            c, a, e = (s.ix[S+b] for b in ("Shoulder","Arm","ForeArm")); chain = [i for i in range(n) if s.names[i].startswith(S+"Hand") or i in (a,e)]; old = {i:(D[i].copy(),P[i].copy()) for i in chain}
+            c, a, e = (s.ix[S+b] for b in ("Shoulder","Arm","ForeArm")); chain = [i for i in range(n) if s.names[i].startswith((S+"Hand",S+"ForeArmTwist")) or i in (a,e)]; old = {i:(D[i].copy(),P[i].copy()) for i in chain}
             m = np.array([g,1,1.]); d = Q@(np.asarray(u,float)*m); D[c] = Q@SH.collar(np.asarray(u,float),g); P[a] = P[c]+D[c]@(s.H[a]-s.H[c]); r0 = s.H[e]-s.H[a]; D[a] = SH.turn(d,g*math.radians(tw))@SH.arc(D[c]@r0,d)@D[c]
             for i in chain[1:]: p = s.par[i]; P[i] = P[p]+D[p]@(s.H[i]-s.H[p]); D[i] = D[p]@(old[p][0].T@old[i][0])                   # elbow, hand and fingers keep their bend
         return D, P

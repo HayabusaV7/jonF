@@ -3,7 +3,7 @@
 A pose is a dict of numbers (see STAND), so two poses can be mixed with mix(a, b, t)."""
 import json, math, os, sys, numpy as np
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path += [os.path.join(H_,"..",d) for d in ("shared","mouse","brawler")]
-import jelly as JL, shoulder as SH
+import jelly as JL, shoulder as SH, hands as HN
 X, Y, Z = np.eye(3); unit = lambda v: np.asarray(v,float)/max(np.linalg.norm(v),1e-9)
 def R(ax, a): k = np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]],float); return np.eye(3)+math.sin(a)*k+(1-math.cos(a))*k@k
 def arc(a, b): a, b = unit(a), unit(b); c = np.cross(a,b); s = np.linalg.norm(c); return np.eye(3) if s < 1e-8 else R(c/s,math.atan2(s,a@b))
@@ -39,6 +39,9 @@ class Figure:
         s.V, s.F, s.W, s.pn = [], [], [], [p["name"] for p in s.M["parts"]]; s.K = s.H[s.ix["Neck"]][2]/1.2905
         for i in range(len(s.pn)):                                # two helper bones per arm spread a twist along the limb, so shoulders and wrists never wring like a towel
             v = D[f"{i}_v"].astype(float); W = np.zeros((len(v),n+4)); np.add.at(W,(np.arange(len(v))[:,None],D[f"{i}_wi"]),D[f"{i}_ww"].astype(float)); W /= W.sum(1,keepdims=True)
+            for S in ("Left","Right"):                                  # the game's own forearm helpers go back into the forearm, this script spreads the turn by itself
+                for h in (1,2):
+                    if f"{S}ForeArmTwist{h}" in s.ix: q = s.ix[f"{S}ForeArmTwist{h}"]; W[:,s.ix[S+"ForeArm"]] += W[:,q]; W[:,q] = 0
             for k, S in enumerate(("Left","Right")):
                 for h, (bn, sw) in enumerate(((S+"Arm",1),(S+"ForeArm",0))): b = s.ix[bn]; ax = s.T[b]-s.H[b]; t = np.clip((v-s.H[b])@ax/(ax@ax),0,1); t = t*t*(3-2*t); q = 1-t if sw else t; W[:,n+2*k+h] = W[:,b]*q; W[:,b] *= 1-q
             for S in ("L","R"): W[:,s.ix["Spine2"]] += W[:,s.ix["Jiggle_Bust_"+S]]; W[:,s.ix["Hips"]] += W[:,s.ix["Jiggle_Glute_"+S]]
@@ -50,7 +53,7 @@ class Figure:
         s.tune = dict(tune or JL.LOOSE,**extra); s.big = JL.body_size(J,s.names,s.M.get("shape")); s.J = s.net = JL.Jelly(s.X0,T,s.soft,**s.tune); s.bust = {k:np.clip(g("Jiggle_Bust_"+k)/.80,0,1) for k in "LR"}; s.glute = {k:np.clip(g("Jiggle_Glute_"+k)/.55,0,1) for k in "LR"}; s.chest = s.bust["L"]+s.bust["R"]; near = (s.soft > .01).astype(float)
         for _ in range(8): near = np.maximum(near,s.J.mean(near[:,None])[:,0] > 1e-9)
         s.sub = np.where(near > 0)[0]; ren = np.full(len(near),-1); ren[s.sub] = np.arange(len(s.sub)); T_ = ren[s.F[0]]; s.Ts = T_[(T_ >= 0).all(1)]; s.trunk = np.where((s.arm[s.sub] < .15)&(s.X0[s.sub][:,2] > .60*s.K))[0]            # the soft layer runs on the soft skin plus 8 rings around it. The rest is pure skeleton
-        s._mush0(); s.sh = SH.Shoulders(s.names,s.H,s.T,s.X0,J,T)
+        s._mush0(); s.hand = {S:HN.Hand(s.ix,s.H,s.T,S) for S in ("Left","Right")}; s.sh = SH.Shoulders(s.names,s.H,s.T,s.X0,J,T)
     # ------------------------------------------------------------ joints keep their shape: smooth the bent skin, then put the fine shape back on top
     def _smooth(s, p, k=8):
         for _ in range(k): p = .4*p+.6*s.net.mean(p)
@@ -76,11 +79,11 @@ class Figure:
                     c_ = ix["Spine2"]; A, E, W_ = ix[S+"Arm"], ix[S+"ForeArm"], ix[S+"Hand"]; q_ = p[h]; w = float(p[h+"w"][0]); l1, l2 = np.linalg.norm(H[E]-H[A]), np.linalg.norm(H[W_]-H[E]); C = D[c_]; pole = C@(q_[3:6]*m)
                     tg = (P[c_]+C@(q_[:3]*m*K-H[c_]))*(1-w)+q_[:3]*m*K*w; turn = lambda v: (C@(v*m))*(1-w)+(v*m)*w; hd, pa = unit(turn(q_[6:9])), turn(q_[9:12]); A0 = P[c_]+C@(H[A]-H[c_]); el, wr = ik(A0,tg,l1,l2,pole); u = C.T@unit(el-A0)*m                       # upper arm direction seen from the chest
                     D[i] = C@SH.collar(u,sg,True); s.info[S] = u; A1 = P[i]+D[i]@(H[A]-H[i]); el, wr = ik(A1,tg,l1,l2,pole); r0 = np.array([sg*.3,1.,0.]); up0 = H[E]-H[A]
-                    Da = frame(el-A1,pole)@frame(up0,r0).T; swing = arc(D[i]@up0,el-A1)@D[i]; Df = arc(Da@(H[W_]-H[E]),wr-el)@Da; al = unit(T[W_]-H[W_]); th = unit(H[ix[S+"HandIndex1"]]-H[ix[S+"HandPinky1"]]); pn = unit(np.cross(al,th)*sg)*-1; st["pn"+S] = pn; Dw = frame(hd,pa)@frame(al,pn).T
+                    Da = frame(el-A1,pole)@frame(up0,r0).T; swing = arc(D[i]@up0,el-A1)@D[i]; Df = arc(Da@(H[W_]-H[E]),wr-el)@Da; al = unit(T[W_]-H[W_]); th = unit(H[ix[S+"HandIndex1"]]-H[ix[S+"HandPinky1"]]); pn = unit(np.cross(al,th)*sg); st["pn"+S] = pn; Dw = frame(hd,pa)@frame(al,pn).T
                     ax = unit(wr-el); Q = Dw@Df.T; q4 = quat(Q[None])[0]; tw = 2*math.atan2(q4[1:]@ax,q4[0]); tw = (tw+math.pi)%(2*math.pi)-math.pi; st.update({S+"Arm":Da,S+"ForeArm":Df,S+"Hand":Dw}); k = 0 if sg > 0 else 2; D[n+k], P[n+k], HH[n+k] = swing, A1, H[A]; D[n+k+1], P[n+k+1], HH[n+k+1] = R(ax,tw*.9)@Df, el, H[E]; s.info[S+"twist"] = math.degrees(tw)
                 elif bn in (S+"Leg",S+"Foot",S+"Arm",S+"ForeArm",S+"Hand"): D[i] = st[bn]
                 elif bn.startswith(S+"Hand"):
-                    al = unit(T[ix[S+"Hand"]]-H[ix[S+"Hand"]]); D[i] = D[q]@R(unit(np.cross(al,st["pn"+S])),rad(p[h][12])*(.45 if "Thumb" in bn else 1))
+                    al = unit(T[ix[S+"Hand"]]-H[ix[S+"Hand"]]); D[i] = D[q]@s.hand[S].finger(bn,rad(p[h][12]))
         s.D, s.P, s.HH = D, P, HH; return D, P
     def skin(s, i):
         """Dual quaternion skinning, so bent elbows and raised shoulders do not collapse."""

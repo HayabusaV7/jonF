@@ -67,6 +67,10 @@ static TArray<FVector> JfSolid(const TArray<FVector>& P, int32 Want)
 	}
 	return O;
 }
+TArray<FVector> JfShape::Solid(const TArray<FVector>& P, int32 Want)
+{
+	return JfSolid(P, Want);
+}
 static void JfInk(FJfSection& Ink, const FJfSection& F)
 {
 	const int32 B0 = Ink.V.Num();
@@ -133,6 +137,7 @@ void FJfShape::Make(const FJfInfo& Info, const FJfSewn* Sewn, const TSet<int32>&
 								continue;
 							}
 							const int32 n = F.V.Add(FVector(Mesh.Pos[i]));
+							F.Point.Add(i);
 							F.N.Add((bSm ? Acc[Same[i]] : Face[t]).GetSafeNormal());
 							F.A.Add(FVector2D(Mesh.UV0[i]));
 							F.B.Add(FVector2D(Mesh.UV1[i].X + 4, Mesh.UV1[i].Y)); // + 4: the material never hides this one, see HideParts

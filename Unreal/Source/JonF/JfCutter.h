@@ -133,9 +133,13 @@ struct FJfFollow
 {
 	bool Init(USkeletalMeshComponent* Body, const TArray<FJfMix>& Points);
 	/** Bones: from GetCurrentRefToLocalMatrices. Out is in the space of the body component. */
-	void Now(USkeletalMeshComponent* Body, const TArray<FMatrix44f>& Bones, TArray<FVector3f>& Out);
+	void Now(USkeletalMeshComponent* Body, const TArray<FMatrix44f>& Bones, TArray<FVector3f>& Out, const TArray<FVector3f>* Way = nullptr,
+			 TArray<FVector3f>* OutWay = nullptr);
+	/** Turns directions of the given pose back to rest, so Now can turn them into any other pose. */
+	void Unturn(const TArray<FMatrix44f>& Bones, TArray<FVector3f>& Way) const;
 
 private:
+	FMatrix44f Blend(const TArray<FMatrix44f>& Bones, int32 Point) const;
 	struct FHold
 	{
 		int32 First = 0, Num = 0;
@@ -157,6 +161,12 @@ private:
 /** Cuts a character or a piece of one anywhere, at any angle, through skin, clothes, hair and gear. */
 namespace JfCutter
 {
+	/** Bones that only help the skin: soft parts, and the ones that let a forearm turn with the hand. They are not real bones, so nothing is cut or sewn by them. */
+	inline bool Helper(const FName& Bone)
+	{
+		const FString S = Bone.ToString();
+		return S.StartsWith(TEXT("Jiggle")) || S.Contains(TEXT("Twist"));
+	}
 	/** Reads the skeletal mesh in the pose it is in now, shape keys included. Weld and Ref are worked out once per mesh and kept. */
 	bool ReadPose(USkeletalMeshComponent* Body, const FJfInfo& Info, FJfMesh& Out, int32& OutWelds);
 	/** Eye, RayA and RayB describe the slash: a flat fan from the eye between two directions. All in the mesh's own space, in cm. bHeavy: through

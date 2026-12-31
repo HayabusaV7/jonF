@@ -2,6 +2,52 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.28: She has not noticed yet
+_2026-12-31_
+
+**Added**
+
+- After a deadly slice the rest of the body keeps doing what it was doing. After 1 to 4 seconds it slows down, stumbles, drops to its knees and falls over. It does no damage.
+- Losing only an arm is not deadly: she goes on standing and moving.
+
+**Changed**
+
+- The heaviest cuts now take up to 49 ms instead of 26 ms, one short hitch. A body that goes on costs about 3 to 4 ms per frame. Her tail stays stiff once she lies down.
+
+**Fixed**
+
+- Cut clothes no longer take the inside of an object for the floor.
+
+**Notes for AI models**
+
+- JfLife.h and JfLife.cpp. FJfGait is the timing and the steps, FJfLife bends the hidden skeleton and moves the cut mesh along. AJfPiece::Live starts it, AJfPiece::Drop hands it to the physics.
+- bEndless in FJfGait. SpawnPieces calls a cut deadly when head, neck and trunk no longer hang together.
+- bFindInitialOverlaps = false in AJfGarment::Tick.
+- -JfStress: 101 cuts, 11 of them over 30 ms, waited 0. FJfLife::Begin takes 6 to 10 ms and could move to the background.
+
+## 0.1.27: Hands that work
+_2026-12-31_
+
+**Added**
+
+- Edits no longer rebuild a whole character. Only the parts that change are swapped in.
+
+**Changed**
+
+- Wrists and forearms stay within what a real arm can do, and the forearm turns with the hand.
+- New standing poses: the Brawler has a real fist and a hand on her hip, the Smith and the Scout let their arms hang naturally.
+
+**Fixed**
+
+- All hands were built backwards: the palm was on the outside, so fingers bent the wrong way. Palms now face the body, fingers close toward them, and the thumb closes across the palm.
+
+**Notes for AI models**
+
+- The sign of S.hn in H() of Tools/female/female_base.py. The hand itself is new too: separate fingers and two pads in the palm.
+- Tools/shared/hands.py. Two new helper bones per forearm, ForeArmTwist1 and 2. POSE in brawler_motion.py now also has a palm direction.
+- rest_hand.py found the hands on hip and pouch.
+- JONF_ONLY and kept() in Tools/brawler/kit.py, and Tools/shared/patch.py. Rule TEAM-8.
+
 ## 0.1.26: Level 0: The Two Moons
 _2026-12-31_
 

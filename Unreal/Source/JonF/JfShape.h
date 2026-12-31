@@ -11,8 +11,8 @@ struct FJfSection
 	TArray<FVector> V, N;
 	TArray<int32> T;
 	TArray<FVector2D> A, B, C, D;
-	TArray<int32> Point; // garments only: the place each point belongs to, and its own way out
-	TArray<FVector3f> Way;
+	TArray<int32> Point;   // the place each point belongs to, so it can move along
+	TArray<FVector3f> Way; // garments only: its own way out
 };
 /** Everything AJfPiece needs. Not changed any more once it is made, so a new cut can read it from another thread. */
 struct FJfShape
@@ -103,6 +103,8 @@ struct FJfJob
 };
 namespace JfShape
 {
+	/** The outermost points in all directions, at most Want of them: a simple solid for the physics. */
+	TArray<FVector> Solid(const TArray<FVector>& P, int32 Want);
 	/** A few points that cover the whole shape. */
 	TArray<FVector> Spread(const TArray<FVector>& P, int32 Want);
 	bool Trace(const FJfMesh& M, const FTransform& T, const FVector& From, const FVector& Dir, FJfHit& Out);

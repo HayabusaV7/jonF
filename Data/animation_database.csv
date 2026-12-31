@@ -26,3 +26,4 @@ AN_Floor_Lie_FeetUp,locomotion,floor pose,"Lies on her front on her elbows, feet
 AN_Floor_Sit_Cross,locomotion,floor pose,"Sits with crossed legs, leaning on her hands",women,to be decided,cloth rustle,yes,Tools/slicing/floor_poses.py,first look in Blender,
 AN_Floor_Sit_Side,locomotion,floor pose,"Sits with the legs to one side",women,to be decided,cloth rustle,yes,Tools/slicing/floor_poses.py,first look in Blender,
 AN_Floor_Sit_KneeUp,locomotion,floor pose,"Sits with one knee up, arm on the knee",women,to be decided,cloth rustle,yes,Tools/slicing/floor_poses.py,first look in Blender,
+AN_Life_Unaware_Body,death,after a deadly cut,"The rest of her goes on with whatever it was doing for 1 to 4 seconds, slows down, stumbles, drops to its knees and falls",all,neck or trunk cut through,steps and a heavy fall,no,Unreal/Source/JonF/JfLife.cpp,"in game, rough test shown","Worked out live, not a clip. Harmless to others"

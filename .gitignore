@@ -11,6 +11,7 @@
 !/Unreal/Source/
 !/Unreal/README.md
 !/Unreal/Play_Slash_Test.bat
+!/Unreal/Play_Tavern.bat
 /Clay/.clay/
 /Clay/.agents/
 /Clay/assets/
@@ -33,3 +34,4 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.npz
+/.cache/
