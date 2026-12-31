@@ -12,18 +12,18 @@
  "fixes": [
   {
    "title": "Hair",
-   "line": "New hair from her lock map: every lock is its own closed piece. v1 was the hair before the hair drawings.",
+   "line": "Every lock is its own closed piece, cut from her lock map. v3 has full tips instead of thin ones.",
    "pictures": [
     [
      "versions/v1_head.png",
      "v1"
     ],
     [
-     "versions/v2_head.png",
-     "v2"
+     "versions/v3_head.png",
+     "v3"
     ]
    ],
-   "numbers": "v2 is {v2.off_hair} cm off the drawing on average, goal 0.5. The worst tip is {v2.off_hair_worst} cm off, goal 1.2"
+   "numbers": "{v2.off_hair} → {v3.off_hair} cm off the drawing on average, goal 0.5"
   },
   {
    "title": "Head from the front",
@@ -34,11 +34,11 @@
      "v1"
     ],
     [
-     "versions/v2_outline_front.png",
-     "v2"
+     "versions/v3_outline_front.png",
+     "v3"
     ]
    ],
-   "numbers": "Overlap {v1.overlap_front} → {v2.overlap_front}"
+   "numbers": "Overlap {v1.overlap_front} → {v3.overlap_front}"
   },
   {
    "title": "Face from the side",
@@ -49,15 +49,30 @@
      "v1"
     ],
     [
-     "versions/v2_outline_side.png",
-     "v2"
+     "versions/v3_outline_side.png",
+     "v3"
     ]
    ],
-   "numbers": "Overlap {v1.overlap_side} → {v2.overlap_side}"
+   "numbers": "Overlap {v1.overlap_side} → {v3.overlap_side}"
+  },
+  {
+   "title": "Lighter model",
+   "line": "Same look with half the triangles, so cutting is faster. v3 also has shorter, slimmer arms, measured from her body drawing.",
+   "pictures": [
+    [
+     "versions/v2_pose.png",
+     "v2"
+    ],
+    [
+     "versions/v3_pose.png",
+     "v3"
+    ]
+   ],
+   "numbers": "{v2.triangles} → {v3.triangles} triangles"
   }
  ],
  "faces_note": "Same head, new face pictures.",
- "faces_missing": "In the game the eyes follow you, she blinks, and she has 13 moods. Not built yet: mouth shapes for speech.",
+ "faces_missing": "In the game the eyes follow you, she blinks, has 13 moods and nine mouths for speech.",
  "worked": [
   [
    "One drawing sheet per part",
@@ -69,11 +84,15 @@
   ],
   [
    "Body first, then lock it",
-   "Her body is {v2.off_body} cm off the body sheet on average, armpit to ankle."
+   "Her body is {v3.off_body} cm off the body sheet on average, armpit to ankle."
   ],
   [
    "Nobody else changed",
    "Brawler, Smith and the base body come out exactly the same from the new shared code."
+  ],
+  [
+   "Damage by taking wedges out",
+   "A closed wedge out of a closed garment leaves it closed, so a blade can cut every state."
   ]
  ],
  "wrong": [
@@ -95,14 +114,14 @@
   ]
  ],
  "left": [
-  "The owner has not approved the finished design yet.",
-  "Hair: the worst tips are up to {v2.off_hair_worst} cm from the drawing. The 45 and 135 degree views miss the 0.5 cm goal a little. Some tips behind the ear are still thin.",
-  "Face: one spot on the chin at 65 degrees is 0.85 cm off, goal 0.7. The view from above and below and the ear outline were not measured.",
-  "Body: arms and hands were not measured. Against the turning video, 9 of 16 angles have a spot more than 1.5 cm off.",
-  "The ink line breaks up along the edges of the chest straps when seen very close.",
+  "Hair: the worst tips are {v3.off_hair_worst} cm from the drawing, goal 1.2. The drawings differ from each other by up to 5.2 cm there, so no model can match them all.",
+  "Face: one spot on the chin at 65 degrees is 0.85 cm off, goal 0.7.",
+  "Hands: lengths match, but her fingers are spread a little wider than drawn.",
+  "Body: against the turning video, 9 of 16 angles have a spot more than 1.5 cm off.",
   "The hood crosses itself in its folds. Those spots have no ink line, so the outline of the hood is thinner on the shoulders.",
   "A light slash across the upper back stops at the arm or at the map cases.",
-  "Clothes have no damage states yet, only the undamaged one (D0). There are no separate bones inside the body."
+  "Belt, pouches, compass and map cases have no damage states. The front of her shirt hardly tears, on purpose.",
+  "Skin behind the tears was checked standing still, not in every movement. Blunt weapons do not tear her clothes yet."
  ],
  "foot": "Drawings made for this character with an image tool. The sheets themselves are not shown here. Jaw off: average miss of the front outline from chin to eyes, in percent of head height (limit 1), measured on the finished mesh with a little neck in it. Overlap: shared area divided by total area, 1 is perfect. The triangle count leaves out the ink-line copy. Made with Tools/shared/model_sheet.py.",
  "versions": [
@@ -213,6 +232,98 @@
      "h5": 0.802,
      "h6": 0.852,
      "h7": 0.761
+    }
+   }
+  },
+  {
+   "id": "v3",
+   "patch": "0.1.21",
+   "date": "2026-12-30",
+   "change": "Half the triangles, fuller hair tips, arms and ears from the drawings, speech mouths, damage states, bones.",
+   "measured": {
+    "triangles": 110348,
+    "parts": 148,
+    "bones": 68,
+    "height": 1.68,
+    "heads": 7.7,
+    "jaw_miss": 0.77,
+    "overlap_front": 0.982,
+    "overlap_side": 0.989,
+    "soft_bust": 0.8,
+    "soft_glute": 0.55,
+    "off_hair": 0.43,
+    "off_hair_worst": 4.31,
+    "off_hair_views": {
+     "front": [
+      0.35,
+      1.73
+     ],
+     "t45": [
+      0.38,
+      2.1
+     ],
+     "left": [
+      0.32,
+      2.29
+     ],
+     "back135": [
+      0.51,
+      1.82
+     ],
+     "back": [
+      0.43,
+      2.37
+     ],
+     "back225": [
+      0.56,
+      4.31
+     ],
+     "right": [
+      0.44,
+      2.0
+     ]
+    },
+    "off_body": 0.35,
+    "off_body_worst": 1.1,
+    "off_face_views": {
+     "front": [
+      0.05,
+      0.18
+     ],
+     "t25": [
+      0.04,
+      0.15
+     ],
+     "t45": [
+      0.1,
+      0.41
+     ],
+     "left": [
+      0.03,
+      0.1
+     ],
+     "t65": [
+      0.18,
+      0.85
+     ],
+     "back135": [
+      0.21,
+      0.41
+     ]
+    },
+    "overlap_design_sheet": {
+     "front": 0.857,
+     "left": 0.743,
+     "back": 0.819,
+     "tq": 0.812,
+     "h0": 0.899,
+     "h1": 0.796,
+     "h2": 0.874,
+     "h3": 0.799,
+     "h4": 0.887,
+     "h5": 0.814,
+     "h6": 0.85,
+     "h7": 0.766
     }
    }
   }

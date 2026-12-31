@@ -12,7 +12,7 @@
 | `NS_` | Niagara effect | `S_` | Sound |
 | `PA_` | Physics asset | `L_` | Level |
 
-Left and right end in `_L` and `_R`. Damage states end in `_D0` (intact), `_D1` (damaged), `_D2` (broken).
+Left and right end in `_L` and `_R`. Damage states end in `_D0` (intact), `_D1` (damaged), `_D2` (broken). `Tools/shared/damage.py` makes them for clothes. Bones inside a body start with `Bone_` and come from `Tools/shared/skeleton_parts.py`.
 Every labeled asset also gets a row in `Data/assets.csv`.
 
 ## Character layers (CHR-1, CHR-2)

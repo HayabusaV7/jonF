@@ -1,5 +1,6 @@
 from body import *
 PARTS = []
+TRIS = {}                                                  # a character's own triangle budget: part name -> triangles. Body, Hands and Eyelids are keys too. Empty: the usual counts
 def add(name, v, t, uvl, W, tex, ol=.0030, smooth=True, n=None):
     v = np.asarray(v, np.float32); t = np.asarray(t, np.int64)
     if len(uvl) == len(v) and len(uvl) != 3*len(t): uvl = uvl[t.reshape(-1)]
@@ -9,7 +10,7 @@ def head_uv(v):
     u = fuv(v); w = v[:,2] < hp((0,0,.004))[2]; u[w,0] = np.sign(v[w,0]+1e-6)*.092*HS; u[w,1] = hp((0,1.600,0))[1]; return u
 def sm_part(name, fn, lo, hi, res, tris, tex, W=None, sided=False, ol=.0030, smooth=True, uv=None, nfix=None):
     lo, hi = fit(lo,hi) if lo[1] < 1.44 else (lo,hi)              # clothes follow whatever body is loaded
-    v, t = surface(fn, lo, hi, res, tris, sided); n = grad(fn, v, sided); t = orient(v, t, n)
+    v, t = surface(fn, lo, hi, res, TRIS.get(name,tris), sided); n = grad(fn, v, sided); t = orient(v, t, n)
     add(name, v, t, (uv or fuv)(v), skin(v) if W is None else W(v), tex, ol, smooth, nfix(v, n) if nfix else None)
 absx = lambda P: np.abs(P[...,0])
 X_, Y_, Z_ = (lambda P: P[...,0]), (lambda P: P[...,1]), (lambda P: P[...,2])
@@ -73,14 +74,14 @@ def pants_part(name, fn, lo, hi, tris, tex="Pants"): sm_part(name,fn,lo,hi,.0050
 # ---------------------------------------------------------------- body pieces
 def body_parts(fine=False):
     """fine: hands and underwear with three times the triangles and softer edges, for a character who is judged up close. Her head gets twice the triangles."""
-    v, t = solid(d_body,(0,0,-.20),(.46,1.50,.22),.0050,46000); n = grad(d_body,v); t = orient(v,t,n); W_ = skin(v); c = v[t].mean(1); ax, ay = np.abs(c[:,0]), c[:,1]; q = np.stack([ax,ay,c[:,2]],1); L = c[:,0] >= 0
+    v, t = solid(d_body,(0,0,-.20),(.46,1.50,.22),.0050,TRIS.get("Body",46000)); n = grad(d_body,v); t = orient(v,t,n); W_ = skin(v); c = v[t].mean(1); ax, ay = np.abs(c[:,0]), c[:,1]; q = np.stack([ax,ay,c[:,2]],1); L = c[:,0] >= 0
     arm = arm_mask(q) > .5; fore = arm&((q-J["ForeArm"])@d2 > 0); leg = (ay < y(.468))&~arm; shin = ay < J["Leg"][1]; neck = (ay > y(.826))&(ax < .07); reg = {"Torso":~arm&~leg&~neck,"Neck":neck}
     for s, m in (("L",L),("R",~L)): reg.update({"Arm_Upper_"+s:arm&~fore&m,"Arm_Fore_"+s:fore&m,"Leg_Thigh_"+s:leg&~shin&m,"Leg_Shin_"+s:leg&shin&m})
     for k, m in reg.items(): u, i = np.unique(t[m],return_inverse=True); tt = i.reshape(-1,3); vv = v[u]; fz = np.cross(vv[tt[:,1]]-vv[tt[:,0]],vv[tt[:,2]]-vv[tt[:,0]])[:,2]; uvl = fuv(vv)[tt.reshape(-1)]; uvl[np.repeat(fz < 0,3),0] += 1.24; add(k+"_Flesh",vv,tt,uvl,W_[u],"Skin",.0024,n=n[u])
-    v, t = solid(d_hand,(.18,.70,-.10),(.60,1.02,.12),*((.0021,8000) if fine else (.0030,2400))); n = grad(d_hand,v); t = orient(v,t,n)
+    v, t = solid(d_hand,(.18,.70,-.10),(.60,1.02,.12),*((.0021,TRIS.get("Hands",8000)) if fine else (.0030,2400))); n = grad(d_hand,v); t = orient(v,t,n)
     for s, m in (("L",1),("R",-1)): tt = t[v[t].mean(1)[:,0]*m > 0]; u, i = np.unique(tt,return_inverse=True); add(f"Hand_{s}_Flesh",v[u],i.reshape(-1,3),fuv(v[u]),skin_hand(v[u]),"Skin",.0018,n=n[u])
     sm_part("Head_Flesh",d_head,(0,1.38,-.17*max(1,SH["ribs"]*1.08)),(.12,1.75,.12),*((.0024,16000) if fine else (.0028,11000)),"Face",W=lambda v: only("Head",v),nfix=face_n,uv=head_uv,ol=.0024)
-    patch("Eyelids",0,EY+.010*KS,.236*KS,.150*KS,.0014,"Lids",44,28)
+    patch("Eyelids",0,EY+.010*KS,.236*KS,.150*KS,.0014,"Lids",*TRIS.get("Eyelids",(44,28)))
     for s, m in (("L",1),("R",-1)): patch(f"Eye_{s}_Iris",EX*m,EY,.074*KS,.080*KS,.0007,"Iris")
     def bra(P):                                                 # the straps are narrow and thin, so the straps of a top always hide them, also when she bends
         up = np.where(P[...,2] > .012,y(.7255)+.60*np.minimum(absx(P),.064)-.62*np.maximum(absx(P)-.070,0),y(.716)); d = d_trunk(P); up = up if not fine else (lambda k: (y(.7255)+.60*np.minimum(absx(P),.064)-.62*np.maximum(absx(P)-.070,0))*k+y(.716)*(1-k))(ss(-.030,.034,P[...,2])); cut = np.minimum(np.maximum(P[...,1]-up,absx(P)-.17*max(1,SH["ribs"]*1.08)),np.maximum(np.maximum(P[...,1]-y(.850),y(.71)-P[...,1]),np.abs(absx(P)-.066)-.0050))

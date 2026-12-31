@@ -24,6 +24,7 @@ struct FJfShape
 	TArray<TArray<FVector>> Hulls; // simple shapes for the physics
 	TArray<FVector> Spread;		   // a few points that cover all of it
 	FJfCloud Cloud;				   // what cloth can lie on
+	FJfMesh BoneInk;			   // one point of a bone, so later cuts can make a stub that looks like it
 	FVector Middle = FVector::ZeroVector, FootMiddle = FVector::ZeroVector;
 	bool bFront = false, bFeet = false, bFoot[2] = {false, false};
 	void Make(const FJfInfo& Info, const FJfSewn* Sewn, const TSet<int32>& Gone, FJfChunk&& Chunk);
@@ -57,6 +58,7 @@ struct FJfHit
 {
 	FVector At = FVector::ZeroVector, Normal = FVector::UpVector;
 	float Distance = 0, Soft = 0;
+	int32 Part = -1;
 };
 
 /** One target of a slash, such as a whole character, a piece of one, or a garment on the floor, with the full answer to what the blade does to it.
@@ -82,6 +84,7 @@ struct FJfJob
 	TSharedPtr<FJfShape> Shape; // or the piece
 	TArray<FJfMesh> More;		// garments that hang on it, as they hang now
 	TArray<bool> Taken;			// parts the body no longer draws itself
+	TArray<bool> Asleep;		// parts that are not in use: other damage states, and bones
 	TArray<FJfBone> Bones;
 	TSharedPtr<const TSet<int32>> Gone; // clothes that already moved, by weld
 

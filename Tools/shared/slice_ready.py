@@ -3,7 +3,7 @@ stamp(parts) checks that every part is a closed shape and notes what its cut fac
 import numpy as np, re
 FLAT = re.compile(r"Eyelids|Iris|_Inner$|Decal")          # painted-on pieces that are meant to be flat
 _BODY = re.compile(r"(^|_)(Torso|Neck|Arm|Leg)(_\w+)?_Flesh$")
-KIND = (("flesh",r"_Flesh$"),("cloth",r"Map_Band_(\d+|Tail)$|Map_Tube_\d+_Cap_Low$"),("metal",r"Hair_Bead|Clasp|Compass|_Cap_Top$"),("wood",r"Map_Tube"),("glow",r"Glow|Enchant|Rune_Glow"),("hair",r"Hair"),("bone",r"Horn"),("metal",r"Buckle|Rivet|Stud|Iron|Knee|Pauldron|Hammer_Head|Ring|Earring|Charm|Rune|Plate|Barrel_Metal|Band"),("wood",r"Handle|Haft"))
+KIND = (("flesh",r"_Flesh$"),("cloth",r"Map_Band_(\d+|Tail)$|Map_Tube_\d+_Cap_Low$"),("metal",r"Hair_Bead|Clasp|Compass|_Cap_Top$"),("wood",r"Map_Tube"),("glow",r"Glow|Enchant|Rune_Glow"),("hair",r"Hair"),("bone",r"Horn|^Bone_"),("metal",r"Buckle|Rivet|Stud|Iron|Knee|Pauldron|Hammer_Head|Ring|Earring|Charm|Rune|Plate|Barrel_Metal|Band"),("wood",r"Handle|Haft"))
 def open_edges(v, t):
     best = None
     for off in (0,.13,.29,.41,.53,.67,.79,.91):

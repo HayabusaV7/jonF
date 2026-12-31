@@ -124,6 +124,7 @@ New scripts: turn the `Shoulder` bone with `collar()`, make one `Shoulders` per 
 | `leg` | Rows of height, middle line, radius, front and back |
 | `arm` | Radius from shoulder (0) over elbow (1) to wrist (2) |
 | `neck`, `neck_wide`, `neck_deep`, `slope`, `arm_down`, `shoulder_round` | Neck and shoulder line |
+| `arm_len` | Length of upper arm and forearm |
 | `hand`, `hand_soft`, `ankle`, `knee`, `calf_blend` | Size and softness of hands and joints |
 | `chest`, `groove`, `seat`, `fold` | Depth of chest and backside, and how soft their folds are |
 | `head`, `head_forward`, `face` | Name of her own head outline, how far the head sits forward, and her ears |

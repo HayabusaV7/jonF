@@ -1,7 +1,7 @@
 """Paints a face from traced lines: every shape is a point list taken from the character's approved face sheet (Tools/<name>/face_lines.json). Used when LOOK["fine"] has "lines". (ART-7)
 make(P, K) returns the same three painters as make_face() in paint.py: the face, the lids with lashes and brows, and the iris. K is the paint module. Places are in head units: x to her left, y up. Both halves mirror.
 Lids, brows and mouth can move for the moods in expressions.py. With nothing set, she looks exactly as drawn."""
-import numpy as np
+import numpy as np, speech
 S = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def smooth(P, n=6):
     """More points on a soft curve through the given ones."""
@@ -40,6 +40,7 @@ def make(P, K):
         return ex, n-t, b-l, n, b, s
     M_ = D["mouths"]; both = lambda q: np.concatenate([np.asarray(q)*[-1,1],np.asarray(q)[::-1]]) if abs(q[0][0]) > abs(q[-1][0]) else np.concatenate([(np.asarray(q)*[-1,1])[::-1],np.asarray(q)[1:]])
     def mouth(c, x, y, kind):
+        if speech.is_speech(kind): return speech.paint(c,x,y,kind,M_["calm"]["line"][0][1],dict(ink=ink,lip=lip,lip2=lip2,deep=deep,tongue=tongue,teeth=teeth,shade=shade))
         m = M_[kind] if kind in M_ else M_["calm"]; s = lambda k: both(smooth(m[k])); w = .00062
         if "line" in m:
             ln = s("line"); f = np.concatenate([s("up"),ln[::-1]]); c = put(c,lip,fill(x,y,f)&(np.abs(x) < abs(m["up"][-1][0]))); c = put(c,lip2,fill(x,y,np.concatenate([ln,s("low")[::-1]]))&(np.abs(x) < abs(m["low"][-1][0]))); lx = m["low"][0][1]
@@ -76,7 +77,7 @@ def make(P, K):
         for k in D["low_lashes"]: m = stroke(ex,yo,k,.00036,.00012)&~sh; c = put(c,soft,m); a[m] = 1
         m = stroke(ex,y-np.where(sh,0,dt*.35),crease,.00022,.00034)|stroke(ex,y-np.where(sh,0,dt*.35),crease[len(crease)//4:-6],.00046,.00020); m &= y > t+.0062; c = put(c,soft,m); a[m] = 1          # the fold over the lid
         B = bh(x); q = np.clip((ex-by0)/(by1-by0),0,1); yb = y-B[0]-np.where(x > 0,B[1],0)-B[2]*(q-.42)*.95; m = fill(ex,yb,brow); c = put(c,rgb(P["brow_color"]),m); a[m] = 1; c = put(c,ink,e := stroke(ex,yb,np.concatenate([brow,brow[:1]]),.00042)); a[e] = 1
-        if B[2] > .012 or E.get("knit"): z = stroke(np.abs(x),y-B[0]*.6,[(.0098,1.7050),(.0112,1.7000),(.0098,1.6945)],.00012,.00040); c = put(c,soft,z); a[z] = 1          # two small lines between angry brows
+        if B[2] > .012 or E.get("knit"): z = stroke(np.abs(x),y-B[0],[(.0055,1.7182),(.0063,1.7130),(.0085,1.7080),(.0118,1.7046)],.00035,.00085); c = put(c,ink,z); a[z] = 1          # one fold beside each angry brow, traced from her drawing
         return np.dstack([c,a])
     I = D["iris"]; (cx, cy), (rx, ry) = I["c"], I["r"]
     def iris(X, Y):

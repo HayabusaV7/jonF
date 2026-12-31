@@ -298,6 +298,7 @@ bool JfShape::Trace(const FJfMesh& M, const FTransform& T, const FVector& From, 
 		if (d > 1 && (Out.Distance <= 0 || d < Out.Distance))
 		{
 			Out.Distance = d;
+			Out.Part = M.Part[a];
 			Out.At = From + Dir * d;
 			FVector N = T.TransformVectorNoScale((E1 ^ E2).GetSafeNormal());
 			Out.Normal = (N | Dir) > 0 ? -N : N;
@@ -329,11 +330,111 @@ TSharedPtr<FJfHang> JfShape::Under(const FJfInfo& Info, const FJfSewn& S, const 
 	H->Make(Info, MoveTemp(I));
 	return H;
 }
+/** Where a bone was cut, a short clean end of it stands out of the smaller piece. The cut faces themselves are closed, so nothing deeper is ever seen. */
+static void JfStubs(TArray<FJfChunk>& Chunks, const TArray<FJfBone>& Bones, const FVector& C, const FVector& N, const FJfMesh& From, int32 One, int32& Welds)
+{
+	auto Shows = [](const FJfCap& K, const FVector& X) // is this point on the painted part of the cut face
+	{
+		if (!K.Art.Num() || K.Pos.Num() < 3 || FMath::Abs((X - K.Pos[0]) | K.Normal) > .5) return false;
+		for (int32 t = 0; t + 2 < K.Pos.Num(); t += 3)
+		{
+			const FVector W = FMath::ComputeBaryCentric2D(X, K.Pos[t], K.Pos[t + 1], K.Pos[t + 2]);
+			if (W.X < -.001 || W.Y < -.001 || W.Z < -.001) continue;
+			const FVector2D U = K.UV[t] * W.X + K.UV[t + 1] * W.Y + K.UV[t + 2] * W.Z;
+			const int32 x = FMath::Clamp((int32)(U.X * K.Wide), 0, K.Wide - 1), y = FMath::Clamp((int32)(U.Y * K.High), 0, K.High - 1);
+			return K.Art.IsValidIndex(y * K.Wide + x) && K.Art[y * K.Wide + x].A > 127;
+		}
+		return false;
+	};
+	for (const FJfBone& B : Bones)
+	{
+		const double a = (B.A - C) | N, b = (B.B - C) | N;
+		const FVector Way = (B.B - B.A).GetSafeNormal();
+		if (a * b >= 0 || FMath::Abs(Way | N) < .45) continue;
+		const FVector X = FMath::Lerp(B.A, B.B, a / (a - b));
+		int32 Best = -1, Out = 1;
+		for (int32 i = 0; i < Chunks.Num(); ++i)
+			for (const FJfCap& K : Chunks[i].Caps)
+				if (FMath::Abs(K.Normal | N) > .999 && Shows(K, X) && (Best < 0 || Chunks[i].Mesh.Num() < Chunks[Best].Mesh.Num()))
+				{
+					Best = i;
+					Out = (K.Normal | N) > 0 ? 1 : -1;
+				}
+		if (Best < 0) continue;
+		FJfMesh& M = Chunks[Best].Mesh;
+		int32 Near = -1; // the stub belongs to the skin around it
+		double Bd = 1e18;
+		for (int32 i = 0; i < M.Num(); ++i)
+			if (const double d = FVector::DistSquared(FVector(M.Pos[i]), X); d < Bd)
+			{
+				Bd = d;
+				Near = i;
+			}
+		if (Near < 0) continue;
+		const int32 Ref = M.Weld[Near];
+		constexpr int32 Sides = 9;
+		const FVector P = (Way ^ (FMath::Abs(Way.Z) < .9 ? FVector::UpVector : FVector::ForwardVector)).GetSafeNormal(), Q = Way ^ P;
+		const double Lift = (Way | N) * Out;
+		const int32 First = M.Num();
+		auto Add = [&](const FVector& At)
+		{
+			const int32 i = M.AddFrom(From, One);
+			M.Pos[i] = FVector3f(At);
+			if (M.Flat.IsValidIndex(i)) M.Flat[i] = M.Pos[i];
+			M.Weld[i] = Welds++;
+			M.Ref[i] = Ref;
+			M.RefDist[i] = 1;
+			return i;
+		};
+		for (int32 r = 0; r < 3; ++r) // below the face, the rim, and a slightly smaller top
+			for (int32 k = 0; k < Sides; ++k)
+			{
+				const double w = 2 * PI * k / Sides, R = B.Radius * (r == 2 ? .82 : .97);
+				const FVector V = X + (P * FMath::Cos(w) + Q * FMath::Sin(w)) * R;
+				Add(V + Way * ((((r == 0 ? -.3 : r == 1 ? .48 : .62) * Out) - ((V - X) | N)) / (Way | N)));
+			}
+		const int32 Low = Add(X - Way * (.3 / Lift)), High = Add(X + Way * (.62 / Lift));
+		auto Face = [&](int32 i, int32 j, int32 k, const FVector& To)
+		{
+			const FVector F = (FVector(M.Pos[k]) - FVector(M.Pos[i])) ^ (FVector(M.Pos[j]) - FVector(M.Pos[i]));
+			if ((F | To) < 0) Swap(j, k);
+			M.Tri.Append({i, j, k});
+			M.Slot.Add(2);
+		};
+		for (int32 k = 0; k < Sides; ++k)
+		{
+			const int32 n = (k + 1) % Sides;
+			for (int32 r = 0; r < 2; ++r)
+			{
+				const int32 i = First + r * Sides + k, j = First + r * Sides + n, u = i + Sides, v = j + Sides;
+				const FVector To = (FVector(M.Pos[i]) + FVector(M.Pos[j])) / 2 - (X + Way * ((FVector(M.Pos[i]) - X) | Way));
+				Face(i, j, v, To);
+				Face(i, v, u, To);
+			}
+			Face(First + k, First + n, Low, N * -Out);
+			Face(First + 2 * Sides + k, First + 2 * Sides + n, High, N * Out);
+		}
+	}
+}
 void FJfJob::Work()
 {
 	const double T0 = FPlatformTime::Seconds();
 	const FVector E = T.InverseTransformPosition(Eye), A = T.InverseTransformVectorNoScale(RayA), B = T.InverseTransformVectorNoScale(RayB);
 	if (!Info || !Sewn) return;
+	auto Drop = [](FJfMesh& X, const TArray<bool>& Off)
+	{
+		TArray<int32> Tri;
+		TArray<uint8> Slot;
+		for (int32 t = 0; t < X.Slot.Num(); ++t)
+		{
+			if (Off[X.Part[X.Tri[t * 3]]]) continue;
+			for (int32 k = 0; k < 3; ++k) Tri.Add(X.Tri[t * 3 + k]);
+			Slot.Add(X.Slot[t]);
+		}
+		X.Tri = MoveTemp(Tri);
+		X.Slot = MoveTemp(Slot);
+	};
+	if (Pose.Num() && Asleep.Contains(true)) Drop(Pose, Asleep);
 	FJfMesh Own;
 	const FJfMesh* M = &Pose;
 	if (Shape) // clothes that were cut before hang differently now
@@ -344,19 +445,7 @@ void FJfJob::Work()
 	else if (Taken.Contains(true) || !Pose.Num())
 	{
 		Own = Pose;
-		if (Pose.Num())
-		{
-			TArray<int32> Tri;
-			TArray<uint8> Slot;
-			for (int32 t = 0; t < Own.Slot.Num(); ++t)
-			{
-				if (Taken[Own.Part[Own.Tri[t * 3]]]) continue;
-				for (int32 k = 0; k < 3; ++k) Tri.Add(Own.Tri[t * 3 + k]);
-				Slot.Add(Own.Slot[t]);
-			}
-			Own.Tri = MoveTemp(Tri);
-			Own.Slot = MoveTemp(Slot);
-		}
+		if (Pose.Num()) Drop(Own, Taken);
 		M = &Own;
 	}
 	if (M == &Own)
@@ -406,7 +495,18 @@ void FJfJob::Work()
 			Chunks[I.Host].Mesh.Append(I.Mesh, true);
 			Isles.RemoveAt(i);
 		}
-		for (int32 i = 0; i < Chunks.Num(); ++i) Pieces.Add(MakeShared<FJfShape>());
+		int32 One = -1;
+		FJfMesh Ink;
+		if (!Shape)
+			for (int32 i = 0; i < Pose.Num() && One < 0; ++i)
+				if (Info->Parts[Pose.Part[i]].bInside) One = Ink.AddFrom(Pose, i);
+		const FJfMesh& Bone = Shape ? Shape->BoneInk : Ink;
+		if (Bone.Num()) JfStubs(Chunks, Bones, E, N, Bone, 0, Welds);
+		for (int32 i = 0; i < Chunks.Num(); ++i)
+		{
+			Pieces.Add(MakeShared<FJfShape>());
+			Pieces.Last()->BoneInk = Bone;
+		}
 		ParallelFor(Chunks.Num(),
 					[&](int32 i)
 					{

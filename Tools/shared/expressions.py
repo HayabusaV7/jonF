@@ -15,12 +15,16 @@ What a pair of eyes can set (all optional):
   wide   opens the eye, 1 is normal                 iris   size of the iris, 1 is normal
   shut   (kind, side): kind "blink" or "happy", side "both", "right" (her right eye) or "left"
 Mouths: laugh, oh, grit, soft, frown, flat, or Own for her usual one.
+Speech: with speech=True in her LOOK she gets the nine mouths of speech.py as well, and short sentences from "lines" in temper.json.
 
 To add a mood: add its eyes to EYES if they are new, and a line to MOODS. No game code changes.
 How she reacts is in ACTS. Tools/<name>/temper.json changes that for one character."""
 import argparse, importlib, json, sys
 from pathlib import Path
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import speech
 
 EYES = {
     "Normal":     {},
@@ -79,11 +83,13 @@ class Painter:
             if not np.array_equal(a, model["T_" + k]):
                 raise SystemExit(f"STOP: her normal {k} picture no longer matches {self.name}.npz")
 
-    def pictures(self, e, white=False):
+    def pictures(self, e, white=False, wide=None):
+        """wide: paint the same picture this many pixels wide, to fit one more column on the sheet."""
         F = self.paint.make_face(dict(self.who.LOOK, expr=e) if e else dict(self.who.LOOK))
-        P = {k: np.asarray(self.paint.image(self.paint.face_spec(f))) for k, f in zip(("Face", "Lids", "Iris"), F)}
+        draw = lambda f: self.paint.image(self.paint.face_spec(f), *([] if wide is None else [wide]))
+        P = {k: np.asarray(draw(f)) for k, f in zip(("Face", "Lids", "Iris"), F)}
         if white:                                          # the fourth channel of the skin picture says where the eye is open
-            w = np.asarray(self.paint.image(self.paint.face_spec(lambda X, Y: np.repeat(F[0].white(X, Y)[..., None].astype(float), 3, 2))))[..., :1]
+            w = np.asarray(draw(lambda X, Y: np.repeat(F[0].white(X, Y)[..., None].astype(float), 3, 2)))[..., :1]
             P["Face"] = np.concatenate([P["Face"], w], 2)
         return P
 
@@ -99,11 +105,19 @@ class Painter:
     def for_game(self, out):
         """One sheet of equal cells: every skin picture, then the lids, then the irises. Mouths are skin pictures too."""
         from PIL import Image
-        faces, lids, iris, eyes, mouths = [], [], [], {}, {}
+        says = speech.NAMES if self.who.LOOK.get("speech") else ()
+        eyes_ = sum(1 if "shut" in EYES[n] else 3 for n in EYES)
+        total, (h, w), wide = 3 * eyes_ + len(MOUTHS) - 1 + len(says), self.pictures({})["Face"].shape[:2], None
+        cells_ = lambda W_, H_, q: (W_ // q) * (H_ // h)
+        big = SHEETS[-1]
+        if cells_(*big, w) < total:                        # a few pixels less in width give one more column. The picture is painted again at that size, so nothing gets blurry
+            wide = big[0] // (big[0] // w + 1)
+            assert wide > .97 * w and cells_(*big, wide) >= total, "too many faces for one sheet"
+        faces, lids, iris, eyes, mouths, says_ = [], [], [], {}, {}, {}
         for n in EYES:
             row = []
             for lid in range(1 if "shut" in EYES[n] else 3):
-                P = self.pictures(look(n, None, lid), True)
+                P = self.pictures(look(n, None, lid), True, wide)
                 row.append(len(faces))
                 faces.append(P["Face"]), lids.append(P["Lids"]), iris.append(P["Iris"])
             eyes[n] = (row * 3)[:3] if len(row) == 1 else row
@@ -112,7 +126,10 @@ class Painter:
                 mouths[m] = 0
                 continue
             mouths[m] = len(faces)
-            faces.append(self.pictures(look("Normal", m), True)["Face"])
+            faces.append(self.pictures(look("Normal", m), True, wide)["Face"])
+        for m in says:
+            says_[m] = len(faces)
+            faces.append(self.pictures(look("Normal", "say_" + m), True, wide)["Face"])
         cells = faces + lids + iris
         h, w = cells[0].shape[:2]
         WIDE, HIGH = next((a, b) for a, b in SHEETS if -(-len(cells) // (a // w)) * h <= b)        # the smallest sheet they all fit on. Drawn faces need a bigger one
@@ -129,12 +146,16 @@ class Painter:
         f = self.folder / "temper.json"
         if f.exists():
             acts.update(json.loads(f.read_text(encoding="utf-8")))
+        lines = acts.pop("lines", [])                       # short sentences she says, not an act
         for k, v in acts.items():
             for mood, _s in v:
                 assert mood in MOODS, f"{k}: there is no mood {mood}"
         info = dict(cell=[w, h], columns=cols, sheet=[WIDE, HIGH], lids=len(faces), iris=len(faces) + len(lids), split=round(1 - (up((self.who.LOOK.get("fine") or {}).get("split", 1.6325)) - y0) / tall, 5),
                     size=[round(P.FR[0] * 100, 3), round(tall * 100, 3)], eye=[round(P.EX * 100, 3), round(float(up(P.ey0)) * 100, 3)],
                     reach=[round(1.05 * P.HS, 3), round(.62 * P.HS, 3)], eyes=eyes, mouths=mouths, moods={k: list(v) for k, v in MOODS.items()}, acts=acts)
+        if says:
+            assert 2 <= len(lines) <= 4 and all(len(s.split()) <= 9 for s in lines), "lines in temper.json: 2 to 4 sentences of at most 9 words"
+            info.update(speech=says_, lines=lines)
         out = Path(out)
         out.mkdir(parents=True, exist_ok=True)
         Image.fromarray(A).save(out / f"T_{name}_Faces.png", optimize=True)

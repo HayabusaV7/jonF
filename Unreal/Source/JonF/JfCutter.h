@@ -15,6 +15,8 @@ struct FJfPart
 	bool bWorn = false, bUnder = false; // clothes and gear that can come off, and underwear, which never does
 	bool bStrap = false, bRide = false; // holds a garment up, or is a small hard bit that rides on one
 	int32 On = -1;						// for a ride: the part it is fixed to
+	int32 State = 0;					// 0 whole, 1 and 2 torn or dented: only one of the three is drawn, see FJfInfo::Damage
+	bool bInside = false;				// a bone. Only shows where the body was cut
 };
 enum class EJfStuff : uint8
 {
@@ -44,6 +46,7 @@ struct FJfInfo
 {
 	TArray<FJfPart> Parts;
 	TArray<FJfLayer> Layers;
+	TMap<int32, TArray<int32>> Damage; // by layer: the parts for whole, torn and badly torn. From Tools/shared/damage.py
 	FColor Skin = FColor(240, 180, 143);
 	TArray<TPair<FString, float>> Bones;
 	TArray<FJfSoftSpec> Soft;	 // may be empty for characters exported before it existed

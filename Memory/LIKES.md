@@ -34,6 +34,7 @@ Update with the `learn-likes` skill. Record only what the owner actually said or
 - 2026-12-30: How cut clothes behave in the Unreal test: the part that still holds hangs and folds, the loose part falls and stays down. "They fall the way I pictured."
 - 2026-12-30: The Scout's reference sheet: slim natural figure with a small bust, silver-lilac bob, moth antennae, teal wing cape, map tubes. "I like it, build her almost exact."
 - 2026-12-30: Building a character from reference sheets and 360 videos, body, then face, then hair ("I like the results"). Wants it as a skill.
+- 2026-12-30: The finished Scout ("Go ahead and add it all"). Wants the older characters rebuilt the same way: "We are revamping."
 
 ## Dislikes
 - 2026-12-28: Floating, misplaced, clipping or jittering objects.

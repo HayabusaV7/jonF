@@ -45,6 +45,14 @@ public:
 	/** Arms out to the side, overhead, down in front and back. */
 	void DoStretch();
 	void SetPlain(bool bPlain);
+	/** Tears or dents one garment. State: 0 whole, 1 torn, 2 badly torn. Garments that were cut stay as they are. */
+	void Harm(int32 Layer, int32 State);
+	/** Something blunt hit her here: the garment at that spot gets one step worse. */
+	void Batter(const FVector& At, const FVector& Way);
+	/** For tests: shows only her bones. */
+	void Xray(bool bOn);
+	/** For tests: everything she wears gets one step worse, then whole again. */
+	void HarmAll();
 	/** World space. Swipe is the way the blade travels. A light slash only cuts clothes and gear. On bare skin it leaves a dent. */
 	bool Slash(const FVector& Eye, const FVector& RayA, const FVector& RayB, const FVector& Swipe, float Reach, bool bHeavy);
 	/** Call when a swing starts: works out the cut in the background, so there is no hitch when it lands. Slash with the same numbers uses it. */
@@ -107,6 +115,9 @@ private:
 	void HideParts();
 	TSet<int32> Displaced; // welds of clothes that are not where they were, so what is under them shows
 	TArray<bool> Taken;	   // by part: no longer drawn by the body itself
+	bool bXray = false;
+	TArray<uint8> Harmed;  // by layer: the damage state it shows
+	TArray<bool> Asleep() const;
 	UPROPERTY() TObjectPtr<AJfGarment> Under;
 	TArray<FMatrix44f> PoseMats;
 	uint64 MatsAt = 0, CloudAt = 0;

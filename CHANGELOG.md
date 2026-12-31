@@ -2,6 +2,33 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.21: Torn, talking and lighter
+_2026-12-30_
+
+**Added**
+
+- The Scout's clothes tear in two steps, from first rips to badly torn. Underwear always stays whole.
+- The Scout talks. Her mouth follows the words with nine shapes, in every mood.
+- She has bones inside. A heavy cut leaves a short clean end of bone standing out.
+
+**Changed**
+
+- The Scout has half the triangles and looks the same. Her arms, hands and ears now match her drawings, and her hair tips are fuller.
+
+**Fixed**
+
+- The Scout's cloak now comes off with a light slash, and the short hitch on light slashes is gone.
+- Broken ink lines on her straps and hood.
+
+**Notes for AI models**
+
+- Tools/shared/damage.py makes the parts, "damage" in Parts.json lists them. AJfFighter::Harm and Batter switch the state. N tears everything in the test. No weapon uses Batter yet.
+- FJfFace::Say. Mouths and lines are in Face.json, made by Tools/shared/speech.py. Q in the test. No voice yet.
+- Tools/shared/skeleton_parts.py makes 12 closed parts, asleep in the game. JfStubs in JfShape.cpp makes the bone end from the bone line, so characters without bone parts have none. X shows the bones in the test.
+- kit.TRIS holds the triangle budget per kind of part. arm_len in the fit of scout.json.
+- Light slashes on her went from 47 to about 16 ms. Unused states and bones are dropped from the pose before cutting.
+- Tools/shared/ink.py.
+
 ## 0.1.20: The Scout
 _2026-12-30_
 

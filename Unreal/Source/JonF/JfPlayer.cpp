@@ -103,6 +103,9 @@ void AJfPlayer::SetupPlayerInputComponent(UInputComponent* In)
 	In->BindKey(EKeys::H, IE_Pressed, this, &AJfPlayer::HopAll);
 	In->BindKey(EKeys::G, IE_Pressed, this, &AJfPlayer::StretchAll);
 	In->BindKey(EKeys::E, IE_Pressed, this, &AJfPlayer::NextFace);
+	In->BindKey(EKeys::Q, IE_Pressed, this, &AJfPlayer::Talk);
+	In->BindKey(EKeys::N, IE_Pressed, this, &AJfPlayer::Tear);
+	In->BindKey(EKeys::X, IE_Pressed, this, &AJfPlayer::XrayAll);
 }
 void AJfPlayer::Forward(float V)
 {
@@ -262,6 +265,34 @@ void AJfPlayer::ToggleSlow()
 void AJfPlayer::HopAll()
 {
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) It->DoHop();
+}
+void AJfPlayer::Talk()
+{
+	AJfFighter* Who = nullptr;
+	double Best = 600;
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) // whoever is closest says something
+	{
+		const double D = FVector::Dist(It->GetActorLocation(), GetActorLocation());
+		if (!It->Face.Set || It->Face.Set->Lines.IsEmpty() || It->Face.bOut || D > Best) continue;
+		Best = D;
+		Who = *It;
+	}
+	if (!Who) return;
+	const TArray<FString>& L = Who->Face.Set->Lines;
+	Note = L[LineNow++ % L.Num()];
+	NoteLeft = 3.2f;
+	Who->Face.Say(Note);
+}
+void AJfPlayer::XrayAll()
+{
+	bXray = !bXray;
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) It->Xray(bXray);
+}
+void AJfPlayer::Tear()
+{
+	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) It->HarmAll();
+	Note = TEXT("Clothes: next damage state");
+	NoteLeft = 1.6f;
 }
 void AJfPlayer::NextFace()
 {
@@ -453,7 +484,7 @@ void AJfHud::DrawHUD()
 						TEXT("Hold left click, then let go: heavy slash, cuts through everything"),
 						TEXT("Hold right click: slow down and aim a heavy cut, then left click"),
 						TEXT("1 sword   2 foam ball   T plain or textured   F slow motion   B blood on or off"),
-						TEXT("H hop   G stretch   E next face   R put them back together   WASD move   Space jump")};
+						TEXT("H hop   G stretch   E next face   Q talk   N tear   X bones   R put them back together   WASD move   Space jump")};
 	float Y = H - 150 * S;
 	for (const TCHAR* X : L)
 	{
@@ -577,6 +608,12 @@ void AJfGameMode::AutoTest()
 				Snap(FString(N[k]) + TEXT("_b"), .5f);
 			}
 			Add(.6f, [=] { Near(F[w], 110, 12, 0); });
+			if (F[w]->Face.Set && F[w]->Face.Set->Lines.Num()) // a sentence, one picture every .15 s
+			{
+				Add(.3f, [=] { F[w]->Face.Say(F[w]->Face.Set->Lines[0]); });
+				for (int32 k = 0; k < 6; ++k) Snap(FString::Printf(TEXT("35_talk_%d"), k), .15f);
+				Add(1.5f, [] {});
+			}
 			Add(.6f, [=] { P->ThrowBall(); });
 			Snap(TEXT("40_ball_a"), .16f);
 			Snap(TEXT("40_ball_b"), .6f);
@@ -775,6 +812,28 @@ void AJfGameMode::AutoTest()
 		Add(.6f, [&] { Stand(F[2], 210, 25, -4); });
 		Add(.2f, [&] { P->HopAll(); });
 		Add(1.45f, [&] { Shot(TEXT("44_scout_landing")); });
+		Add(5.2f, [&] { Stand(F[2], 200, 15, -8); });
+		for (int32 k = 1; k < 3; ++k) // the damage states from both sides, and a cut through a torn garment
+		{
+			Add(.3f, [&] { F[2]->HarmAll(); });
+			Add(.4f, [&, k] { Shot(k == 1 ? TEXT("45_scout_torn") : TEXT("46_scout_badly_torn")); });
+		}
+		Add(.2f, [&] { Stand(F[2], 210, 180, -8); });
+		Add(.4f, [&] { Shot(TEXT("46_scout_badly_torn_back")); });
+		Add(.2f, [&] { Stand(F[2], 180, 10, -6); });
+		Add(.3f, [&] { P->SwingAt(30, false); });
+		Add(1.6f, [&] { Shot(TEXT("47_scout_torn_and_cut")); });
+		Add(.3f, [&] { P->ResetAll(); });
+		Add(.4f, [&] { F[2]->Xray(true); });
+		Add(.4f, [&] { Shot(TEXT("48_scout_bones")); });
+		Add(.2f, [&] { F[2]->Xray(false); });
+		Add(.2f, [&] { Stand(F[2], 120, 10, -34); }); // both thighs, then from above on what is left standing
+		Add(.5f, [&] { P->SwingAt(0, true); });
+		Add(.3f, [&] { Stand(F[2], 110, 30, -46); });
+		Add(.15f, [&] { Shot(TEXT("49_scout_bone_end_a")); });
+		Add(.5f, [&] { Shot(TEXT("49_scout_bone_end_b")); });
+		Add(1.2f, [&] { Stand(F[2], 150, 20, -50); });
+		Add(.3f, [&] { Shot(TEXT("49_scout_bone_end_c")); });
 	}
 	Add(1.f, [&] { C->ConsoleCommand(TEXT("quit")); });
 	while (Step < S.Num() && T >= S[Step].At)

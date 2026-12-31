@@ -1,7 +1,7 @@
 """Smooth, drawn faces: clean ink lines and soft color instead of the 2 mm pixels of the first two women. Used when a character's LOOK has "fine", such as the Scout. (ART-7)
 make(P, K) returns the same three painters as make_face() in paint.py, so expressions.py and the game need nothing new. K is the paint module. Places are in head units: x to her left, y up.
 Every shape is a distance to a curve. paint.image() looks at several spots per pixel, so every edge comes out smooth."""
-import numpy as np
+import numpy as np, speech
 S = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def curve(x, pts):
     """Smooth line through a few points, and how steep it is."""
@@ -23,6 +23,7 @@ def make(P, K):
     def mouth(c, x, y, kind):
         my = P.get("mouth_y",1.6240); mx, dy = x-.0002, y-my; a = np.abs(mx); lip, lip2, deep, tongue, teeth = rgb(F.get("lip","dd9484")), rgb(F.get("lip2","eeb2a0")), rgb("7a2c36"), rgb("d97a78"), rgb("fffaf3"); w = .00058
         def lips(c, ln, hw, k=1.): up_ = .0026*k*(1-(a/hw)**2)-.0008*np.exp(-(mx/.0026)**2); lo_ = .0052*k*np.sqrt(np.maximum(1-(a/(hw*.86))**2,0)); d = dy-ln; c = mix(c,lip2,.62*S(.0010,-.0004,d-up_)*S(-.0004,.0002,d)*(a < hw)); c = mix(c,lip2,.85*S(.0016,-.0010,-d-lo_)*S(.0003,-.0005,d)*(a < hw*.86)); return mix(c,rgb("ffd9cc"),.7*g2(mx+.0012,d+.0027*k,.0036,.0009))
+        if speech.is_speech(kind): return speech.paint(c,mx,y,kind,my,dict(ink=soft*.72,lip=lip,lip2=lip2,deep=deep,tongue=tongue,teeth=teeth,shade=shade))
         if kind in ("calm","soft","frown","flat"):
             cv, hw = {"calm":(5.4,.0245),"soft":(9.5,.0255),"frown":(-7.5,.0185),"flat":(.4,.0170)}[kind]; ln = cv*mx*mx-(.0008 if cv > 1 else 0); c = lips(c,ln,.0128); th = w*(1.15-.80*(a/hw)**2); c = put(c,soft*.72,(a < hw)&(np.abs(dy-ln) < th*np.sqrt(1+(2*cv*mx)**2)))
             c = mix(c,shade,.75*g2(mx,dy+.0112,.0046,.0010)); return c

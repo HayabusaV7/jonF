@@ -15,6 +15,9 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | T | Plain or textured |
 | F | Slow motion |
 | E | Shows the next face |
+| Q | They talk (only characters with speech, so far the Scout) |
+| N | Tears the clothes one step further (so far the Scout) |
+| X | Shows only the bones, press again to go back (so far the Scout) |
 | B | Blood on or off. Off at first, and remembered |
 | H / G | Hop / stretch the arms |
 | R | Put everyone back together |

@@ -110,6 +110,7 @@ void AJfFighter::BeginPlay()
 	// the slow part of the first cut is done here instead, so no swing makes the game hitch
 	FJfMesh Warm;
 	JfCutter::ReadPose(Body, *Info, Warm, Welds);
+	HideParts();
 }
 void AJfFighter::Tick(float Dt)
 {
@@ -256,6 +257,7 @@ void AJfFighter::Restore()
 	bWhole = true;
 	Displaced.Reset();
 	Taken.Reset();
+	Harmed.Reset();
 	HideParts();
 	ClipLeft = 0;
 	Lean = LeanV = FVector2D::ZeroVector;
@@ -421,6 +423,7 @@ void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& R
 	FullSize = J->Pose.Slot.Num();
 	J->Sewn = JfCutter::Sewn(Body); // the first pose makes it
 	J->Taken = Taken;
+	J->Asleep = Asleep();
 	for (AJfGarment* G : Wear)
 		if (IsValid(G) && G->OnBody()) G->Current(T, J->More.AddDefaulted_GetRef());
 	for (auto& K : Info->Bones)

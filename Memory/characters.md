@@ -67,3 +67,10 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-30: A cloak wraps in front of the arm at upper arm height, so a light blade stops at the skin there. Test a cloak cut where nothing lies behind it.
 - 2026-12-30: Cloth that crosses itself in a fold turns into a black patch in Unreal, because one looks at the back of a wall and the ink shell covers it. `folded()` in `Tools/shared/ink.py` finds those spots and takes their ink away. A distance rule misses deep folds.
 - 2026-12-30: Test ink by imitating the Unreal shell on the exported FBX: back faces only, pushed out along the normal. The normal Blender picture does not show the fault.
+- 2026-12-30: Before you chase a last centimeter, compare the drawings with each other. A 45 degree view and the 225 degree view must be mirror images. Hers differ by up to 5 cm, so no model can match both.
+- 2026-12-30: Fine models can lose half their triangles unseen. Keep cloth within 5 cm of the underwear at full detail, or it lets underwear through when she bends.
+- 2026-12-30: A smoothing step that runs a fixed number of rounds changes the shape when the mesh gets coarser. Tie the rounds to the number of triangles.
+- 2026-12-30: Take a closed wedge out of a closed garment and it stays closed. That is how damage states are made, so a blade can cut every state.
+- 2026-12-30: Skin under clothes is left out of the game. Work that out against the badly torn clothes, or a tear shows a hole. `Tools/unreal/check_export.py` finds it.
+- 2026-12-30: Measure arms along the arm (length and thickness), not by outline. The pose on a sheet is never quite the same.
+- 2026-12-30: Bone ends: do not cut the bone meshes along with the body. A short tube on the smaller piece, placed where the bone line meets the painted cut face, looks right and costs nothing.

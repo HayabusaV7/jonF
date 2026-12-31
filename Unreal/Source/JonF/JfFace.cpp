@@ -47,6 +47,9 @@ TSharedPtr<FJfFaceSet> FJfFaceSet::Load(const TSharedPtr<FJsonObject>& In)
 		M.Mouth = (int32)Mouths->GetNumberField(A[1]->AsString());
 		O->Moods.Add(M);
 	}
+	if (J.TryGetObjectField(TEXT("speech"), Q))
+		for (const auto& K : (*Q)->Values) O->Speech.Add(FString(K.Key), (int32)K.Value->AsNumber());
+	J.TryGetStringArrayField(TEXT("lines"), O->Lines);
 	for (const auto& K : J.GetObjectField(TEXT("acts"))->Values)
 	{
 		TArray<FAct>& L = O->Acts.Add(FString(K.Key));
@@ -78,6 +81,7 @@ void FJfFace::Feel(const FString& Act)
 	Queue = *A;
 	Rank = R;
 	bOut = Act == TEXT("cut");
+	if (bOut) Mouths.Reset();
 	if (R >= 3 && Blink < 0 && FMath::FRand() < .5f) Blink = 0; // a start makes her blink
 }
 void FJfFace::Show(int32 Mood, float Seconds)
@@ -96,7 +100,60 @@ void FJfFace::Reset()
 	Rank = 0;
 	Blink = -1;
 	Quiet = 0;
+	Mouths.Reset();
 	Head = HeadV = Gaze = FVector2D::ZeroVector;
+}
+/** The mouth for the letters at i, and how many letters it covers. Rough, but it reads as speech. A recorded voice can bring its own timing later. */
+static const TCHAR* JfMouth(const FString& T, int32 i, int32& Used, float& Long)
+{
+	const TCHAR C = T[i], N = i + 1 < T.Len() ? T[i + 1] : TEXT(' ');
+	Used = 1;
+	Long = 1;
+	auto Pair = [&](TCHAR A, TCHAR B) { return C == A && N == B; };
+	if (Pair('t', 'h') || Pair('n', 'g') || Pair('l', 'l') || Pair('t', 't')) return Used = 2, TEXT("L");
+	if (Pair('o', 'o') || Pair('o', 'u') || Pair('w', 'h')) return Used = 2, Long = 1.4f, TEXT("U");
+	if (Pair('e', 'e') || Pair('e', 'a')) return Used = 2, Long = 1.4f, TEXT("E");
+	if (Pair('s', 'h') || Pair('c', 'h')) return Used = 2, TEXT("U");
+	switch (C)
+	{
+	case 'a': return Long = 1.3f, TEXT("A");
+	case 'e': return Long = 1.1f, TEXT("E");
+	case 'i': case 'y': return Long = 1.1f, TEXT("I");
+	case 'o': return Long = 1.3f, TEXT("O");
+	case 'u': case 'w': case 'q': return TEXT("U");
+	case 'm': case 'b': case 'p': return TEXT("Rest");
+	case 'f': case 'v': return TEXT("F");
+	case 'l': case 't': case 'd': case 'n': return Long = .7f, TEXT("L");
+	case 's': case 'z': case 'c': case 'x': case 'j': return Long = .8f, TEXT("I");
+	case '.': case '!': case '?': return Long = 5, TEXT("Rest");
+	case ',': case ';': case ':': return Long = 3, TEXT("Rest");
+	default: return nullptr; // spaces, k, g, h and r keep the mouth as it is
+	}
+}
+void FJfFace::Say(const FString& Text, float Seconds)
+{
+	Mouths.Reset();
+	if (!Set || bOut || Set->Speech.IsEmpty()) return;
+	const FString T = Text.ToLower();
+	float All = 0;
+	for (int32 i = 0, Used = 1; i < T.Len(); i += Used)
+	{
+		float Long = .4f;
+		const TCHAR* Name = JfMouth(T, i, Used, Long);
+		const int32* Cell = Name ? Set->Speech.Find(Name) : nullptr;
+		if (!Cell && Name) continue;
+		if (!Cell) // a silent letter only makes the last mouth last longer
+		{
+			if (Mouths.Num()) Mouths.Last().Seconds += .4f, All += .4f;
+			continue;
+		}
+		if (Mouths.Num() && Mouths.Last().Cell == *Cell)
+			Mouths.Last().Seconds += Long * .6f, All += Long * .6f;
+		else
+			Mouths.Add({*Cell, Long}), All += Long;
+	}
+	const float Scale = Seconds > 0 && All > 0 ? Seconds / All : .085f;
+	for (FMouth& M : Mouths) M.Seconds *= Scale;
 }
 const FString& FJfFace::Mood() const
 {
@@ -108,6 +165,14 @@ void FJfFace::Step(float Dt, const FVector2D& Dir, float Far, float Loose)
 	if (!Set || bOut) return;
 	Quiet += Dt;
 	FarOff = Far;
+	for (float Left = Dt; Mouths.Num() && Left > 0;) // a slow frame may skip a mouth, so the sentence never falls behind the voice
+	{
+		const float Use = FMath::Min(Left, Mouths[0].Seconds);
+		Mouths[0].Seconds -= Use;
+		Left -= Use;
+		if (Mouths[0].Seconds <= 0) Mouths.RemoveAt(0);
+		Quiet = 0;
+	}
 	if (Queue.Num())
 	{
 		Queue[0].Seconds -= Dt;
@@ -152,7 +217,7 @@ FLinearColor FJfFace::Cells() const
 {
 	const FJfFaceSet::FMood& M = Set->Moods[Now()];
 	const int32 Lid = Blink < 0 ? 0 : Blink < JfHalf ? 1 : Blink < JfHalf + JfShut ? 2 : 1, E = M.Eyes[Lid];
-	return FLinearColor(E, Set->Lids + E, Set->Iris + E, M.Mouth);
+	return FLinearColor(E, Set->Lids + E, Set->Iris + E, Mouths.Num() ? Mouths[0].Cell : M.Mouth);
 }
 FLinearColor FJfFace::Look() const
 {

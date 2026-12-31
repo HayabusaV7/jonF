@@ -8,5 +8,6 @@
  "friend": [["Surprised", 0.8], ["Worried", 3.4]],
  "hop": [["Smile", 6.0]],
  "bored": [["Bored", 1.6], ["Smile", 1.4]],
- "back": [["Wink", 1.4], ["Calm", 1.0]]
+ "back": [["Wink", 1.4], ["Calm", 1.0]],
+ "lines": ["I drew this map. Trust the map.", "Quiet. Something moved behind that wall.", "Shortcut? I never said it was safe.", "Stay close. I know the way."]
 }

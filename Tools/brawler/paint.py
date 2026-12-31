@@ -57,7 +57,8 @@ def make_face(P):
         c[(np.abs(x-.0008) < .0017)&(np.abs(y-1.6372-up_n) < .0010)] = sk("cc7c62"); c[(np.abs(x+.0010) < .0016)&(np.abs(y-1.6425-up_n) < .0016)] = LT
         ex, ey, t, b = eye(x,y); ins = (np.abs(ex) < w_)&(ey < t)&(ey > b)&~shut(x); c[ins] = rgb("fffaf4"); c[ins&(ey > t-.0050)] = rgb("cdbfe0")
         mx = x-.0008; my = P.get("mouth_y",1.6200)
-        if mouth == "calm" or E and mouth in ("laugh","oh","grit","soft","frown","flat"): c = mouth_c(c,mx,y-my,mouth)
+        if str(mouth).startswith("say_"): import speech; c = speech.paint(c,mx,y,mouth,my,dict(ink=rgb("6e1f28"),lip=LIP[0],lip2=LIP[1],deep=rgb("6b1a28"),tongue=rgb("e0706a"),teeth=rgb("fffdf6"),shade=SD),.0010)
+        elif mouth == "calm" or E and mouth in ("laugh","oh","grit","soft","frown","flat"): c = mouth_c(c,mx,y-my,mouth)
         elif mouth == "grin":
             hw = .0138; q = np.clip(1-(mx/hw)**2,0,1); ml = y-my-16*mx**2-.08*mx*(mx > 0); up = ml < .0022*q**.4; lo = ml > -.0074*q**.6; m = (np.abs(mx) < hw)&up&lo; edge = (np.abs(mx) < hw+.0012)&(ml < .0022*q**.4+.0015)&(ml > -.0074*q**.6-.0015)
             lip = (np.abs(mx) < hw+.0004)&(((ml > .0022*q**.4+.0010)&(ml < .0022*q**.4+.0040*q**.7-.0011*np.exp(-(mx/.0026)**2)))|((ml < -.0074*q**.6-.0010)&(ml > -.0074*q**.6-.0044*q**.8))); c[lip] = rgb("d9584f"); c[lip&(ml < 0)&(np.abs(mx+.001) < .0034)&(ml < -.0100)] = rgb("f59a88"); c[edge] = rgb("6e1f28"); c[m] = rgb("fffdf6"); c[m&(np.abs(ml+.0028) < .0005)] = rgb("d8cad2"); c = c
@@ -107,10 +108,10 @@ BIG, TILE, FR = (2.48,1.62+max(UP,0),-.62,-.05), (.128,.128,0,0), (.240,.340,-.1
 BASE = {"Skin":(skin_c,BIG,.0050),"Under":(cloth("efe6d8","ffffff","cbbfae"),TILE,.005),"EarIn":(earin,(.24,.24,-.12,-.12),.0055),"Brass":(flatc("e5a93a","ffe79a"),TILE,.005),"Steel":(cloth("a9b6c9","dfe8f5","8795ad"),TILE,.005),"Wrap":(cloth("e9dcc2","fff6df","bfae8f"),TILE,.005)}
 def spec(P):
     f, l, i = make_face(P); S_ = dict(BASE); S_.update({"Face":face_spec(f),"Lids":face_spec(l),"Iris":face_spec(i),"Hair":(hair_c(P["hair"]),(.192,.640,0,0),.0050)}); S_.update({"Fur":(fur_c(*P["fur"]),TILE,.005)} if "fur" in P else {}); S_.update(P["tex"]); return S_
-def image(e):
+def image(e, wide=None):                                  # wide: this many pixels across instead of the usual number
     if len(e) == 4:                                       # smooth edges: the mean of several spots inside every pixel. See-through stays yes or no
-        f, (w, h, x0, y0), px, n = e; W_, H_ = int(round(w/px)), int(round(h/px)); q = [(k+.5)/n for k in range(n)]; c = 0
+        f, (w, h, x0, y0), px, n = e; W_, H_ = wide or int(round(w/px)), int(round(h/px)); q = [(k+.5)/n for k in range(n)]; c = 0
         for a in q:
             for b in q: X, Y = np.meshgrid((np.arange(W_)+a)/W_*w+x0,(np.arange(H_)+b)/H_*h+y0); c = c+np.clip(f(X,Y),0,1)
         c = c/n/n; c = c if c.shape[2] == 3 else np.dstack([c[...,:3],c[...,3] >= .5]); return Image.fromarray((c[::-1]*255+.5).astype(np.uint8))
-    f, (w, h, x0, y0), px = e; W_, H_ = int(round(w/px)), int(round(h/px)); X, Y = np.meshgrid((np.arange(W_)+.5)/W_*w+x0,(np.arange(H_)+.5)/H_*h+y0); c = np.clip(f(X,Y),0,1); return Image.fromarray((c[::-1]*255+.5).astype(np.uint8))
+    f, (w, h, x0, y0), px = e; W_, H_ = wide or int(round(w/px)), int(round(h/px)); X, Y = np.meshgrid((np.arange(W_)+.5)/W_*w+x0,(np.arange(H_)+.5)/H_*h+y0); c = np.clip(f(X,Y),0,1); return Image.fromarray((c[::-1]*255+.5).astype(np.uint8))

@@ -25,7 +25,11 @@ def mask(turn):
 def edge(m): e=m&~nd.binary_erosion(m); e[LIM-6:]=0; return e
 for v,l in V.items():
     turn=-int(l[1:]); a=np.asarray(ref(sh,v)).astype(int); r=np.abs(a-np.array([222,212,208])).max(-1); bg=np.median(a[190:240,60:110].reshape(-1,3),0) if 0 else None
-    k=r>34; f_=nd.binary_fill_holes(k)&~k; q,c=nd.label(f_); c0=np.median(np.r_[a[178:200,240:300].reshape(-1,3)[np.abs(a[178:200,240:300].reshape(-1,3)-215).max(-1)>0]],0); far=nd.median(np.abs(a-c0).max(-1),q,range(1,c+1)); z_=nd.sum(f_,q,range(1,c+1)); k=nd.binary_opening(k|np.isin(q,[i+1 for i in range(c) if far[i]>9 or z_[i]<300]),iterations=1); L,n=nd.label(k); k=L==1+np.argmax(nd.sum(k,L,range(1,n+1))); g=mask(turn); e1,e2=edge(k),edge(g); d1=nd.distance_transform_edt(~e1); d2=nd.distance_transform_edt(~e2); A=d2[e1]*CM; B=d1[e2]*CM; al=np.r_[A,B]; res[v]=(al.mean(),np.percentile(al,95),al.max())
+    k=r>34; f_=nd.binary_fill_holes(k)&~k; q,c=nd.label(f_); c0=np.median(np.r_[a[178:200,240:300].reshape(-1,3)[np.abs(a[178:200,240:300].reshape(-1,3)-215).max(-1)>0]],0); far=nd.median(np.abs(a-c0).max(-1),q,range(1,c+1)); z_=nd.sum(f_,q,range(1,c+1)); k=nd.binary_opening(k|np.isin(q,[i+1 for i in range(c) if far[i]>9 or z_[i]<300]),iterations=1); L,n=nd.label(k); k=L==1+np.argmax(nd.sum(k,L,range(1,n+1))); g=mask(turn); e1,e2=edge(k),edge(g); d1=nd.distance_transform_edt(~e1); d2=nd.distance_transform_edt(~e2); A=d2[e1]*CM; B=d1[e2]*CM; al=np.r_[A,B]; bad=[(int(x),int(y),round(float(q),1),'drawing') for y,x,q in zip(*np.where(e1),A) if q>1.2]+[(int(x),int(y),round(float(q),1),'model') for y,x,q in zip(*np.where(e2),B) if q>1.2]; spots=[]
+    for x,y,q,w_ in sorted(bad,key=lambda b:-b[2]):
+        if all(abs(x-c[0])+abs(y-c[1])>28 for c in spots): spots.append((x,y,q,w_))
+    if '-v' in arg: print('   over 1.2 cm:',[(w_,round((x-330)/PX,3),round(1.580+(528-y)/PX,3),q) for x,y,q,w_ in spots])
+    res[v]=(al.mean(),np.percentile(al,95),al.max())
     y1,x1=np.where(e1); w=(k&~g); o=np.full((700,660,3),235,np.uint8); o[k&g]=(200,200,205); o[k&~g]=(255,150,90); o[g&~k]=(90,150,255); o[LIM:]=235; im=o[150:560].copy(); cv2.putText(im,f'{v} {al.mean():.2f} / {np.percentile(al,95):.2f} / {al.max():.2f}',(8,24),0,.7,(0,0,0),2); tiles.append(im)
 for v,r in res.items(): print(f'{v:8s} mean {r[0]:.2f} p95 {r[1]:.2f} max {r[2]:.2f}')
 tiles.append(np.full_like(tiles[0],235)); C=np.vstack([np.hstack(tiles[:4]),np.hstack(tiles[4:])]); Image.fromarray(C).save(arg[3])

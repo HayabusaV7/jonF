@@ -144,12 +144,60 @@ void AJfFighter::HangOn(const TArray<FJfLoose>& Things, const TArray<AJfPiece*>&
 		H->Release(Push, (FVector::UpVector ^ Along) * 60);
 	}
 }
+/** Parts that are in the mesh but not in use: the other damage states of what she wears, and her bones. */
+TArray<bool> AJfFighter::Asleep() const
+{
+	TArray<bool> O;
+	if (!Info) return O;
+	O.SetNumZeroed(Info->Parts.Num());
+	for (int32 p = 0; p < O.Num(); ++p) O[p] = Info->Parts[p].bInside;
+	for (const auto& D : Info->Damage)
+	{
+		const int32 Now = FMath::Min(Harmed.IsValidIndex(D.Key) ? (int32)Harmed[D.Key] : 0, D.Value.Num() - 1);
+		for (int32 k = 0; k < D.Value.Num(); ++k) O[D.Value[k]] = k != Now;
+	}
+	return O;
+}
+void AJfFighter::Harm(int32 Layer, int32 State)
+{
+	const TArray<int32>* Row = Info ? Info->Damage.Find(Layer) : nullptr;
+	if (!Row || !bWhole || !Row->Num() || (Taken.IsValidIndex((*Row)[0]) && Taken[(*Row)[0]])) return;
+	Harmed.SetNumZeroed(Info->Layers.Num());
+	const uint8 Next = (uint8)FMath::Clamp(State, 0, Row->Num() - 1);
+	if (Harmed[Layer] == Next) return;
+	Harmed[Layer] = Next;
+	bCloud = false;
+	Plan.Reset(); // a cut that was worked out before belongs to the old state
+	Body->bPauseAnims = false;
+	HideParts();
+}
+void AJfFighter::Batter(const FVector& At, const FVector& Way)
+{
+	FJfHit H;
+	const FVector D = Way.GetSafeNormal();
+	if (!Info || !Info->Damage.Num() || !bWhole || !Trace(At - D * 25, D, H)) return;
+	const int32 L = Info->Parts.IsValidIndex(H.Part) ? Info->Parts[H.Part].Layer : -1;
+	if (L >= 0) Harm(L, (Harmed.IsValidIndex(L) ? Harmed[L] : 0) + 1);
+}
+void AJfFighter::Xray(bool bOn)
+{
+	bXray = bOn && Info && Info->Parts.ContainsByPredicate([](const FJfPart& P) { return P.bInside; });
+	HideParts();
+}
+void AJfFighter::HarmAll()
+{
+	if (!Info) return;
+	int32 Most = 0;
+	for (uint8 h : Harmed) Most = FMath::Max(Most, (int32)h);
+	for (const auto& D : Info->Damage) Harm(D.Key, Most >= 2 ? 0 : Most + 1);
+}
 /** Tells the materials which parts the body itself no longer draws. 22 parts fit in each number. */
 void AJfFighter::HideParts()
 {
 	float Bits[12] = {0};
-	for (int32 p = 0; p < FMath::Min(Taken.Num(), 264); ++p)
-		if (Taken[p]) Bits[p / 22] += (float)(1 << (p % 22));
+	const TArray<bool> Off = Asleep();
+	for (int32 p = 0; p < FMath::Min(Off.Num(), 264); ++p)
+		if (bXray && bWhole ? !Info->Parts[p].bInside : Off[p] || (Taken.IsValidIndex(p) && Taken[p])) Bits[p / 22] += (float)(1 << (p % 22));
 	bool bThere = true;
 	auto Tell = [&](UMaterialInstanceDynamic* L)
 	{

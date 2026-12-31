@@ -80,6 +80,25 @@ TSharedPtr<FJfInfo> FJfInfo::Load(const FString& Name)
 	}
 	else
 		UE_LOG(LogTemp, Warning, TEXT("JonF: %s has no layer table. Run Tools/unreal/layer_data.py on her parts list"), *Name);
+	const TSharedPtr<FJsonObject>* Torn = nullptr;
+	if (J->TryGetObjectField(TEXT("damage"), Torn))
+		for (const auto& K : (*Torn)->Values)
+			for (int32 k = 0; k < O->Layers.Num(); ++k)
+			{
+				if (O->Layers[k].Name != FString(K.Key)) continue;
+				TArray<int32>& Row = O->Damage.Add(k);
+				for (const TSharedPtr<FJsonValue>& V : K.Value->AsArray())
+				{
+					const int32 p = (int32)V->AsNumber();
+					if (!O->Parts.IsValidIndex(p)) continue;
+					O->Parts[p].State = Row.Num();
+					Row.Add(p);
+				}
+			}
+	const TArray<TSharedPtr<FJsonValue>>* Inside = nullptr;
+	if (J->TryGetArrayField(TEXT("bones_inside"), Inside))
+		for (const TSharedPtr<FJsonValue>& V : *Inside)
+			if (O->Parts.IsValidIndex((int32)V->AsNumber())) O->Parts[(int32)V->AsNumber()].bInside = true;
 	for (const TSharedPtr<FJsonValue>& V : J->GetArrayField(TEXT("bones")))
 		O->Bones.Emplace(V->AsObject()->GetStringField(TEXT("name")), (float)V->AsObject()->GetNumberField(TEXT("radius")));
 	O->Face = FJfFaceSet::Load(J);

@@ -56,7 +56,7 @@ hp = lambda p: (V(*p)-HC0)*HS+HC
 uh = lambda q: (np.asarray(q)-HC)/HS+HC0
 J.update({"Hips":V(0,y(.545),-.018),"Spine":V(0,y(.590),-.014),"Spine1":V(0,y(.650),.000),"Spine2":V(0,y(.712),-.006),"Neck":V(0,y(.822),-.020),"Head":V(0,y(.860),-.014),
  "UpLeg":V(.0560*T*SH["hips"],y(.512),-.010),"Leg":V(legc(.288),y(.288),legz(.288)+.004),"Foot":V(legc(.050),y(.050),legz(.050)),"ToeBase":V(legc(.050)+.010,.020,.070),"Shoulder":V(.018,y(.806),-.018),"Arm":V(.0730*T*SH["shoulders"],y(.8005),-.020)})
-J["Arm"][1] -= FIT.get("arm_down",0); J["Shoulder"][1] -= FIT.get("arm_down",0)*.6; J["ForeArm"] = J["Arm"]+d1*.262; J["Hand"] = J["ForeArm"]+d2*.232
+J["Arm"][1] -= FIT.get("arm_down",0); J["Shoulder"][1] -= FIT.get("arm_down",0)*.6; _AL = FIT.get("arm_len",(.262,.232)); J["ForeArm"] = J["Arm"]+d1*_AL[0]; J["Hand"] = J["ForeArm"]+d2*_AL[1]          # arm_len: upper arm and forearm
 HK = .94*FIT.get("hand",1)                                # small hands, as the sheets ask
 H = lambda a, b, c: J["Hand"]+(S.hx*a+S.hz*b+S.hn*c)*HK
 S.H = H; S.HS, S.HC = HS, HC
@@ -157,7 +157,7 @@ def d_trunk(P):
     t = ss(.552,.464,U(P[...,1])); d = d*(1-t)+d_leg(P)*t                                                               # hips turn into legs over a hand's width, so there is no ledge
     return under(P, d, d_glute(P))
 def d_body(P): return sm(d_trunk(P), d_arm(P), .022)
-_hs = FIT.get("hand_soft",(.004,.0042)); _wr = lambda a: float(_ak(2+a/.232))+.0005
+_hs = FIT.get("hand_soft",(.004,.0042)); _wr = lambda a: float(_ak(2+a/_AL[1]))+.0005
 def d_hand(P):
     d = path(P, [(H(-.030,0,0),.0172),(H(.008,-.001,0),.0195)], .01) if "arm" not in FIT else path(P, [(J["Hand"]-d2*.052,_wr(-.052)),(J["Hand"]-d2*.022,_wr(-.022)),(H(.012,-.001,0),.0190)], .02)          # with her own arm curve the hand starts at exactly that thickness, so no ring shows at the wrist
     for n, (b, L) in FING.items(): d = sm(d, cone(P, H(.012,b*.62,0), J[f"Hand{n}1"], .0138, .0112), .011) if "arm" not in FIT else sm(d, cone(P, H(.022,b*.55,0), J[f"Hand{n}1"], .0128, .0110), .016)
@@ -175,7 +175,7 @@ def d_ear(P):                                            # separate part, so ani
     if _FC.get("ear_drawn"):                                # a human ear cut from its drawn outline (z, y): a rounded slab that stands out a little more toward the back and the top
         Q = (P-HC)/HS+HC0; z, h = Q[...,2].astype(np.float64), Q[...,1].astype(np.float64); L = np.asarray(_FC["ear_drawn"],float); d2 = np.full(z.shape,1e9); ins = np.zeros(z.shape,bool)
         for a, b in zip(L,np.roll(L,-1,0)): e = b-a; t = np.clip(((z-a[0])*e[0]+(h-a[1])*e[1])/(e@e),0,1); d2 = np.minimum(d2,np.hypot(z-a[0]-t*e[0],h-a[1]-t*e[1])); ins ^= ((a[1] > h) != (b[1] > h))&(z < (b[0]-a[0])*(h-a[1])/(b[1]-a[1] if b[1] != a[1] else 1)+a[0])
-        d2 = np.where(ins,-d2,d2); lobe = np.minimum(h-1.6580,0); n = (Q[...,0]-(.0742+.43*np.maximum(-.014-z,0)+.05*np.maximum(h-1.658,0)+.36*lobe))/1.08; bowl = .0030*ss(.0055,.0100,-d2); r = .0036; u, w = d2+r, np.where(n > 0,n+bowl-.0040-.06*lobe,-n-.0060)+r; return ((np.hypot(np.maximum(u,0),np.maximum(w,0))+np.minimum(np.maximum(u,w),0)-r)*HS).astype(np.float32)
+        d2 = np.where(ins,-d2,d2); lobe = np.minimum(h-1.6580,0); n = (Q[...,0]-(.0742+_FC.get("ear_out",.43)*np.maximum(-.014-z,0)+.05*np.maximum(h-1.658,0)+.36*lobe))/1.08; bowl = .0030*ss(.0055,.0100,-d2); r = .0036; u, w = d2+r, np.where(n > 0,n+bowl-.0040-.06*lobe,-n-.0060)+r; return ((np.hypot(np.maximum(u,0),np.maximum(w,0))+np.minimum(np.maximum(u,w),0)-r)*HS).astype(np.float32)
     Q = (P-HC)/HS+HC0+V(_FC.get("ear",0),0,0); e = ell(Q, V(.0800,1.6620,-.0260), V(.0085,.0255,.0160), rz(-.20)); return smx(e, -ell(Q, V(.0885,1.6640,-.0215), V(.0060,.0165,.0100), rz(-.20)), .004)*HS
 def d_scalp(P): Q = (P-HC)/HS+HC0; return sm(ell(Q, V(0,1.712,-.0135), V(.0880,.1050,.0985)), ell(Q, V(0,1.690,-.030), V(.0860,.0800,.0830)), .02)*HS
 
