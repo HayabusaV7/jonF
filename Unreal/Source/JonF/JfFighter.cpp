@@ -180,6 +180,20 @@ float AJfFighter::SetWall(const FVector& At, const FVector& Way, float Half)
 	}
 	return Deep;
 }
+void AJfFighter::SetLight(const FVector& Way, const FLinearColor& Key, const FLinearColor& Fill)
+{
+	for (int32 i = 0; i < 8; ++i)
+		if (UMaterialInstanceDynamic* L = Looks[i].Get(); L && i != 5) // what glows keeps its own color
+		{
+			L->SetVectorParameterValue(TEXT("KeyWay"), FLinearColor(Way.X, Way.Y, Way.Z, 0));
+			L->SetVectorParameterValue(TEXT("KeyTint"), Key);
+			L->SetVectorParameterValue(TEXT("FillTint"), Fill);
+		}
+	for (const TObjectPtr<AJfPiece>& P : Pieces)
+		if (IsValid(P))
+			for (const TObjectPtr<UMaterialInstanceDynamic>& C : P->CapLooks)
+				if (C) C->SetVectorParameterValue(TEXT("KeyTint"), Key);
+}
 void AJfFighter::NoWall()
 {
 	if (bWall && Info)

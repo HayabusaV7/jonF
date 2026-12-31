@@ -2,6 +2,38 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.26",
+      "date": "2026-12-31",
+      "title": "Level 0: The Two Moons",
+      "changes": [
+        {
+          "type": "added",
+          "text": "The first real place in the game: a small tavern with a fireplace, a bar, a round moon window and moonlight falling through the windows. The Brawler, the Smith and the Scout are in it.",
+          "for_ai": "Tools/world/tavern.py makes 106 meshes and places 385, each with a label and what holds it up. Tools/unreal/import_tavern.py builds /Game/JonF/Maps/L00_Tavern. Start it with Play_Tavern.bat."
+        },
+        {
+          "type": "added",
+          "text": "Characters take on the light around them: warm by the fire, cool in the moonlight. Fire and lanterns flicker.",
+          "for_ai": "AJfRoom sets KeyWay, KeyTint and FillTint on the toon materials. Put one in every level that has its own light."
+        },
+        {
+          "type": "added",
+          "text": "Ink lines and softer light steps on the whole room, so it matches the characters.",
+          "for_ai": "M_JF_Ink_Pass, made by toon_pass() in import_tavern.py."
+        },
+        {
+          "type": "added",
+          "text": "Press L to go to the next level. For now that is the tavern and the test yard.",
+          "for_ai": "AJfPlayer::NextLevel. This is the start of the level menu (DEV-1), not the menu itself."
+        },
+        {
+          "type": "added",
+          "text": "A tour camera that takes pictures of a level and measures its speed. The tavern runs at about 110 frames per second at 1600x900 on the owner's PC.",
+          "for_ai": "-JfTour=stills, film or check. 7.5 to 9 ms on the graphics card. Light is live (Lumen). A baked version (GFX-1) is not made yet."
+        }
+      ]
+    },
+    {
       "version": "0.1.25",
       "date": "2026-12-31",
       "title": "Getting into a pose",

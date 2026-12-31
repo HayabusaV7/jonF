@@ -40,3 +40,8 @@
 | 2026-12-30 | Characters are built reference first: design sheet, then body, face and hair sheets and 360 videos, then fit the model to the outlines and measure it. See `Skills/reference-to-model/SKILL.md` | Owner asked for it for body, face and hair, and said "Let's turn this into a skill as I like the results" |
 | 2026-12-30 | Revamp: the Brawler and the Smith get new design sheets and are rebuilt with `Skills/reference-to-model`, hair included. Smooth paint like the Scout replaces strong pixels on characters | Owner: "redo the current models to be more like so with ref sheets and videos. Same with hair. We are revamping." |
 | 2026-12-30 | The new design sheets of the Brawler and the Smith are approved: `Tools/brawler/references/design.webp` and `Tools/smith/references/design.webp`. Both are rebuilt from their sheets: body, face, hair, then clothes | Owner: "Yes you may" |
+| 2026-12-31 | The tavern `L00_Tavern` is level 0 and the test room for now | Owner |
+| 2026-12-31 | Level 0 uses live light (Lumen). A baked version comes later | Claude's choice. GFX-1 asks for both |
+| 2026-12-31 | After a deadly slice the main body keeps doing its animation for a random 1 to 4 seconds, slows down, stumbles, then the knees give out. Every deadly slice, and it does no damage | Owner: "To replicate the body not realizing it died" |
+| 2026-12-31 | Claude's Unreal copy lives in `D:\JonF_Claude`, and its editor may stay open while Claude works. Only one Unreal of Claude's at a time, because another agent has its own open | Owner picked both to save time |
+| 2026-12-31 | Tests are shown rough and early. Characters and levels get full polish first. Several helpers at once only for big jobs | Owner picked it |

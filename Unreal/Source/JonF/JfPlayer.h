@@ -38,6 +38,14 @@ public:
 	void NextFace();
 	void Talk();
 	void Tear();
+	/** Goes to the next level in the list. The start of the level menu (DEV-1). */
+	void NextLevel();
+	/** Shows a line at the top of the screen for a moment. */
+	void Say(const FString& Text)
+	{
+		Note = Text;
+		NoteLeft = 3;
+	}
 	void XrayAll();
 	bool bAim = false, bBall = false, bPlain = false, bSlow = false, bFilm = false;
 	float AimAngle = 0;
@@ -106,5 +114,7 @@ private:
 	void AutoTest();
 	/** Records a physics film of one person, picture by picture, in JfFilm.cpp: -JfFilm=Brawler */
 	void Film(const FString& Who);
+	/** Flies through the room in AJfRoom and saves pictures: -JfTour=stills or -JfTour=film */
+	void Tour(const FString& Kind);
 	int32 Frame = -1;
 };

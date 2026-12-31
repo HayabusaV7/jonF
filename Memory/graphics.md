@@ -11,3 +11,6 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-29: Unreal: ink lines are a second copy of the mesh, pushed out along the normals, showing only its back faces.
 - 2026-12-31: Anything that looks up a place in the world and keeps it for a few frames must be carried along with the body, or a jump tears it. Cloth did this wrong.
 - 2026-12-31: To record the game, use FScreenshotRequest with OnScreenshotCaptured. Reading the viewport in Tick gives black pictures.
+- 2026-12-31: Thick fog light turns windows white, because it adds up outside. Painted light beams look better and cost almost nothing.
+- 2026-12-31: A change sent into an open editor took 35 seconds. Starting Unreal for it took 4 to 5 minutes.
+- 2026-12-31: Always check the time of a picture before judging it. A failed run leaves the old ones in place.

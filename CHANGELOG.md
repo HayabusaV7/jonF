@@ -2,6 +2,25 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.26: Level 0: The Two Moons
+_2026-12-31_
+
+**Added**
+
+- The first real place in the game: a small tavern with a fireplace, a bar, a round moon window and moonlight falling through the windows. The Brawler, the Smith and the Scout are in it.
+- Characters take on the light around them: warm by the fire, cool in the moonlight. Fire and lanterns flicker.
+- Ink lines and softer light steps on the whole room, so it matches the characters.
+- Press L to go to the next level. For now that is the tavern and the test yard.
+- A tour camera that takes pictures of a level and measures its speed. The tavern runs at about 110 frames per second at 1600x900 on the owner's PC.
+
+**Notes for AI models**
+
+- Tools/world/tavern.py makes 106 meshes and places 385, each with a label and what holds it up. Tools/unreal/import_tavern.py builds /Game/JonF/Maps/L00_Tavern. Start it with Play_Tavern.bat.
+- AJfRoom sets KeyWay, KeyTint and FillTint on the toon materials. Put one in every level that has its own light.
+- M_JF_Ink_Pass, made by toon_pass() in import_tavern.py.
+- AJfPlayer::NextLevel. This is the start of the level menu (DEV-1), not the menu itself.
+- -JfTour=stills, film or check. 7.5 to 9 ms on the graphics card. Light is live (Lumen). A baked version (GFX-1) is not made yet.
+
 ## 0.1.25: Getting into a pose
 _2026-12-31_
 

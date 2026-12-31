@@ -27,6 +27,7 @@ AJfPlayer::AJfPlayer()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	GetCapsuleComponent()->InitCapsuleSize(30, 88);
+	SpawnCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 	Eye = CreateDefaultSubobject<UCameraComponent>(TEXT("Eye"));
 	Eye->SetupAttachment(GetCapsuleComponent());
 	Eye->SetRelativeLocation(FVector(0, 0, 66));
@@ -106,6 +107,13 @@ void AJfPlayer::SetupPlayerInputComponent(UInputComponent* In)
 	In->BindKey(EKeys::Q, IE_Pressed, this, &AJfPlayer::Talk);
 	In->BindKey(EKeys::N, IE_Pressed, this, &AJfPlayer::Tear);
 	In->BindKey(EKeys::X, IE_Pressed, this, &AJfPlayer::XrayAll);
+	In->BindKey(EKeys::L, IE_Pressed, this, &AJfPlayer::NextLevel);
+}
+void AJfPlayer::NextLevel()
+{
+	static const TArray<FString> Levels = {TEXT("L00_Tavern"), TEXT("Slash_Test")};
+	const int32 i = Levels.IndexOfByKey(UGameplayStatics::GetCurrentLevelName(this));
+	UGameplayStatics::OpenLevel(this, FName(TEXT("/Game/JonF/Maps/") + Levels[(i + 1) % Levels.Num()]));
 }
 void AJfPlayer::Forward(float V)
 {
@@ -484,7 +492,7 @@ void AJfHud::DrawHUD()
 						TEXT("Hold left click, then let go: heavy slash, cuts through everything"),
 						TEXT("Hold right click: slow down and aim a heavy cut, then left click"),
 						TEXT("1 sword   2 foam ball   T plain or textured   F slow motion   B blood on or off"),
-						TEXT("H hop   G stretch   E next face   Q talk   N tear   X bones   R put them back together   WASD move   Space jump")};
+						TEXT("H hop   G stretch   E next face   Q talk   N tear   X bones   L next level   R put them back together   WASD move   Space jump")};
 	float Y = H - 150 * S;
 	for (const TCHAR* X : L)
 	{
@@ -524,7 +532,11 @@ void AJfGameMode::Tick(float Dt)
 							 FParse::Param(FCommandLine::Get(), TEXT("JfStress"));
 	static FString Star;
 	static const bool bFilm = FParse::Value(FCommandLine::Get(), TEXT("JfFilm="), Star);
-	if (bFilm)
+	static FString Trip;
+	static const bool bTour = FParse::Value(FCommandLine::Get(), TEXT("JfTour="), Trip);
+	if (bTour)
+		Tour(Trip);
+	else if (bFilm)
 		Film(Star);
 	else if (bTest)
 		AutoTest();

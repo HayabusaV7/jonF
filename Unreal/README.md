@@ -3,6 +3,7 @@
 Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner's PC. This folder holds its source code. Meshes, materials and levels are made by `Tools/unreal` and stay on the PC.
 
 ## Play the sword test
+- **Level 0, the tavern:** double-click `Play_Tavern.bat`.
 - **Without the editor:** double-click `Play_Slash_Test.bat` in `E:\Game Dev\JonF`. Alt+F4 closes it.
 - **In the editor:** open the project and press Play. Shift+F1 gives the mouse back, Esc stops.
 
@@ -21,6 +22,7 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | B | Blood on or off. Off at first, and remembered |
 | H / G | Hop / stretch the arms |
 | R | Put everyone back together |
+| L | Next level: tavern or test yard |
 | WASD, Space | Move, jump |
 
 ## Code
@@ -34,6 +36,8 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | `JfGarment`, `JfWear.cpp` | A cut garment on her, on a piece of her or on the floor, and the code that hangs it there |
 | `JfShape` | Everything a slash needs, worked out in the background: the cut, the clothes and the finished shapes |
 | `JfFace` | Eyes that follow things, blinking, head turns and moods. Moods and reactions come from her parts list, so new ones need no code |
+| `JfRoom` | One per level with its own light: lights the painted characters with the lamps around them, flickers fire, puts a soft shadow under feet |
+| `JfTour`, `JfFilm` | Cameras that take pictures and films by themselves |
 | `JfBlood` | The blood setting and a small cartoon splash |
 | `JfPlayer` | First-person sword and foam ball, on-screen help, and the self-test |
 
@@ -52,5 +56,7 @@ Add `-game -RenderOffscreen -JfTest` and it plays by itself and saves pictures i
 Add `-JfFace` as well and it only tests eyes and faces, about 50 seconds. Every mood is shown close up, then the player walks round her.
 
 Add `-JfFilm=Brawler` (or another name) for a physics film: one picture per frame in `Saved/JfFilm`, 30 per second, and `chapters.txt` with the start of each part. `-JfPart=wall` films only the parts with that word in their name. Test walls and pads are clear, so one sees what they do.
+
+Start `L00_Tavern` with `-JfTour=stills` for ten pictures and the time per frame, `-JfTour=check` to look for things that float, or `-JfTour=film` for a flight through the room.
 
 Add `-JfStress` for 14 quick slashes and five heavy cuts at each person before the normal test. Read the `JonF cut` lines after it: no cut should take the game longer than about 30 ms, and `waited` must stay 0.
