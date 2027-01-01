@@ -2,6 +2,38 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.31",
+      "date": "2027-01-01",
+      "title": "They found their voices",
+      "changes": [
+        {
+          "type": "added",
+          "text": "The Brawler, the Smith and the Scout can talk: 83 recorded lines. The Brawler is a cheeky London pit fighter, the Smith is dry and deadpan, the Scout is a sly Irish guide.",
+          "for_ai": "Texts and ElevenLabs voices in Tools/<who>/voice.json. Recorded with eleven_v4, several lines in one take, cut with Tools/audio/voices.py. Sounds S_<Who>_VO_<Id> are not in the repo."
+        },
+        {
+          "type": "added",
+          "text": "They greet you, get bored, comment on what they do, and talk to each other. One asks, the other answers.",
+          "for_ai": "JfVoice.h/.cpp. Kinds: acts of JfFace (notice, close, swing, clothes, touch, ball, friend, hop, bored, back), clip names (Yawn, SitStool...), talk for key Q, ask_<Name> and answer_<Name>. FJfMind::Choose starts talks up to 8 m away."
+        },
+        {
+          "type": "added",
+          "text": "They react out loud when you hit, miss, poke or tear something. A deadly cut stops the voice at once.",
+          "for_ai": "FJfFace::Heard calls FJfVoice::React. Must-lines interrupt, the others wait for a quiet moment (JfQuietUntil is shared by everyone)."
+        },
+        {
+          "type": "added",
+          "text": "Lips follow the recorded words, and the words show on the screen when you are near.",
+          "for_ai": "FJfFace::Lips with the mouths from <Who>_Voice.txt. Voices and lips stay at normal speed in slow motion (FJfFace::Pace)."
+        },
+        {
+          "type": "added",
+          "text": "Voices get quieter and duller with distance, and muffled behind walls.",
+          "for_ai": "JfAttenuation in JfVoice.cpp: SND-1, SND-2. Set by numbers, not judged by ear yet."
+        }
+      ]
+    },
+    {
       "version": "0.1.30",
       "date": "2027-01-01",
       "title": "The tavern comes alive",

@@ -4,6 +4,7 @@
 #include "JfFace.h"
 #include "JfLife.h"
 #include "JfMind.h"
+#include "JfVoice.h"
 #include "JfShape.h"
 #include "JfFighter.generated.h"
 class UAnimSequence;
@@ -14,6 +15,8 @@ class UProceduralMeshComponent;
 class USkeletalMeshComponent;
 class AJfPiece;
 class AJfGarment;
+class UAudioComponent;
+class USoundWave;
 class UJfSoftMesh;
 
 /** A test target that stands, breathes, hops, stretches, and can be cut anywhere. */
@@ -77,6 +80,11 @@ public:
 	void Ripple(const FVector& At, const FVector& Push, float Radius);
 	void Shove(const FVector& Dir) { LeanV += FVector2D(Dir.X, Dir.Y) * 40; }
 	bool IsWhole() const { return bWhole; }
+	/** Her recorded lines, and where they come from: her head. */
+	UPROPERTY() TArray<TObjectPtr<USoundWave>> VoiceSounds;
+	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UAudioComponent> VoiceOut;
+	/** Nothing if nobody recorded her yet. */
+	TSharedPtr<FJfVoice> Voice;
 	/** What she does when nobody tells her anything. Can be nothing. */
 	TSharedPtr<FJfMind> Mind;
 	/** The next clip starts softly: for so many seconds she moves over from the pose she is in. */

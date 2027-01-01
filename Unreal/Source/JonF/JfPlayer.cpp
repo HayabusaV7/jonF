@@ -288,12 +288,14 @@ void AJfPlayer::Talk()
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) // whoever is closest says something
 	{
 		const double D = FVector::Dist(It->GetActorLocation(), GetActorLocation());
-		if (!It->Face.Set || It->Face.Set->Lines.IsEmpty() || It->Face.bOut || D > Best) continue;
+		if (!It->Face.Set || (It->Face.Set->Lines.IsEmpty() && !It->Voice) || It->Face.bOut || D > Best) continue;
 		Best = D;
 		Who = *It;
 	}
 	if (!Who) return;
+	if (Who->Voice && Who->Voice->Speak(TEXT("talk"), true)) return;
 	const TArray<FString>& L = Who->Face.Set->Lines;
+	if (L.IsEmpty()) return;
 	Note = L[LineNow++ % L.Num()];
 	NoteLeft = 3.2f;
 	Who->Face.Say(Note);

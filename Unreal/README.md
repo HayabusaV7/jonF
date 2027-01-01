@@ -40,6 +40,7 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | `JfRoom` | One per level with its own light: lights the painted characters with the lamps around them, flickers fire, puts a soft shadow under feet |
 | `JfLife` | A cut body that has not noticed yet: it goes on with its clip for 1 to 4 seconds, slows down, stumbles, and its knees give out |
 | `JfMind` | What people do by themselves: walk to places, pick something to do, greet the player. `AJfSpot` marks a place, such as a stool. The list of things comes from `<Name>_Moves.txt` and `<Name>_Drop.txt` |
+| `JfVoice` | Recorded lines: who says what and when, conversations, lips, distance and walls. The list comes from `<Name>_Voice.txt`, the sounds are not in this repo |
 | `JfTour`, `JfFilm` | Cameras that take pictures and films by themselves |
 | `JfBlood` | The blood setting and a small cartoon splash |
 | `JfPlayer` | First-person sword and foam ball, on-screen help, and the self-test |

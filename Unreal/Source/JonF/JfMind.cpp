@@ -127,6 +127,13 @@ bool FJfMind::Clear(const FVector& A, const FVector& B, float Radius) const
 	const FVector Up(0, 0, 12);
 	return !Me->GetWorld()->SweepSingleByChannel(H, A + Up, B + Up, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Radius, 82), Q);
 }
+bool FJfMind::Sees(const AJfFighter& Who) const
+{
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(JfMind), false, Me);
+	for (TActorIterator<AJfFighter> It(Me->GetWorld()); It; ++It) Q.AddIgnoredActor(*It);
+	FHitResult H;
+	return !Me->GetWorld()->LineTraceSingleByChannel(H, Me->EyesAt(), Who.EyesAt(), ECC_Visibility, Q);
+}
 bool FJfMind::Room(float Cm) const
 {
 	const FVector At = Me->GetActorLocation();
@@ -245,6 +252,8 @@ void FJfMind::Begin(const FJfMove& M, float InStay)
 	Felt = -1;
 	Me->Blend(.30f);
 	Me->Body->PlayAnimation(Me->MoveClips[M.Clip], false);
+	if (Me->Voice && !bSaid) Me->Voice->Doing(M.Name);
+	bSaid = false;
 	Last.Add(M.Name);
 	if (Last.Num() > 4) Last.RemoveAt(0);
 }
@@ -253,7 +262,8 @@ void FJfMind::End()
 	Now = nullptr;
 	State = EState::Rest;
 	bSteps = false;
-	Left = Dice.FRandRange(JfRestMin, JfRestMax);
+	Left = FMath::Max(Linger, Dice.FRandRange(JfRestMin, JfRestMax));
+	Linger = 0;
 	Leave();
 	Me->PlayIdle();
 }
@@ -261,6 +271,14 @@ void FJfMind::Leave()
 {
 	if (Spot.IsValid() && Spot->User == Me) Spot->User = nullptr;
 	Spot = nullptr;
+}
+void FJfMind::Listen(const FVector& To, float Seconds)
+{
+	if (State != EState::Rest || !Me->IsWhole()) return;
+	FaceYaw = (To - Me->GetActorLocation()).Rotation().Yaw;
+	Next.Reset();
+	Linger = Seconds;
+	State = EState::Turn;
 }
 void FJfMind::Hold(float Seconds)
 {
@@ -343,6 +361,17 @@ void FJfMind::Choose()
 	TArray<float> Share;
 	float All = 0;
 	AJfFighter* F = Friend(320);
+	if (Me->Voice && Dice.FRand() < .5f) // a word with somebody in the room, also from a few steps away
+		if (AJfFighter* To = Friend(800); To && Sees(*To) && Me->Voice->Ask(*To))
+		{
+			FaceYaw = (To->GetActorLocation() - Me->GetActorLocation()).Rotation().Yaw;
+			To->Notice(Me->EyesAt(), 6);
+			Next = TEXT("Chat");
+			State = EState::Turn;
+			bSaid = true;
+			return;
+		}
+	if (Me->Voice && Dice.FRand() < .4f) bSaid = Me->Voice->Speak(TEXT("bored"), false, .3f);
 	for (const FJfMove& M : Moves)
 	{
 		if (&M == Stride || M.Seat.X > 0 || M.Name == TEXT("WarmHands") || M.Speed > 1) continue; // those need their place
@@ -365,6 +394,7 @@ void FJfMind::Choose()
 				Next = N;
 				State = EState::Turn;
 				F->Notice(Me->EyesAt(), 5);
+				bSaid = N == TEXT("Chat") && Me->Voice && Me->Voice->Ask(*F);
 				return;
 			}
 			Begin(*Can[i], Dice.FRandRange(0, Can[i]->Near > 70 ? 14.f : 5.f));
@@ -470,6 +500,7 @@ void FJfMind::Tick(float Dt)
 			const TCHAR* Hello[] = {TEXT("Wave"), TEXT("CrossArms"), TEXT("Chat"), TEXT("Laugh")};
 			Next = Hello[Dice.RandRange(0, 3)];
 			State = EState::Turn;
+			bSaid = Me->Voice && Me->Voice->Speak(TEXT("notice"), false, .5f);
 			return;
 		}
 	switch (State)

@@ -92,6 +92,7 @@ void AJfGameMode::Tour(const FString& Kind)
 			C->ConsoleCommand(TEXT("quit"));
 			return;
 		}
+		if (k == 0) UE_LOG(LogTemp, Display, TEXT("JonF film starts %.3f"), GetWorld()->GetTimeSeconds());
 		for (int32 i = 0; i < All.Num(); ++i)
 			if (All[i]->Mind && All[i]->Mind->Doing() != Did[i])
 			{

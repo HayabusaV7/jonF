@@ -1,0 +1,119 @@
+{
+ "name": "Ruby B - London, Playful, Warm",
+ "voice_id": "jUPSOpRcPt8GMPsWx5fy",
+ "about": "A pit fighter who has never lost and never stops saying so. Loud, quick and cheeky, always up for a fight, soft on her friends. London accent, short words, calls people mate.",
+ "lines": [
+  {
+   "id": "talk_1",
+   "say": "[cocky] Hit me first. It's only polite."
+  },
+  {
+   "id": "talk_2",
+   "say": "[smug] Last guy blinked. He's still asleep."
+  },
+  {
+   "id": "talk_3",
+   "say": "[mocking] Big talk. Tiny fists."
+  },
+  {
+   "id": "talk_4",
+   "say": "[playful] Mind the tail. It bites too."
+  },
+  {
+   "id": "notice_1",
+   "say": "[cheerful] Oi oi! Fresh face. You here to drink, or to lose?"
+  },
+  {
+   "id": "notice_2",
+   "say": "[playful] You took your time! I nearly had to fight the furniture."
+  },
+  {
+   "id": "notice_3",
+   "say": "[cocky] There's my favourite punching bag!"
+  },
+  {
+   "id": "close_1",
+   "say": "[amused] Close enough to hit. Bold."
+  },
+  {
+   "id": "swing_1",
+   "say": "[surprised] Whoa! [cocky] Missed me. Try it with your eyes open."
+  },
+  {
+   "id": "clothes_1",
+   "say": "[angry] Oi! That's my GOOD jacket!"
+  },
+  {
+   "id": "clothes_2",
+   "say": "[annoyed] You're paying for that. In teeth."
+  },
+  {
+   "id": "touch_1",
+   "say": "[warning] Hands off, mate, or you lose 'em."
+  },
+  {
+   "id": "ball_1",
+   "say": "[laughs] A ball? You threw a BALL at me?"
+  },
+  {
+   "id": "friend_1",
+   "say": "[furious] Oi! Nobody hits my lot but ME!"
+  },
+  {
+   "id": "hop_1",
+   "say": "[excited] Woo! Keep up!"
+  },
+  {
+   "id": "bored_1",
+   "say": "[bored] Somebody start something. Please."
+  },
+  {
+   "id": "bored_2",
+   "say": "[sighs] Undefeated... and bored stiff."
+  },
+  {
+   "id": "back_1",
+   "say": "[proud] Ta-da! Not a scratch."
+  },
+  {
+   "id": "Yawn_1",
+   "say": "[yawns] Gods. Wake me when there's a brawl."
+  },
+  {
+   "id": "Laugh_1",
+   "say": "[laughs loudly] Oh, that's brilliant!"
+  },
+  {
+   "id": "ShadowBox_1",
+   "say": "[energetic] Left! Right! And goodnight!"
+  },
+  {
+   "id": "ShadowBox_2",
+   "say": "[grunts] Hah! Hah! Still got it."
+  },
+  {
+   "id": "SitStool_1",
+   "say": "[contented sigh] Ahh. Best seat in the house. Mine now."
+  },
+  {
+   "id": "WarmHands_1",
+   "say": "[warmly] Ooh, that's lovely, that is."
+  },
+  {
+   "id": "ask_Smith",
+   "say": "[teasing] Smith! Arm wrestle? Loser buys the drinks."
+  },
+  {
+   "id": "ask_Scout",
+   "say": "[excited] Scout! Find me a cave with something BIG in it."
+  },
+  {
+   "id": "answer_Smith",
+   "say": "[smug] And I won, didn't I?"
+  },
+  {
+   "id": "answer_Scout",
+   "say": "[laughs] Worse than me? Right. Take me there."
+  }
+ ]
+}

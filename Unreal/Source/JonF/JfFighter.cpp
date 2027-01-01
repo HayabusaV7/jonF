@@ -5,7 +5,10 @@
 #include "JfSoft.h"
 #include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/AudioComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/WorldSettings.h"
+#include "Sound/SoundWave.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -57,6 +60,9 @@ AJfFighter::AJfFighter()
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	Body->bCastDynamicShadow = true;
+	VoiceOut = CreateDefaultSubobject<UAudioComponent>(TEXT("Voice"));
+	VoiceOut->SetupAttachment(Body, TEXT("Head"));
+	VoiceOut->bAutoActivate = false;
 	Ink = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Ink"));
 	Ink->SetupAttachment(Body);
 	Ink->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -111,11 +117,15 @@ void AJfFighter::BeginPlay()
 	FJfMesh Warm;
 	JfCutter::ReadPose(Body, *Info, Warm, Welds);
 	HideParts();
+	Voice = FJfVoice::Make(*this);
+	if (Voice) Face.Heard = [this](const FString& Act) { Voice->React(Act); };
 	if (bWander) Mind = FJfMind::Make(*this);
 }
 void AJfFighter::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	Face.Pace = 1 / FMath::Max(GetWorldSettings()->GetEffectiveTimeDilation(), .001f); // voices stay at normal speed in slow motion, and so do lips
+	if (Voice) Voice->Tick(Dt * Face.Pace);
 	if (ClipLeft > 0)
 	{
 		ClipLeft -= Dt;

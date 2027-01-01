@@ -2,6 +2,25 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.31: They found their voices
+_2027-01-01_
+
+**Added**
+
+- The Brawler, the Smith and the Scout can talk: 83 recorded lines. The Brawler is a cheeky London pit fighter, the Smith is dry and deadpan, the Scout is a sly Irish guide.
+- They greet you, get bored, comment on what they do, and talk to each other. One asks, the other answers.
+- They react out loud when you hit, miss, poke or tear something. A deadly cut stops the voice at once.
+- Lips follow the recorded words, and the words show on the screen when you are near.
+- Voices get quieter and duller with distance, and muffled behind walls.
+
+**Notes for AI models**
+
+- Texts and ElevenLabs voices in Tools/<who>/voice.json. Recorded with eleven_v4, several lines in one take, cut with Tools/audio/voices.py. Sounds S_<Who>_VO_<Id> are not in the repo.
+- JfVoice.h/.cpp. Kinds: acts of JfFace (notice, close, swing, clothes, touch, ball, friend, hop, bored, back), clip names (Yawn, SitStool...), talk for key Q, ask_<Name> and answer_<Name>. FJfMind::Choose starts talks up to 8 m away.
+- FJfFace::Heard calls FJfVoice::React. Must-lines interrupt, the others wait for a quiet moment (JfQuietUntil is shared by everyone).
+- FJfFace::Lips with the mouths from <Who>_Voice.txt. Voices and lips stay at normal speed in slow motion (FJfFace::Pace).
+- JfAttenuation in JfVoice.cpp: SND-1, SND-2. Set by numbers, not judged by ear yet.
+
 ## 0.1.30: The tavern comes alive
 _2027-01-01_
 

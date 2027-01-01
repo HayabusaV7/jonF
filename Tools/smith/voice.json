@@ -1,0 +1,115 @@
+{
+ "name": "Petra - Captivating, Subtle & Warm",
+ "voice_id": "B1XJcNFgnONPp6VvKGJ6",
+ "about": "A master smith with no patience for bad work and a very dry sense of humor. Calm, slow and exact. She never raises her voice and never uses two words where one will do. Deep voice, German accent.",
+ "lines": [
+  {
+   "id": "talk_1",
+   "say": "[deadpan] Hold still. I am checking the seams."
+  },
+  {
+   "id": "talk_2",
+   "say": "[calm] Good steel does not hurry. Neither do I."
+  },
+  {
+   "id": "talk_3",
+   "say": "[dry] You bent it. I will make it straight."
+  },
+  {
+   "id": "talk_4",
+   "say": "[deadpan] Mind the hammer. It has the right of way."
+  },
+  {
+   "id": "notice_1",
+   "say": "[deadpan] You. Your sword is crying. Bring it here."
+  },
+  {
+   "id": "notice_2",
+   "say": "[calm] Welcome. Touch nothing."
+  },
+  {
+   "id": "notice_3",
+   "say": "[dry] Back again? Good. Nothing is broken... yet."
+  },
+  {
+   "id": "close_1",
+   "say": "[deadpan] One step closer, and I measure you for armor."
+  },
+  {
+   "id": "swing_1",
+   "say": "[unimpressed] Sloppy swing. The steel deserves better."
+  },
+  {
+   "id": "clothes_1",
+   "say": "[sighs] I stitched that myself. Twice."
+  },
+  {
+   "id": "clothes_2",
+   "say": "[coldly] This apron has outlived better fighters than you."
+  },
+  {
+   "id": "touch_1",
+   "say": "[flatly] No."
+  },
+  {
+   "id": "ball_1",
+   "say": "[deadpan] A ball. How frightening."
+  },
+  {
+   "id": "friend_1",
+   "say": "[coldly] That was my friend. Now YOU are my project."
+  },
+  {
+   "id": "hop_1",
+   "say": "[flatly] This is undignified."
+  },
+  {
+   "id": "bored_1",
+   "say": "[wistful] The hammer misses me. I can feel it."
+  },
+  {
+   "id": "bored_2",
+   "say": "[displeased] Nothing to fix. I do not like it."
+  },
+  {
+   "id": "back_1",
+   "say": "[satisfied] Good as new. Better, in fact."
+  },
+  {
+   "id": "Yawn_1",
+   "say": "[yawns] The forge never sleeps. I should."
+  },
+  {
+   "id": "Laugh_1",
+   "say": "[low chuckle] Hm. Do not tell anyone I laughed."
+  },
+  {
+   "id": "WipeBrow_1",
+   "say": "[exhales] Honest sweat."
+  },
+  {
+   "id": "SitStool_1",
+   "say": "[groans softly] This stool is badly made. I will allow it."
+  },
+  {
+   "id": "WarmHands_1",
+   "say": "[content] Too cold for steel. Just right for hands."
+  },
+  {
+   "id": "ask_Brawler",
+   "say": "[dry] Brawler. You dented my shield. With your head."
+  },
+  {
+   "id": "ask_Scout",
+   "say": "[calm] Scout. Your boots need new nails. Bring them to me."
+  },
+  {
+   "id": "answer_Brawler",
+   "say": "[deadpan] You still owe me for the last table."
+  },
+  {
+   "id": "answer_Scout",
+   "say": "[quietly] Show me. But softly. The loud one is listening."
+  }
+ ]
+}

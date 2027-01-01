@@ -44,6 +44,11 @@ struct FJfFace
 	void Reset();
 	/** Moves her mouth to a sentence. Seconds: how long the voice line is, or 0 to guess it from the text. */
 	void Say(const FString& Text, float Seconds = 0);
+	/** The same with the timing of a recorded voice: each mouth, and for how many seconds. Empty closes her mouth. */
+	void Lips(const TArray<TPair<FString, float>>& In);
+	/** Called for everything she feels, so a voice can go with it. */
+	TFunction<void(const FString&)> Heard;
+	float Pace = 1; // how much faster lips run than the world, in slow motion
 	bool Talking() const { return Mouths.Num() > 0; }
 	/** Dir: the way from her eyes to what she looks at, as degrees to her left and up, measured from where her head would point by itself.
 	 * Far: how far away it is, in cm. Loose: how much her head may follow, 0 to 1. */

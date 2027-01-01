@@ -1,0 +1,119 @@
+{
+ "name": "Sinead - Confident, Irish, warm",
+ "voice_id": "HHgUYJWWgtxj4ev19y6l",
+ "about": "A guild scout who knows every road and half the secrets on it. Sly, light and quick with a joke. She notices everything and lets you know it. Soft Irish accent.",
+ "lines": [
+  {
+   "id": "talk_1",
+   "say": "[confident] I drew this map. Trust the map."
+  },
+  {
+   "id": "talk_2",
+   "say": "[whispers] Quiet. Something moved behind that wall."
+  },
+  {
+   "id": "talk_3",
+   "say": "[mischievously] Shortcut? I never said it was safe."
+  },
+  {
+   "id": "talk_4",
+   "say": "[warmly] Stay close. I know the way."
+  },
+  {
+   "id": "notice_1",
+   "say": "[amused] I heard you coming three streets ago."
+  },
+  {
+   "id": "notice_2",
+   "say": "[delighted] Ah, you're alive! I'd two coins on the other thing."
+  },
+  {
+   "id": "notice_3",
+   "say": "[mischievously] Mind the third floorboard. It tells on people."
+  },
+  {
+   "id": "close_1",
+   "say": "[teasing] Lost, are you? Happens to everyone but me."
+  },
+  {
+   "id": "swing_1",
+   "say": "[amused] Saw that coming before you did."
+  },
+  {
+   "id": "clothes_1",
+   "say": "[dismayed] Ah, the cape! Do you know how far I walked for this?"
+  },
+  {
+   "id": "clothes_2",
+   "say": "[sarcastic] Grand. Now it has a draft."
+  },
+  {
+   "id": "touch_1",
+   "say": "[playful warning] Careful. I bite. Ask the last map thief."
+  },
+  {
+   "id": "ball_1",
+   "say": "[laughs] You throw like a man with no map."
+  },
+  {
+   "id": "friend_1",
+   "say": "[alarmed] No, no, NO! I look away for one minute!"
+  },
+  {
+   "id": "hop_1",
+   "say": "[giggles] Don't you dare tell the guild."
+  },
+  {
+   "id": "bored_1",
+   "say": "[sighs] All those roads out there, and I'm looking at a wall."
+  },
+  {
+   "id": "bored_2",
+   "say": "[quietly] Somewhere, something is hiding from me. I can feel it."
+  },
+  {
+   "id": "back_1",
+   "say": "[smug] And THAT is why you never bet against me."
+  },
+  {
+   "id": "Yawn_1",
+   "say": "[yawns] Two moons up, and both of them keeping me awake."
+  },
+  {
+   "id": "Laugh_1",
+   "say": "[laughs] Oh, that's good. I'm stealing that one."
+  },
+  {
+   "id": "ShadeEyes_1",
+   "say": "[curious] Hmm. Now what are you doing all the way out there?"
+  },
+  {
+   "id": "CheckFloor_1",
+   "say": "[whispers] Tracks. Fresh ones. [pause] [normal voice] Ah. No. Those are mine."
+  },
+  {
+   "id": "SitStool_1",
+   "say": "[relieved sigh] Feet up, ears open."
+  },
+  {
+   "id": "WarmHands_1",
+   "say": "[warmly] A fire, and no ambush. Lovely."
+  },
+  {
+   "id": "ask_Brawler",
+   "say": "[mischievously] There's a beast up north with a worse temper than yours."
+  },
+  {
+   "id": "ask_Smith",
+   "say": "[whispers] Smith! I found ore, under the red ridge. Interested?"
+  },
+  {
+   "id": "answer_Brawler",
+   "say": "[laughs] I did. It's got your name on the tombstone."
+  },
+  {
+   "id": "answer_Smith",
+   "say": "[amused] They've walked further than your hammer ever has. But thank you."
+  }
+ ]
+}

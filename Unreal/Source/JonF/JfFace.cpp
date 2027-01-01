@@ -94,6 +94,7 @@ void FJfFace::Feel(const FString& Act)
 	if (Queue.Num() && R < Rank) return;
 	Queue = *A;
 	Rank = R;
+	if (Heard) Heard(Act);
 	bOut = Act == TEXT("cut");
 	if (bOut) Mouths.Reset();
 	if (R >= 3 && Blink < 0 && FMath::FRand() < .5f) Blink = 0; // a start makes her blink
@@ -176,6 +177,19 @@ void FJfFace::Say(const FString& Text, float Seconds)
 	const float Scale = Seconds > 0 && All > 0 ? Seconds / All : .085f;
 	for (FMouth& M : Mouths) M.Seconds *= Scale;
 }
+void FJfFace::Lips(const TArray<TPair<FString, float>>& In)
+{
+	Mouths.Reset();
+	if (!Set || bOut || Set->Speech.IsEmpty()) return;
+	for (const TPair<FString, float>& M : In)
+	{
+		const int32* Cell = Set->Speech.Find(M.Key);
+		if (Cell)
+			Mouths.Add({*Cell, M.Value});
+		else if (Mouths.Num())
+			Mouths.Last().Seconds += M.Value;
+	}
+}
 const FString& FJfFace::Mood() const
 {
 	static const FString None;
@@ -186,7 +200,7 @@ void FJfFace::Step(float Dt, const FVector2D& Dir, float Far, float Loose)
 	if (!Set || bOut) return;
 	Quiet += Dt;
 	FarOff = Far;
-	for (float Left = Dt; Mouths.Num() && Left > 0;) // a slow frame may skip a mouth, so the sentence never falls behind the voice
+	for (float Left = Dt * Pace; Mouths.Num() && Left > 0;) // a slow frame may skip a mouth, so the sentence never falls behind the voice
 	{
 		const float Use = FMath::Min(Left, Mouths[0].Seconds);
 		Mouths[0].Seconds -= Use;

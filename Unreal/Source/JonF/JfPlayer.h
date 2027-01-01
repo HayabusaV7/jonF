@@ -48,6 +48,12 @@ public:
 		Note = Text;
 		NoteLeft = 3;
 	}
+	/** Somebody near says something: her words on the screen. */
+	void Hear(const FString& Who, const FString& Text, float Seconds)
+	{
+		Note = Who + TEXT(": ") + Text;
+		NoteLeft = FMath::Max(2.2f, Seconds + .8f);
+	}
 	void XrayAll();
 	bool bAim = false, bBall = false, bPlain = false, bSlow = false, bFilm = false;
 	float AimAngle = 0;

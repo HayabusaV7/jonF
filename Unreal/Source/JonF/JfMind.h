@@ -48,6 +48,8 @@ public:
 	void Tick(float Dt);
 	/** Starts one move now, if she is free. Stay: seconds longer in the middle part. */
 	bool Do(const FString& Name, float Stay = 0);
+	/** Somebody talks to her: she turns around and stays for a while, if she has nothing better to do. */
+	void Listen(const FVector& To, float Seconds);
 	/** Leaves her alone for a while, such as during a hop. */
 	void Hold(float Seconds);
 	/** She was put back together: forget everything. */
@@ -73,8 +75,9 @@ private:
 	const FJfMove* Stride = nullptr;
 	const FJfMove* Now = nullptr;
 	EState State = EState::Rest;
-	float Left = 1, Stay = 0, Stuck = 0, Greeted = 0, FaceYaw = 0;
+	float Left = 1, Stay = 0, Stuck = 0, Greeted = 0, FaceYaw = 0, Linger = 0;
 	int32 Felt = -1;
+	bool bSaid = false;	  // she already says something that goes with the next move
 	bool bSteps = false;  // her walk is playing
 	FString Next;		  // what she wants to do when she gets there
 	TArray<FVector> Path; // where she walks, next point first
@@ -95,4 +98,6 @@ private:
 	bool Clear(const FVector& A, const FVector& B, float Radius) const;
 	bool Route(const FVector& To);
 	AJfFighter* Friend(float Cm) const;
+	/** Nothing between her eyes and the other one's. */
+	bool Sees(const AJfFighter& Who) const;
 };

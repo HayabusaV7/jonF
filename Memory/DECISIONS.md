@@ -50,3 +50,5 @@
 | 2027-01-01 | Characters walk around and do random things by themselves: poses, yawns, faces and more | Owner: "Give them stuff to do" |
 | 2027-01-01 | The owner drops his own animations in `Animations/Drop`. Actor 1 is always the NPC, Actor 2 is always the player | Owner |
 | 2027-01-01 | In the test yard they stand still at first, so cutting tests stay the same. Key M turns it on or off | Claude's choice |
+| 2027-01-01 | The Brawler, the Smith and the Scout talk, with their own personality. Brawler: cheeky London pit fighter. Smith: deep, dry, deadpan German accent. Scout: sly Irish guide | Owner: "Add voice lines to them using eleven labs please, give them personality". Claude picked the voices and wrote the lines, not approved yet |
+| 2027-01-01 | Voices stay at normal speed and pitch in slow motion | Claude's choice, so lines stay clear |
