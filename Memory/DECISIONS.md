@@ -47,3 +47,6 @@
 | 2026-12-31 | Tests are shown rough and early. Characters and levels get full polish first. Several helpers at once only for big jobs | Owner picked it |
 | 2026-12-31 | Edits only redo the parts that need it, never a whole character (TEAM-8) | Owner |
 | 2026-12-31 | An arm alone is not a deadly loss: she goes on moving | Claude's choice, the owner only decided on deadly slices |
+| 2027-01-01 | Characters walk around and do random things by themselves: poses, yawns, faces and more | Owner: "Give them stuff to do" |
+| 2027-01-01 | The owner drops his own animations in `Animations/Drop`. Actor 1 is always the NPC, Actor 2 is always the player | Owner |
+| 2027-01-01 | In the test yard they stand still at first, so cutting tests stay the same. Key M turns it on or off | Claude's choice |

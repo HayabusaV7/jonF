@@ -13,3 +13,9 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-31: To get someone down to the floor, plan which knee, hand or foot carries her at each moment, and keep separate keys for feet and body. Hands that go from swinging to resting are first turned into places in the room.
 - 2026-12-31: Pointing a hand somewhere is not enough. A pose needs the palm direction too, or the wrist ends up anywhere.
 - 2026-12-31: A cut body can stay on its skeleton: every point still knows its bones. Bend the bones after the clip, then hand over to the physics with solids made from the last pose.
+- 2027-01-01: A walk looks tired when the legs are too short for the step. Search for where the feet land and how she bobs so that the legs are nearly straight, then knees and hips look right by themselves. See `walk()` in `Tools/anim/acts.py`.
+- 2027-01-01: Clips can be made and checked in seconds without Blender or Unreal: `acts.py`, `check.py`, `sheet.py`. Look at a sheet of eight pictures after every change.
+- 2027-01-01: Thick clothes have an inside. To see whether a hand goes through them, only count the surface that looks away from the bone.
+- 2027-01-01: An elbow direction that points the same way as the arm makes the arm flip. Use the bend of the elbow itself.
+- 2027-01-01: To bring in animations from other programs, take every bone's turn since the rest pose in the room. Bone lengths, axes and missing bones then do not matter.
+- 2027-01-01: The Scout's cape has no bones and sinks into the floor when she sits down, so she kneels instead.

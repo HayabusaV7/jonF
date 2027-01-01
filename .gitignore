@@ -35,3 +35,9 @@ __pycache__/
 Thumbs.db
 *.npz
 /.cache/
+# The owner's own animations stay on the PC: most licenses allow use in a game, but not sharing the files
+/Animations/Drop/**
+!/Animations/Drop/*/
+!/Animations/Drop/*/.gitkeep
+/Animations/Ready/
+/Animations/Models/

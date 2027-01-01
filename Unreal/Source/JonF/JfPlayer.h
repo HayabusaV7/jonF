@@ -33,6 +33,8 @@ public:
 	void TogglePlain();
 	void ToggleSlow();
 	void HopAll();
+	/** Everyone stops doing things by herself, or starts again. */
+	void ToggleMinds();
 	void StretchAll();
 	/** Shows every face in turn, for six seconds. */
 	void NextFace();

@@ -28,6 +28,7 @@ Connected to Claude: Unreal, Blender, ElevenLabs, Venice AI, ForgeGUI and Roblox
 | Game code | `Unreal/Source` here, copied to `E:\Game Dev\JonF\Source` |
 | Characters in Blender | `E:\Game Dev\Jon F\Blender`: `Brawler.blend`, `Smith.blend`, `Female_Base.blend`, `Yard_And_Test_Sword.blend` |
 | Older Blender files, kept | `Jon F.blend`, `Mouse_Concepts.blend`, `Mouse_Brawler.blend`, `Slice_Test.blend` in the same folder |
+| The owner's own animations | `Animations/Drop` in this repo's folder. Actor 1 is the NPC, Actor 2 the player. See [Animations/README.md](../Animations/README.md). The files themselves are not on GitHub |
 | Test videos and pictures | `E:\Game Dev\Jon F\Exports` |
 | Build helper files | `E:\Game Dev\Jon F\Exports\Unreal_Build` (can be rebuilt) |
 | Retired test room | `E:\Game Dev\Jon F\Clay` |

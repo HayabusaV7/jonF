@@ -93,6 +93,8 @@ public:
 	void Calm();
 	/** Call when she jumps to another clip, so the jump in the pose is not taken for a real movement. */
 	void NewClip();
+	/** For so many seconds the pose moves over from the one she is in now to whatever plays. 0 stops that. Call it right before a clip changes. */
+	void Fade(float Seconds);
 	/** Middle of every part, in the world. */
 	void Middles(TArray<FVector>& At, TArray<float>& Radius) const;
 	/** Writes "JonF soft" lines to the log, every second frame. */
@@ -108,6 +110,11 @@ public:
 
 private:
 	TArray<FJfSoftArea> Areas;
+	// the pose before this code touched it, and after. If the same pose comes again, it starts from Raw, so nothing is done twice
+	TArray<FTransform> Raw, Base, Shown;
+	TArray<FTransform> From; // bones in their parents when the fade began
+	float FadeLeft = 0, FadeAll = 0, FadeDt = 0;
+	void Mix(TArray<FTransform>& Pose);
 	float Pending = 0; // time since the last frame that has not been used yet
 	FString LogWhat;
 	float LogLeft = 0, LogTime = 0;

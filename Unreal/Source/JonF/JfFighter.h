@@ -3,6 +3,7 @@
 #include "GameFramework/Actor.h"
 #include "JfFace.h"
 #include "JfLife.h"
+#include "JfMind.h"
 #include "JfShape.h"
 #include "JfFighter.generated.h"
 class UAnimSequence;
@@ -27,6 +28,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = "JonF") TObjectPtr<UAnimSequence> Idle;
 	UPROPERTY(EditAnywhere, Category = "JonF") TObjectPtr<UAnimSequence> Hop;
 	UPROPERTY(EditAnywhere, Category = "JonF") TObjectPtr<UAnimSequence> Stretch;
+	/** She walks around and does things by herself, see JfMind.h. Key M stops everyone. */
+	UPROPERTY(EditAnywhere, Category = "JonF") bool bWander = true;
+	/** The clips of everything she can do by herself. */
+	UPROPERTY() TArray<TObjectPtr<UAnimSequence>> MoveClips;
 	UPROPERTY(EditAnywhere, Category = "JonF") TObjectPtr<UMaterialInterface> InkMaterial;
 	UPROPERTY(EditAnywhere, Category = "JonF") TObjectPtr<UMaterialInterface> CutMaterial;
 	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UCapsuleComponent> Capsule;
@@ -72,6 +77,11 @@ public:
 	void Ripple(const FVector& At, const FVector& Push, float Radius);
 	void Shove(const FVector& Dir) { LeanV += FVector2D(Dir.X, Dir.Y) * 40; }
 	bool IsWhole() const { return bWhole; }
+	/** What she does when nobody tells her anything. Can be nothing. */
+	TSharedPtr<FJfMind> Mind;
+	/** The next clip starts softly: for so many seconds she moves over from the pose she is in. */
+	void Blend(float Seconds);
+	void PlayIdle();
 	// eyes and expressions, in JfFace.cpp
 	FJfFace Face;
 	/** Something is going on over there: she looks at it for a while. */
@@ -111,13 +121,13 @@ private:
 	FVector2D Lean = FVector2D::ZeroVector, LeanV = FVector2D::ZeroVector;
 	FTransform Rest;
 	void PlayOnce(UAnimSequence* Clip);
-	void PlayIdle();
 	/** Only the dent in the material, without moving any bone. */
 	void Dent(const FVector& At, const FVector& Push, float Radius);
 	/** Turns on the shape keys that keep shoulders and armpits right when an arm goes up. */
 	void DriveArms();
 	void SpawnPieces(const TArray<TSharedPtr<FJfShape>>& Chunks, const FTransform& At, const TArray<FJfBone>& Bones, const FVector& Normal,
-					 const FVector& Swipe, bool bStood, const FVector& Vel, TArray<AJfPiece*>* Made = nullptr, const TSharedPtr<FJfLife>& Old = nullptr);
+					 const FVector& Swipe, bool bStood, const FVector& Vel, TArray<AJfPiece*>* Made = nullptr,
+					 const TSharedPtr<FJfLife>& Old = nullptr);
 	TSharedPtr<struct FJfPlan> Plan;
 	void Part(FJfJob& J, const FVector& Swipe);
 	// clothes, in JfWear.cpp
@@ -129,7 +139,7 @@ private:
 	TSet<int32> Displaced; // welds of clothes that are not where they were, so what is under them shows
 	TArray<bool> Taken;	   // by part: no longer drawn by the body itself
 	bool bXray = false;
-	TArray<uint8> Harmed;  // by layer: the damage state it shows
+	TArray<uint8> Harmed; // by layer: the damage state it shows
 	TArray<bool> Asleep() const;
 	UPROPERTY() TObjectPtr<AJfGarment> Under;
 	TArray<FMatrix44f> PoseMats;

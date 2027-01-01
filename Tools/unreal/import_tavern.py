@@ -118,6 +118,8 @@ def level(MAT, ink):
         d = f"{G}/Characters/{who}"; a = AS.spawn_actor_from_class(unreal.load_class(None,"/Script/JonF.JfFighter"),V(x*100,-y*100,85),R(-yaw)); a.set_actor_label("SK_"+who); a.set_folder_path("Characters"); a.set_editor_property("who",who)
         for n_ in ("Idle","Hop","Stretch"): a.set_editor_property(n_.lower(),EA.load_asset(f"{d}/AN_{who}_{n_}"))
         a.set_editor_property("ink_material",EA.load_asset(G+"/Materials/M_JF_Ink")); a.set_editor_property("cut_material",EA.load_asset(G+"/Materials/M_JF_Cut")); b = a.get_editor_property("body"); b.set_skeletal_mesh_asset(EA.load_asset(f"{d}/SK_{who}")); b.set_relative_rotation(R(-90.),False,False)
+    for i, (x, y, yaw, do) in enumerate(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"tavern_spots.json"),encoding="utf-8"))["spots"]):          # where people do things: see JfMind.h
+        a = AS.spawn_actor_from_class(unreal.load_class(None,"/Script/JonF.JfSpot"),V(x*100,-y*100,85),R(-yaw)); a.set_actor_label(f"Spot_{i+1:02d}_{do.split(',')[0]}"); a.set_folder_path("Characters/Spots"); a.set_editor_property("moves",do)
     UW.get_editor_world().get_world_settings().set_editor_property("default_game_mode",unreal.load_class(None,"/Script/JonF.JfGameMode")); say("actors",len(AS.get_all_level_actors()),"level saved",LS.save_current_level())
 try:
     if not ONLY: textures()

@@ -108,6 +108,7 @@ void AJfPlayer::SetupPlayerInputComponent(UInputComponent* In)
 	In->BindKey(EKeys::N, IE_Pressed, this, &AJfPlayer::Tear);
 	In->BindKey(EKeys::X, IE_Pressed, this, &AJfPlayer::XrayAll);
 	In->BindKey(EKeys::L, IE_Pressed, this, &AJfPlayer::NextLevel);
+	In->BindKey(EKeys::M, IE_Pressed, this, &AJfPlayer::ToggleMinds);
 }
 void AJfPlayer::NextLevel()
 {
@@ -273,6 +274,12 @@ void AJfPlayer::ToggleSlow()
 void AJfPlayer::HopAll()
 {
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) It->DoHop();
+}
+void AJfPlayer::ToggleMinds()
+{
+	FJfMind::bOn = !FJfMind::bOn;
+	Note = FJfMind::bOn ? TEXT("They do what they like") : TEXT("They stand still");
+	NoteLeft = 1.5f;
 }
 void AJfPlayer::Talk()
 {
@@ -492,7 +499,8 @@ void AJfHud::DrawHUD()
 						TEXT("Hold left click, then let go: heavy slash, cuts through everything"),
 						TEXT("Hold right click: slow down and aim a heavy cut, then left click"),
 						TEXT("1 sword   2 foam ball   T plain or textured   F slow motion   B blood on or off"),
-						TEXT("H hop   G stretch   E next face   Q talk   N tear   X bones   L next level   R put them back together   WASD move   Space jump")};
+						TEXT("H hop   G stretch   E next face   Q talk   N tear   X bones   M move around   L next level   R put them back together  "
+							 " WASD move   Space jump")};
 	float Y = H - 150 * S;
 	for (const TCHAR* X : L)
 	{
@@ -529,7 +537,7 @@ void AJfGameMode::Tick(float Dt)
 	Super::Tick(Dt);
 	T += Dt / FMath::Max(GetWorldSettings()->GetEffectiveTimeDilation(), .001f);
 	static const bool bTest = FParse::Param(FCommandLine::Get(), TEXT("JfTest")) || FParse::Param(FCommandLine::Get(), TEXT("JfFace")) ||
-							 FParse::Param(FCommandLine::Get(), TEXT("JfStress"));
+							  FParse::Param(FCommandLine::Get(), TEXT("JfStress"));
 	static FString Star;
 	static const bool bFilm = FParse::Value(FCommandLine::Get(), TEXT("JfFilm="), Star);
 	static FString Trip;

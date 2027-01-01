@@ -1,0 +1,20 @@
+{
+ "about": "Where people do things in level 0. x and y in meters as in Blender, yaw in degrees from +x (90 looks at the fireplace), then the clips that fit there. For a stool: the middle of the seat, looking away from the table. Check with Tools/world/check_spots.py",
+ "spots": [
+  [-1.339, -1.607, 23, "SitStool"],
+  [-2.736, -1.294, 132, "SitStool"],
+  [-2.656, -2.670, -125, "SitStool"],
+  [-0.020, -1.750, 168, "SitStool"],
+  [1.350, -1.220, 90, "SitStool"],
+  [-0.420, 2.750, 90, "WarmHands"],
+  [0.450, 2.720, 90, "WarmHands"],
+  [-2.000, -3.300, -90, "LookAround,ShadeEyes,ScratchHead"],
+  [2.000, -3.250, -90, "LookAround,ShadeEyes,Yawn"],
+  [2.250, 0.350, 0, "CrossArms,Yawn,ShiftWeight"],
+  [1.050, -2.800, 90, "ScratchHead,LookAround,CrossArms"],
+  [0.250, 1.500, -70, "SitCross,SitKnee,Kneel,Yawn"],
+  [-0.900, 0.700, -20, "SitKnee,CheckFloor,ShadowBox,Laugh"],
+  [-4.000, 0.100, 180, "LookAround,ShadeEyes"],
+  [0.900, -0.100, 160, "ShadowBox,WipeBrow,Chat,CheckFloor"]
+ ]
+}

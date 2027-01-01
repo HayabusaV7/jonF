@@ -35,6 +35,8 @@ Applies to Claude, Astra, Superbot and any other model. Full rules: `Docs/RULEBO
 | Dev menu, tools, UI | `Agents/devtools.md` | `Memory/devtools.md` |
 | Testing | `Agents/qa.md` | `Memory/qa.md` |
 
+**The owner's own animations:** he drops them in `Animations/Drop`. Actor 1 is always the NPC, Actor 2 is always the player. Read `Animations/README.md` before you touch them.
+
 Open your sector's agent file and follow it as your role. Do the same with any skill in `Skills/*/SKILL.md` that fits the task. They are plain Markdown, so every model can use them. For Blender work, start with `Skills/blender-core/SKILL.md`. `Skills/README.md` says where the Blender skills came from and how to run them.
 
 ## When you finish

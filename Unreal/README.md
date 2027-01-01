@@ -22,6 +22,7 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | B | Blood on or off. Off at first, and remembered |
 | H / G | Hop / stretch the arms |
 | R | Put everyone back together |
+| M | They move around and do things, or stand still |
 | L | Next level: tavern or test yard |
 | WASD, Space | Move, jump |
 
@@ -38,6 +39,7 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | `JfFace` | Eyes that follow things, blinking, head turns and moods. Moods and reactions come from her parts list, so new ones need no code |
 | `JfRoom` | One per level with its own light: lights the painted characters with the lamps around them, flickers fire, puts a soft shadow under feet |
 | `JfLife` | A cut body that has not noticed yet: it goes on with its clip for 1 to 4 seconds, slows down, stumbles, and its knees give out |
+| `JfMind` | What people do by themselves: walk to places, pick something to do, greet the player. `AJfSpot` marks a place, such as a stool. The list of things comes from `<Name>_Moves.txt` and `<Name>_Drop.txt` |
 | `JfTour`, `JfFilm` | Cameras that take pictures and films by themselves |
 | `JfBlood` | The blood setting and a small cartoon splash |
 | `JfPlayer` | First-person sword and foam ball, on-screen help, and the self-test |

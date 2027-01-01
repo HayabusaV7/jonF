@@ -2,6 +2,43 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.29",
+      "date": "2027-01-01",
+      "title": "Things to do",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Everyone has her own walk: the Brawler struts, the Smith is heavy and steady, the Scout is light and quick.",
+          "for_ai": "Tools/anim/acts.py, GAIT and walk(). Feet slide less than 1 mm per picture at the speed in the moves list."
+        },
+        {
+          "type": "added",
+          "text": "They find things to do by themselves: yawn, look around, wave, scratch their head, fold their arms, talk, laugh, warm their hands at the fire, sit on the floor or on a stool, kneel, and look for something on the floor. The Brawler throws punches at the air, the Smith wipes her brow, the Scout shades her eyes.",
+          "for_ai": "16 clips for the Brawler and the Smith, 14 for the Scout. bake.py works them out, check.py measures them, export_clips.py writes them. AJfSpot marks places in a level, tavern_spots.json has those of level 0. Written without a PC at hand: NOT compiled and NOT played in Unreal yet."
+        },
+        {
+          "type": "added",
+          "text": "Their faces go with what they do.",
+          "for_ai": "Faces are listed per clip in acts.py and shown with FJfFace::Calmly. New moods Yawn and Relaxed need no new pictures."
+        },
+        {
+          "type": "added",
+          "text": "One movement now melts into the next instead of jumping.",
+          "for_ai": "UJfSoftMesh::Fade and Mix, called through AJfFighter::Blend. Not compiled yet."
+        },
+        {
+          "type": "added",
+          "text": "A folder to drop your own animations into: Actor 1 is the NPC, Actor 2 is the player.",
+          "for_ai": "Animations/README.md is the handoff note. Tools/anim/drop.py converts FBX, BVH and GLB, tested with Mixamo files, a motion capture file and a file with two people."
+        },
+        {
+          "type": "added",
+          "text": "Key M: everyone stops moving around, or starts again.",
+          "for_ai": "FJfMind::bOn. The test yard has it off from the start, bWander on AJfFighter."
+        }
+      ]
+    },
+    {
       "version": "0.1.28",
       "date": "2026-12-31",
       "title": "She has not noticed yet",

@@ -284,6 +284,7 @@ void UJfSoftMesh::Move(TArray<FTransform>& Pose)
 }
 void UJfSoftMesh::TickComponent(float Dt, ELevelTick Type, FActorComponentTickFunction* Function)
 {
+	FadeDt += Dt;
 	Pending += Dt; // used up when the new pose is ready, which may be a little later
 	Super::TickComponent(Dt, Type, Function);
 }
@@ -317,12 +318,53 @@ void UJfSoftMesh::Nod(TArray<FTransform>& Pose)
 	Turn(HeadTree, Head, High);
 	HeadAfter = Pose[Head];
 }
+void UJfSoftMesh::Fade(float Seconds)
+{
+	FadeLeft = FadeAll = FadeDt = 0;
+	if (Seconds <= 0 || Base.IsEmpty()) return;
+	From.SetNum(Base.Num());
+	const FReferenceSkeleton& R = GetSkeletalMeshAsset()->GetRefSkeleton();
+	for (int32 i = 0; i < Base.Num(); ++i)
+	{
+		const int32 P = R.GetParentIndex(i);
+		From[i] = P == INDEX_NONE ? Base[i] : Base[i].GetRelativeTransform(Base[P]);
+	}
+	FadeLeft = FadeAll = Seconds;
+}
+void UJfSoftMesh::Mix(TArray<FTransform>& Pose)
+{
+	FadeLeft -= FadeDt;
+	FadeDt = 0;
+	if (FadeLeft <= 0 || From.Num() != Pose.Num() || !GetSkeletalMeshAsset()) return;
+	const FReferenceSkeleton& R = GetSkeletalMeshAsset()->GetRefSkeleton();
+	const float K = FMath::SmoothStep(0.f, 1.f, 1 - FadeLeft / FadeAll);
+	const TArray<FTransform> New = Pose;
+	for (int32 i = 0; i < Pose.Num(); ++i) // parents come before their children
+	{
+		const int32 P = R.GetParentIndex(i);
+		FTransform L = P == INDEX_NONE ? New[i] : New[i].GetRelativeTransform(New[P]);
+		L.SetRotation(FQuat::Slerp(From[i].GetRotation(), L.GetRotation(), K).GetNormalized());
+		L.SetTranslation(FMath::Lerp(From[i].GetTranslation(), L.GetTranslation(), K));
+		Pose[i] = P == INDEX_NONE ? L : L * Pose[P];
+	}
+}
 void UJfSoftMesh::FinalizeBoneTransform()
 {
+	TArray<FTransform>& Pose = GetEditableComponentSpaceTransforms();
+	bool bSame = Shown.Num() == Pose.Num() && Pose.Num() > 0;
+	for (int32 i = 0; i < Pose.Num() && bSame; i += 7) bSame = Pose[i].Equals(Shown[i], 1e-5);
+	if (bSame && Raw.Num() == Pose.Num())
+		Pose = Raw;
+	else
+		Raw = Pose;
+	if (FadeLeft > 0) Mix(Pose);
+	Base = Pose; // her own pose, without the turned head and the swinging parts
 #if !JF_SOFT_LATE
-	if (bLive && Areas.Num()) Move(GetEditableComponentSpaceTransforms());
+	if (bLive && Areas.Num()) Move(Pose);
 #endif
-	Nod(GetEditableComponentSpaceTransforms());
+	bNodded = false; // this pose was never turned
+	Nod(Pose);
+	Shown = Pose;
 	Super::FinalizeBoneTransform();
 }
 void UJfSoftMesh::MoveLate()

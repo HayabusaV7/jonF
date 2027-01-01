@@ -2,6 +2,27 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.29: Things to do
+_2027-01-01_
+
+**Added**
+
+- Everyone has her own walk: the Brawler struts, the Smith is heavy and steady, the Scout is light and quick.
+- They find things to do by themselves: yawn, look around, wave, scratch their head, fold their arms, talk, laugh, warm their hands at the fire, sit on the floor or on a stool, kneel, and look for something on the floor. The Brawler throws punches at the air, the Smith wipes her brow, the Scout shades her eyes.
+- Their faces go with what they do.
+- One movement now melts into the next instead of jumping.
+- A folder to drop your own animations into: Actor 1 is the NPC, Actor 2 is the player.
+- Key M: everyone stops moving around, or starts again.
+
+**Notes for AI models**
+
+- Tools/anim/acts.py, GAIT and walk(). Feet slide less than 1 mm per picture at the speed in the moves list.
+- 16 clips for the Brawler and the Smith, 14 for the Scout. bake.py works them out, check.py measures them, export_clips.py writes them. AJfSpot marks places in a level, tavern_spots.json has those of level 0. Written without a PC at hand: NOT compiled and NOT played in Unreal yet.
+- Faces are listed per clip in acts.py and shown with FJfFace::Calmly. New moods Yawn and Relaxed need no new pictures.
+- UJfSoftMesh::Fade and Mix, called through AJfFighter::Blend. Not compiled yet.
+- Animations/README.md is the handoff note. Tools/anim/drop.py converts FBX, BVH and GLB, tested with Mixamo files, a motion capture file and a file with two people.
+- FJfMind::bOn. The test yard has it off from the start, bWander on AJfFighter.
+
 ## 0.1.28: She has not noticed yet
 _2026-12-31_
 

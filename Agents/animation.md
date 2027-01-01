@@ -17,6 +17,9 @@ Creates, imports, labels and catalogs animations and cutscenes. Use for movement
 3. Use hand and foot IK so contact points sit on real surfaces.
 4. Blend from animation into ragdoll with no pop.
 
+5. Walks, habits and poses are key poses in `Tools/anim/acts.py`. Check them with `check.py` and `sheet.py`, write them with `Tools/unreal/export_clips.py`.
+6. The owner drops his own animations in `Animations/Drop`. Actor 1 is the NPC, Actor 2 is the player. The handoff note is `Animations/README.md`.
+
 ## Done when
 - Every animation has a category, trigger and sound-effect entry.
 - Hands touch objects and do not pass through.

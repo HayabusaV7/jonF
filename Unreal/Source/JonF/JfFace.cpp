@@ -47,6 +47,20 @@ TSharedPtr<FJfFaceSet> FJfFaceSet::Load(const TSharedPtr<FJsonObject>& In)
 		M.Mouth = (int32)Mouths->GetNumberField(A[1]->AsString());
 		O->Moods.Add(M);
 	}
+	// moods that are only another pair of eyes with another mouth need no new pictures, so older parts lists get them here
+	auto Both = [&](const TCHAR* Name, const TCHAR* EyesOf, const TCHAR* MouthOf)
+	{
+		if (O->Moods.ContainsByPredicate([&](const FMood& M) { return M.Name == Name; })) return;
+		FMood M = O->Moods[O->Find(EyesOf)];
+		M.Name = Name;
+		M.Mouth = O->Moods[O->Find(MouthOf)].Mouth;
+		O->Moods.Add(M);
+	};
+	if (O->Moods.Num())
+	{
+		Both(TEXT("Yawn"), TEXT("Out"), TEXT("Surprised"));
+		Both(TEXT("Relaxed"), TEXT("Out"), TEXT("Smile"));
+	}
 	if (J.TryGetObjectField(TEXT("speech"), Q))
 		for (const auto& K : (*Q)->Values) O->Speech.Add(FString(K.Key), (int32)K.Value->AsNumber());
 	J.TryGetStringArrayField(TEXT("lines"), O->Lines);
@@ -91,6 +105,13 @@ void FJfFace::Show(int32 Mood, float Seconds)
 	Rank = 8;
 	Blink = -1;
 	NextBlink = FMath::Max(NextBlink, 1.5f);
+	Quiet = 0;
+}
+void FJfFace::Calmly(const FString& Name, float Seconds)
+{
+	if (!Set || bOut || (Queue.Num() && Rank > 1)) return;
+	Queue = {{Set->Find(Name), Seconds}};
+	Rank = 1;
 	Quiet = 0;
 }
 void FJfFace::Reset()
@@ -350,7 +371,7 @@ void AJfFighter::LiveFace(float Dt)
 	}
 	FVector2D Dir = bHas ? Angles(At) : Aside;
 	if (bHas && bAway && !bBall && Watch <= 0 && !Face.Busy()) Dir = Dir * .4 + Aside;
-	Face.Step(Dt, Dir, bHas ? (float)FVector::Dist(At, Eyes) : 300, ClipLeft > 0 ? .4f : 1.f);
+	Face.Step(Dt, Dir, bHas ? (float)FVector::Dist(At, Eyes) : 300, Mind && Mind->Acting() ? .25f : ClipLeft > 0 ? .4f : 1.f);
 	S->HeadTurn = Face.Head;
 	ShowFace();
 }

@@ -39,6 +39,8 @@ struct FJfFace
 	void Feel(const FString& Act);
 	/** Holds one mood for a while, whatever happens. */
 	void Show(int32 Mood, float Seconds);
+	/** A face that goes with what she is doing. Anything that happens to her comes first. */
+	void Calmly(const FString& Mood, float Seconds);
 	void Reset();
 	/** Moves her mouth to a sentence. Seconds: how long the voice line is, or 0 to guess it from the text. */
 	void Say(const FString& Text, float Seconds = 0);

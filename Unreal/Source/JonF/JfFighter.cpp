@@ -111,6 +111,7 @@ void AJfFighter::BeginPlay()
 	FJfMesh Warm;
 	JfCutter::ReadPose(Body, *Info, Warm, Welds);
 	HideParts();
+	if (bWander) Mind = FJfMind::Make(*this);
 }
 void AJfFighter::Tick(float Dt)
 {
@@ -120,6 +121,8 @@ void AJfFighter::Tick(float Dt)
 		ClipLeft -= Dt;
 		if (ClipLeft <= 0) PlayIdle();
 	}
+	else if (Mind)
+		Mind->Tick(Dt);
 	if (Soft()) Soft()->MoveLate();
 	LiveFace(Dt);
 	DriveArms();
@@ -138,7 +141,7 @@ UJfSoftMesh* AJfFighter::Soft() const
 }
 float AJfFighter::SetWall(const FVector& At, const FVector& Way, float Half)
 {
-	constexpr float Squeeze = 1.1f;			// over how many cm things in front of the wall get squeezed
+	constexpr float Squeeze = 1.1f;		// over how many cm things in front of the wall get squeezed
 	FLinearColor Inner(-1, -2, -1, -2); // the part numbers of her underwear, first to last, twice, so it stays behind what she wears over it
 	if (Info)
 		for (int32 p = 0, k = 0; p < Info->Parts.Num(); ++p)
@@ -222,15 +225,20 @@ void AJfFighter::HoldPose(float Time)
 void AJfFighter::PlayIdle()
 {
 	if (!Idle) return;
+	Blend(.30f);
 	Body->PlayAnimation(Idle, true);
-	if (Soft()) Soft()->NewClip();
 }
 void AJfFighter::PlayOnce(UAnimSequence* Clip)
 {
 	if (!bWhole || !Clip || ClipLeft > 0) return;
-	if (Soft()) Soft()->NewClip();
+	if (Mind) Mind->Hold(1);
+	Blend(.20f);
 	Body->PlayAnimation(Clip, false);
 	ClipLeft = Clip->GetPlayLength();
+}
+void AJfFighter::Blend(float Seconds)
+{
+	if (Soft()) Soft()->Fade(Seconds);
 }
 void AJfFighter::DoHop()
 {
@@ -349,8 +357,14 @@ void AJfFighter::Restore()
 	NoWall();
 	Body->SetVisibility(true, true);
 	Capsule->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	if (Mind) Mind->Reset();
 	PlayIdle();
-	if (Soft()) Soft()->Calm();
+	if (Soft())
+	{
+		Soft()->Fade(0);
+		Soft()->NewClip();
+		Soft()->Calm();
+	}
 	const bool bWasOut = Face.bOut;
 	Face.Reset();
 	if (bWasOut) Face.Feel(TEXT("back"));
@@ -541,7 +555,9 @@ void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& R
 				J->Bones.Add({P0, P1, K.Value, Bn});
 			}
 		}
-	Body->bPauseAnims = ClipLeft > 0; // a hop holds still for a blink, or she would jump back to where the cut was worked out
+	Body->bPauseAnims =
+		ClipLeft > 0 ||
+		(Mind && (Mind->Acting() || Mind->Walking())); // a hop holds still for a blink, or she would jump back to where the cut was worked out
 	Start(J, nullptr, nullptr);
 	Plan->ReadyMs = (FPlatformTime::Seconds() - T0) * 1000;
 }
@@ -601,7 +617,9 @@ bool AJfFighter::Slash(const FVector& Eye, const FVector& RayA, const FVector& R
 		Sha = FMath::Max(Sha, K.Job->ShapeMs);
 	}
 	if (Now->Tasks.Num())
-		UE_LOG(LogTemp, Display, TEXT("JonF cut %s, %s: %s, %d pieces, %.0f ms. Getting ready %.0f ms, %d jobs, longest %.0f ms, waited %.0f ms. Cut %.0f, clothes %.0f, shapes %.0f, %d garments"),
+		UE_LOG(LogTemp, Display,
+			   TEXT("JonF cut %s, %s: %s, %d pieces, %.0f ms. Getting ready %.0f ms, %d jobs, longest %.0f ms, waited %.0f ms. Cut %.0f, clothes "
+					"%.0f, shapes %.0f, %d garments"),
 			   *Who, bHeavy ? TEXT("heavy") : TEXT("light"), bAny ? TEXT("yes") : TEXT("no"), Pieces.Num(), (FPlatformTime::Seconds() - T0) * 1000,
 			   Now->ReadyMs, Now->Tasks.Num(), Slow, Waited * 1000, Cut, Clo, Sha, Wear.Num());
 	return bAny;
@@ -662,7 +680,9 @@ void AJfFighter::SpawnPieces(const TArray<TSharedPtr<FJfShape>>& Chunks, const F
 	for (const TSharedPtr<FJfShape>& C : Chunks)
 	{
 		int32 n = 0;
-		for (uint8 q : C->Mesh.Part) n += Info->Parts[q].Name.StartsWith(TEXT("Head_Flesh")) || Info->Parts[q].Name.StartsWith(TEXT("Neck")) || Info->Parts[q].Name.StartsWith(TEXT("Torso"));
+		for (uint8 q : C->Mesh.Part)
+			n += Info->Parts[q].Name.StartsWith(TEXT("Head_Flesh")) || Info->Parts[q].Name.StartsWith(TEXT("Neck")) ||
+				 Info->Parts[q].Name.StartsWith(TEXT("Torso"));
 		Vital += n > 60;
 	}
 	const FVector N = At.TransformVectorNoScale(Normal);
@@ -686,8 +706,9 @@ void AJfFighter::SpawnPieces(const TArray<TSharedPtr<FJfShape>>& Chunks, const F
 								 .GetSafeNormal();
 		const bool bFeet = C->bFeet && P->Low < GetActorLocation().Z - 85 + 5;
 		const bool bBoth = C->bFoot[0] && C->bFoot[1];
-		if (bStood && bFeet && bBoth && P->Live(Vital > 1, Swipe, Old)) continue;
-		P->bStanding = bStood && bFeet && bBoth && Share > .55f;
+		const bool bUp = bStood && bFeet && bBoth && !(Mind && Mind->Down()); // nobody goes on standing from a seat
+		if (bUp && P->Live(Vital > 1, Swipe, Old)) continue;
+		P->bStanding = bUp && Share > .55f;
 		if (P->bStanding) continue;
 		if (Chunks.Num() == 1) // only clothes came off this piece, so it goes on as it was
 		{
@@ -811,8 +832,8 @@ void AJfPiece::Build(AJfFighter* From, const TSharedPtr<FJfShape>& In, const TAr
 	Skin->SetCollisionConvexMeshes(Shape->Hulls);
 	const double T3 = FPlatformTime::Seconds();
 	if (T3 - T0 > .02)
-		UE_LOG(LogTemp, Display, TEXT("JonF slow piece of %s: skin %.0f ms, %d cut faces %.0f ms, %d solids %.0f ms, %d triangles"), *From->Who, (T1 - T0) * 1000,
-			   Shape->Caps.Num(), (T2 - T1) * 1000, Shape->Hulls.Num(), (T3 - T2) * 1000, Shape->Mesh.Slot.Num());
+		UE_LOG(LogTemp, Display, TEXT("JonF slow piece of %s: skin %.0f ms, %d cut faces %.0f ms, %d solids %.0f ms, %d triangles"), *From->Who,
+			   (T1 - T0) * 1000, Shape->Caps.Num(), (T2 - T1) * 1000, Shape->Hulls.Num(), (T3 - T2) * 1000, Shape->Mesh.Slot.Num());
 	Low = 1e9;
 	const FTransform T = GetActorTransform();
 	for (const FVector& P : Shape->Spread) Low = FMath::Min(Low, (float)T.TransformPosition(P).Z);
@@ -892,7 +913,8 @@ void AJfPiece::Move()
 void AJfPiece::Drop()
 {
 	const FVector2D To = Life->Gait.Way;
-	UE_LOG(LogTemp, Display, TEXT("JonF %s goes on no longer after %.1f s, %.1f ms per frame"), *Owner_->Who, Life->Gait.Age, LifeMs / FMath::Max(1, LifeTicks));
+	UE_LOG(LogTemp, Display, TEXT("JonF %s goes on no longer after %.1f s, %.1f ms per frame"), *Owner_->Who, Life->Gait.Age,
+		   LifeMs / FMath::Max(1, LifeTicks));
 	for (AJfGarment* G : Owner_->Wear)
 		if (IsValid(G) && G->Piece == this) G->Freeze();
 	Shape = Life->Now(Owner_->Body);
@@ -900,7 +922,8 @@ void AJfPiece::Drop()
 	Life.Reset();
 	Owner_->Body->GlobalAnimRateScale = 1;
 	Skin->SetCollisionConvexMeshes(Shape->Hulls);
-	const FVector D = GetActorTransform().TransformVectorNoScale(FVector(To.X * .6, FMath::Abs(To.Y) + .5, 0)).GetSafeNormal(); // off her knees she goes forward
+	const FVector D =
+		GetActorTransform().TransformVectorNoScale(FVector(To.X * .6, FMath::Abs(To.Y) + .5, 0)).GetSafeNormal(); // off her knees she goes forward
 	Release(D * 22, (FVector::UpVector ^ D) * 62);
 }
 void AJfPiece::Tick(float Dt)

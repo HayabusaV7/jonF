@@ -43,7 +43,8 @@ MOUTHS = ("Own", "laugh", "oh", "grit", "soft", "frown", "flat")
 MOODS = {                                                  # name: (eyes, mouth)
     "Calm": ("Normal", "Own"), "Smile": ("Normal", "soft"), "Happy": ("Happy", "laugh"), "Wink": ("Wink", "soft"), "Surprised": ("Surprised", "oh"),
     "Angry": ("Angry", "grit"), "Shout": ("Angry", "oh"), "Wary": ("Wary", "flat"), "Bored": ("Bored", "flat"), "Worried": ("Worried", "frown"),
-    "Sad": ("Sad", "frown"), "Pain": ("Pain", "grit"), "Out": ("Closed", "flat")}
+    "Sad": ("Sad", "frown"), "Pain": ("Pain", "grit"), "Out": ("Closed", "flat"),
+    "Yawn": ("Closed", "oh"), "Relaxed": ("Closed", "soft")}
 ACTS = {                                                   # what happens: the moods that follow, each with its seconds
     "notice": [("Smile", 1.6)], "close": [("Wary", 1.6)], "swing": [("Surprised", .9)], "clothes": [("Surprised", .6), ("Angry", 3.2)],
     "touch": [("Surprised", .5), ("Wary", 1.8)], "ball": [("Surprised", .6), ("Wary", 1.6)], "ball_face": [("Pain", .7), ("Angry", 2.4)],
