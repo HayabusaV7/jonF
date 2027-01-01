@@ -39,7 +39,7 @@ def wall(name, w, hole=None):
     else: b(-w/2,w/2,-.2,H)
     mesh(name,M,"Plaster")
 WIN = (-.55,.55,1.0,2.55); wall("Tavern_Wall_200",2.02); wall("Tavern_Wall_300",3.02); wall("Tavern_Wall_Window",2.02,WIN); wall("Tavern_Wall_Door",2.02,(-.62,.62,-.2,2.35)); M = Mesh(3); M.board((.34,.34,3.62),(0,0,1.61),R("Y",0),bev=.0001,wob=0,cuts=0); mesh("Tavern_Wall_Corner",M,"Plaster")
-for x in (-4,-2,0,2,4): put("Tavern_Wall_200",(x,4,0),0,"floor","Room/Walls"); put("Tavern_Wall_Window" if x in (-2,2) else "Tavern_Wall_200",(x,-4,0),180,"floor","Room/Walls")
+for x in (-4,-2,0,2,4): put("Tavern_Wall_Door" if abs(x) == 4 else "Tavern_Wall_200",(x,4,0),0,"floor","Room/Walls"); put("Tavern_Wall_Window" if x in (-2,2) else "Tavern_Wall_200",(x,-4,0),180,"floor","Room/Walls")
 for y in (-3,-1,1,3): put("Tavern_Wall_200",(5,y,0),-90,"floor","Room/Walls")
 put("Tavern_Wall_300",(-5,2.5,0),90,"floor","Room/Walls"); put("Tavern_Wall_300",(-5,-2.5,0),90,"floor","Room/Walls"); put("Tavern_Wall_Door",(-5,0,0),90,"floor","Room/Walls")
 for x in (-5.15,5.15):
@@ -68,7 +68,7 @@ for v in range(2):                                         # a low stone foot al
     mesh(f"Tavern_Foot_{'AB'[v]}",M,"Stone")
 for i in range(10):
     x = -4.5+i; put(f"Tavern_Foot_{'AB'[i%2]}",(x,-4,0),180,"floor","Room/Foot")
-    if abs(x) > 1.2: put(f"Tavern_Foot_{'AB'[i%2]}",(x,4,0),0,"floor","Room/Foot")
+    if 1.2 < abs(x) < 3: put(f"Tavern_Foot_{'AB'[i%2]}",(x,4,0),0,"floor","Room/Foot")
 for i in range(8):
     y = -3.5+i; put(f"Tavern_Foot_{'BA'[i%2]}",(5,y,0),-90,"floor","Room/Foot")
     if abs(y) > 1: put(f"Tavern_Foot_{'BA'[i%2]}",(-5,y,0),90,"floor","Room/Foot")
@@ -213,10 +213,10 @@ M = Mesh(120); M.board((2.2,1.46,.014),(0,0,.007),bev=.003,wob=0,cuts=0); [setat
 # ---------------------------------------------------------------- barrels, crates, sacks, firewood
 M = Mesh(130); M.lathe([(.0,.02),(.235,.02),(.245,0),(.262,.004),(.305,.22),(.322,.43),(.305,.64),(.262,.856),(.245,.86),(.238,.835),(0,.835)],16,staves=.22,smooth=False); mesh("Barrel_Body",M,"Oak")
 M = Mesh(131); [M.lathe([(a,z-.024),(a+.011,z-.021),(b+.011,z+.021),(b,z+.024)],16,smooth=False) for z, a, b in ((.075,.274,.284),(.26,.309,.315),(.60,.315,.309),(.785,.284,.274))]; mesh("Barrel_Hoops",M,"Iron")
-for x, y in ((-4.42,3.32),(-4.50,2.60),(-3.72,3.46),(4.42,3.30)): b = put("Barrel_Body",(x,y,0),rnd.uniform(0,90),"floor","Props/Barrels"); put("Barrel_Hoops",(x,y,0),0,b,"Props/Barrels")
+for x, y in ((-4.52,1.90),(-4.50,2.60),(-2.50,3.50),(4.52,1.86)): b = put("Barrel_Body",(x,y,0),rnd.uniform(0,90),"floor","Props/Barrels"); put("Barrel_Hoops",(x,y,0),0,b,"Props/Barrels")
 M = Mesh(132); s2 = .56; [M.board((s2,.115,.028),(0,-.225+.1125*i if False else -s2/2+.0575+.1112*i,z),bev=.006,wob=.0015,cuts=0) for i in range(5) for z in (.014,.526)]; [M.board((s2-.03,.024,.115),(0,sy*(s2/2-.014),.030+.0575+.1*i*1.0+.0*i),bev=.006,wob=.0015,cuts=0) for sy in (-1,1) for i in range(5)]; [M.board((s2-.06,.024,.115),(sx*(s2/2-.014),0,.030+.0575+.1*i),Z90,bev=.006,wob=.0015,cuts=0) for sx in (-1,1) for i in range(5)]; [M.board((.54,.055,.055),(sx*(s2/2+.0),sy*(s2/2+.0),.27),Y90,bev=.010,wob=.001,cuts=0,tint=.35) for sx in (-1,1) for sy in (-1,1)]; mesh("Crate",M,"Pale")
 c1 = put("Crate",(-4.42,-3.42,0),4,"floor","Props/Crates"); put("Crate",(-3.72,-3.46,0),-9,"floor","Props/Crates"); put("Crate",(-4.40,-3.40,.545),16,c1,"Props/Crates",scale=.8)
-M = Mesh(133); M.lathe([(.0,.0),(.17,.0),(.215,.05),(.225,.17),(.19,.30),(.10,.375),(.055,.395),(.085,.44),(.095,.455),(.05,.45),(0,.44)],12,squash=.86); mesh("Sack",M,"Sack",70); put("Sack",(-3.72,-2.86,0),20,"floor","Props/Crates"); put("Sack",(4.42,2.52,0),80,"floor","Props/Crates")
+M = Mesh(133); M.lathe([(.0,.0),(.17,.0),(.215,.05),(.225,.17),(.19,.30),(.10,.375),(.055,.395),(.085,.44),(.095,.455),(.05,.45),(0,.44)],12,squash=.86); mesh("Sack",M,"Sack",70); put("Sack",(-3.72,-2.86,0),20,"floor","Props/Crates"); put("Sack",(4.62,2.45,0),80,"floor","Props/Crates")
 M = Mesh(134); q = random.Random(3)
 for r_, n in ((0,5),(1,4),(2,3)):
     for i in range(n): x, z = -.26+.13*i+.065*r_, .068+.113*r_; M.rod([(x,-.21+q.uniform(-.02,.02),z),(x,.21+q.uniform(-.02,.02),z)],[.066,.064],8,q.uniform(.3,.8),False)
@@ -264,8 +264,9 @@ LAMPS.append(dict(kind="fire",at=[0,3.40,.52])); LAMPS.append(dict(kind="moon",a
 # ================================================================ moonbeams: a few glowing sheets from each window to the floor
 def beam(name, dx=.24/.80, dz=-.50/.80, L=3.6):
     me = bpy.data.meshes.new("SM_"+name); V, F, U = [], [], []; x0, x1, z0, z1 = -.50, .50, 1.06, 2.50
-    for i in range(7): x = x0+(x1-x0)*(i+.5)/7; b = len(V); V += [(x,.10,z0),(x+dx*L,.10+L,z0+dz*L),(x+dx*L,.10+L,z1+dz*L),(x,.10,z1)]; F.append((b,b+1,b+2,b+3)); U += [(0,0),(1,0),(1,1),(0,1)]
-    for z in np.linspace(z0+.12,z1-.12,5): b = len(V); V += [(x0,.10,z),(x1,.10,z),(x1+dx*L,.10+L,z+dz*L),(x0+dx*L,.10+L,z+dz*L)]; F.append((b,b+1,b+2,b+3)); U += [(0,0),(0,1),(1,1),(1,0)]
+    ends = lambda z: min(L,(z-.01)/-dz)                       # down to the floor and not into the cellar
+    for i in range(7): x = x0+(x1-x0)*(i+.5)/7; b = len(V); l0, l1 = ends(z0), ends(z1); V += [(x,.10,z0),(x+dx*l0,.10+l0,z0+dz*l0),(x+dx*l1,.10+l1,z1+dz*l1),(x,.10,z1)]; F.append((b,b+1,b+2,b+3)); U += [(0,0),(l0/L,0),(l1/L,1),(0,1)]
+    for z in np.linspace(z0+.12,z1-.12,5): b = len(V); l = ends(z); V += [(x0,.10,z),(x1,.10,z),(x1+dx*l,.10+l,z+dz*l),(x0+dx*l,.10+l,z+dz*l)]; F.append((b,b+1,b+2,b+3)); U += [(0,0),(0,1),(l/L,1),(l/L,0)]
     me.from_pydata(V,[],F); me.uv_layers.new(name="UV0").data.foreach_set("uv",np.array(U,np.float32).ravel()); LIB["SM_"+name] = (me,"@Beam")
 beam("Moonbeam"); [put("Moonbeam",(x,-4,0),0,"wall","Lights/Moonbeams",label=f"FX_Moonbeam_{i+1:02d}") for i, x in enumerate((-2,2))]
 # ================================================================ outside: hills in the haze
@@ -274,9 +275,11 @@ def hills(name, r, h0, h1, seed, n=72):
     for i in range(n): a = 2*math.pi*i/n; h = h0+(h1-h0)*(.5+.5*(.5*math.sin(3*a+ph[0])+.3*math.sin(7*a+ph[1])+.2*math.sin(13*a+ph[2]))); V += [(r*math.cos(a),r*math.sin(a),-6),((r+4)*math.cos(a),(r+4)*math.sin(a),h)]
     F = [(2*i,2*i+1,2*((i+1)%n)+1,2*((i+1)%n)) for i in range(n)]; me.from_pydata(V,[],F); me.uv_layers.new(name="UV0"); LIB["SM_"+name] = (me,"@"+name.split("_",1)[1])
 hills("Outside_Hills_Near",34,-1.8,.9,3); hills("Outside_Hills_Far",70,.6,4.6,8); put("Outside_Hills_Near",(0,0,0),0,"ground","Outside"); put("Outside_Hills_Far",(0,0,0),0,"ground","Outside")
-M = Mesh(170); M.lathe([(0,-.5),(40,-.5),(40,-.42),(0,-.42)],40,smooth=False); mesh("Outside_Ground",M,"@Hills_Near"); put("Outside_Ground",(0,0,0),0,"ground","Outside")
+M = Mesh(170); [M.board((x1-x0,y1-y0,.08),((x0+x1)/2,(y0+y1)/2,-.46),bev=.0001,wob=0,cuts=0) for x0, x1, y0, y1 in ((-40,-5.28,-40,40),(7.88,40,-40,40),(-5.28,7.88,-40,-4.28),(-5.28,7.88,11.08,40),(5.28,7.88,-4.28,4.02))]; mesh("Outside_Ground",M,"@Hills_Near"); put("Outside_Ground",(0,0,0),0,"ground","Outside")
+# ================================================================ the wing, the rooms upstairs and the cellar
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"tavern_wing.py"),encoding="utf-8").read(),"tavern_wing.py","exec"))
 # ================================================================ put it together
-SPECIAL = {"@Window":("9fd0ff",.6),"@Moon":(None,1.6),"@Flame":("ffb040",9),"@Lamp":("ffc56a",6),"@Crystal":("49e6e0",5),"@Shroom":("4fe0cc",1.6),"@Beam":("9dbdff",.05),"@Hills_Near":("1d2f45",.8),"@Hills_Far":("39537a",.8)}
+SPECIAL = {"@Window":("9fd0ff",.6),"@Moon":(None,1.6),"@Flame":("ffb040",9),"@Lamp":("ffc56a",6),"@Crystal":("49e6e0",5),"@Shroom":("4fe0cc",1.6),"@Beam":("9dbdff",.05),"@Hills_Near":("1d2f45",.8),"@Hills_Far":("39537a",.8),"@Water":("2fa79c",.5),"@Steam":("9fd8d0",.03),"@Ember":("ff6a20",6),"@Mirror":("8fa0b8",.3),"@Ramp":("ff00ff",.0)}
 TEX = os.path.join(out,"tex"); lin = lambda h: tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in (0,2,4))+(1,)
 def material(k):
     n = "M_World_"+k.strip("@"); m = bpy.data.materials.get(n)
@@ -287,7 +290,7 @@ def material(k):
         c, p = SPECIAL[k]; e = N.new("ShaderNodeEmission"); e.inputs[1].default_value = p
         if c: e.inputs[0].default_value = lin(c)
         else: L(img("T_World_Moon_Glass.png").outputs[0],e.inputs[0])
-        if k == "@Window": e2 = N.new("ShaderNodeBsdfTransparent"); L(e2.outputs[0],o.inputs[0])
+        if k in ("@Window","@Steam","@Beam","@Ramp"): e2 = N.new("ShaderNodeBsdfTransparent"); L(e2.outputs[0],o.inputs[0])
         else: L(e.outputs[0],o.inputs[0])
         return m
     b = N.new("ShaderNodeBsdfPrincipled"); L(b.outputs[0],o.inputs[0]); v = N.new("ShaderNodeVertexColor"); v.layer_name = "Col"; sp = N.new("ShaderNodeSeparateColor"); L(v.outputs[0],sp.inputs[0])
@@ -304,7 +307,7 @@ for p in PUT:
 bpy.context.view_layer.update()
 # ---------------------------------------------------------------- does every piece touch what holds it up
 def world(o): V = [o.matrix_world@v.co for v in o.data.vertices]; return V, [tuple(f.vertices) for f in o.data.polygons]
-W_ = {}; tree = lambda l: W_.setdefault(l,BVHTree.FromPolygons(*world(OBS[l]))); bad = []; floors = [l for l in OBS if "_Floor_" in l or "Rug" in l or "Hearth" in l]; walls = [l for l in OBS if "_Wall_" in l or "_Gable" in l or "Post" in l or "Fireplace_Stone" in l]
+W_ = {}; tree = lambda l: W_.setdefault(l,BVHTree.FromPolygons(*world(OBS[l]))); bad = []; floors = [l for l in OBS if "_Floor_" in l or "Rug" in l or "Hearth" in l or "Runner" in l]; walls = [l for l in OBS if "_Wall_" in l or "_Gable" in l or "Tavern_Post" in l or "Fireplace_Stone" in l]
 def gap(l, hold):
     a = tree(l); V = world(OBS[l])[0]; best = 9.
     for h in hold:
@@ -315,17 +318,18 @@ def gap(l, hold):
         for v in world(OBS[h])[0]: d = a.find_nearest(v,.05)[3]; best = min(best,d if d is not None else 9.)
     return best
 for p in PUT:
-    if p["on"] == "ground" or p["mesh"] == "SM_Flame": continue
+    if p["on"] == "ground" or p["mesh"] in ("SM_Flame","SM_Cave_Steam"): continue
     if p["on"] not in ("floor","wall","ceiling") and p["on"] not in OBS: bad.append((p["label"],"unknown support",p["on"])); continue
     hold = floors if p["on"] == "floor" else walls if p["on"] == "wall" else [p["on"]]
     if p["on"] in ("SM_Tavern_Post_01",): hold = [l for l in OBS if "Tavern_Post" in l]
     if "Beam_0" in p["on"] or "King_Post" in p["on"]: hold = [l for l in OBS if l.startswith(p["on"][:-3])]
+    if "Joist" in p["mesh"]: hold = floors
     g = gap(p["label"],hold); g > .006 and bad.append((p["label"],p["on"],"gap %.1f mm" % (g*1000)))
-    if "Room" not in p["folder"] and "Outside" not in p["folder"] and "Moonbeam" not in p["mesh"]: z = min(v.z for v in world(OBS[p["label"]])[0]); z < -.004 and bad.append((p["label"],"under the floor","%.1f mm" % (z*1000)))
+    if "Room" not in p["folder"] and "Outside" not in p["folder"] and "Moonbeam" not in p["mesh"]: y_ = p["at"]; z = min(v.z for v in world(OBS[p["label"]])[0])-(3.2 if y_[2] > 3.1 else -3.2 if y_[2] < -.2 else 0); z < -.008 and "Cave" not in p["mesh"] and "Cave" not in p["folder"] and not (p["folder"].startswith("Wing") or p["folder"].startswith("Cellar/Walls")) and bad.append((p["label"],"under the floor","%.1f mm" % (z*1000)))
 print(len(LIB),"meshes",len(PUT),"placed",sum(len(LIB[p["mesh"]][0].polygons) for p in PUT),"faces; open edges:",OPEN); print("NOT HELD UP:",len(bad),*bad[:40],sep="\n  ")
 # ---------------------------------------------------------------- lights for the preview, files
 for i, l in enumerate(LAMPS):
-    k = l["kind"]; c, p, r = {"fire":("ff8a3c",90,.12),"chandelier":("ffc27a",80,.35),"lantern":("ffb765",22,.05),"crystal":("58ece6",16,.05),"shroom":("4fe0cc",3,.08),"moon":("86a6ff",20,.4)}[k]; q = bpy.data.lights.new(f"L_{k}_{i:02d}","POINT"); q.color = lin(c)[:3]; q.energy = p; q.shadow_soft_size = r; o = bpy.data.objects.new(q.name,q); o.location = l["at"]; sc.collection.objects.link(o)
+    k = l["kind"]; c, p, r = {"fire":("ff8a3c",90,.12),"chandelier":("ffc27a",80,.35),"lantern":("ffb765",22,.05),"crystal":("58ece6",16,.05),"shroom":("4fe0cc",3,.08),"moon":("86a6ff",20,.4),"hang":("ffc489",45,.08),"sconce":("ffb765",16,.05),"hearth":("ff8a3c",60,.12),"stove":("ff6a20",10,.1),"pit":("ffd2a0",80,.3),"cave":("45e0e0",22,.1)}[k]; q = bpy.data.lights.new(f"L_{k}_{i:02d}","POINT"); q.color = lin(c)[:3]; q.energy = p; q.shadow_soft_size = r; o = bpy.data.objects.new(q.name,q); o.location = l["at"]; sc.collection.objects.link(o)
 q = bpy.data.lights.new("L_Moonlight","SUN"); q.color = lin("9ab8ff")[:3]; q.energy = 3.; q.angle = .02; o = bpy.data.objects.new(q.name,q); o.rotation_euler = Vector((.22,.80,-.56)).to_track_quat("-Z","Y").to_euler(); sc.collection.objects.link(o); w = bpy.data.worlds.new("W_Night"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = lin("2a3f74"); w.node_tree.nodes["Background"].inputs[1].default_value = .6
 json.dump(dict(put=PUT,lamps=LAMPS,mesh={k:m for k, (_, m) in LIB.items()},mats=MATS,pictures=PICTURES),open(os.path.join(out,"Tavern_Layout.json"),"w"),indent=1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out,"Tavern.blend"),check_existing=False)

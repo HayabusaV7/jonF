@@ -2,6 +2,33 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.34: The whole house
+_2027-01-01_
+
+**Added**
+
+- The Two Moons has an upstairs: a hallway in the moonlight and four bedrooms, for the Brawler, the Smith, the Scout and Jon F. Each one shows who lives there.
+- New rooms on the ground floor: a stair hall, a snug with a second fireplace, books and a card table, a kitchen behind the bar, and a bunk room for travelers.
+- A cellar under it all: a wine cellar, a fight pit with a ring and benches, and a crystal cave with a hot spring.
+- Two flights of stairs that walk smoothly.
+
+**Changed**
+
+- Lamps in parts of the house you cannot see are switched off, so the bigger house stays fast.
+
+**Fixed**
+
+- Moonbeams in the hall end at the floor.
+
+**Notes for AI models**
+
+- Tools/world/tavern_wing.py, run by tavern.py after the hall. Floors at -3.2, 0 and 3.2 m. Each piece is separate, labeled and names what holds it up.
+- Two walls of the hall became doorways at x -4 and 4. Three barrels and a sack moved out of the way. Nothing else in the hall changed.
+- M_JF_Water is see-through, ripples and reflects through Lumen (GFX-6). M_JF_Steam is a few painted sheets.
+- SM_Stair_Ramp is an unseen ramp over the steps. -JfTour=walk walks through the house with real collision and reports every place where it gets stuck. -JfTour=rooms takes pictures of all rooms.
+- AJfRoom::Zones, filled by ZONES in Tools/unreal/import_tavern.py (PRF-1). They fade, so it does not show.
+- beam() in tavern.py. They would have shown in the cellar.
+
 ## 0.1.33: Tavern light on everyone
 _2027-01-01_
 

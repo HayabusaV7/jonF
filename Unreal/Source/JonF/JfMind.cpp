@@ -93,7 +93,7 @@ TSharedPtr<FJfMind> FJfMind::Make(AJfFighter& Me)
 	for (const TCHAR* K : {TEXT("JfTest"), TEXT("JfFace"), TEXT("JfStress")}) // tests need her to stand still
 		if (FParse::Param(Line, K)) return nullptr;
 	if (FParse::Value(Line, TEXT("JfFilm="), S)) return nullptr;
-	if (FParse::Value(Line, TEXT("JfTour="), S) && S != TEXT("life") && S != TEXT("mind")) return nullptr;
+	if (FParse::Value(Line, TEXT("JfTour="), S) && S != TEXT("life") && S != TEXT("mind") && S != TEXT("walk")) return nullptr;
 	TSharedPtr<FJfMind> O = MakeShared<FJfMind>();
 	O->Me = &Me;
 	JfReadMoves(Me.Who, TEXT("_Drop.txt"), TEXT("Drop/"), O->Moves, Me); // first, so a dropped clip called Walk or Yawn replaces ours

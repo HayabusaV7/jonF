@@ -37,9 +37,31 @@ void AJfGameMode::Tour(const FString& Kind)
 	static const TArray<FJfView> Path = {{{-462, 30, 166}, {200, -10, 150}, 82}, {{-300, 60, 164}, {120, -130, 140}, 82}, {{-150, 20, 156}, {30, -390, 118}, 74}, {{-60, -70, 152}, {98, -250, 120}, 62},
 										 {{0, -60, 152}, {220, -40, 122}, 62}, {{40, -10, 156}, {460, 20, 190}, 76}, {{50, 40, 156}, {102, 270, 122}, 64}, {{0, -40, 162}, {-60, 400, 160}, 80},
 										 {{140, -90, 175}, {-300, 130, 130}, 86}, {{385, -90, 190}, {-300, 40, 130}, 88}};
+	static const TArray<FJfView> Rooms = {{{-230, -460, 165}, {-420, -950, 100}, 85},
+										  {{55, -1050, 170}, {-60, -500, 90}, 85},
+										  {{-145, -720, 160}, {90, -490, 90}, 85},
+										  {{720, -760, 175}, {280, -480, 90}, 88},
+										  {{210, -740, 170}, {730, -640, 90}, 88},
+										  {{200, -895, 165}, {720, -1030, 90}, 85},
+										  {{-440, -500, 490}, {450, -510, 450}, 78},
+										  {{-350, -595, 490}, {-160, -1020, 390}, 88},
+										  {{-65, -595, 490}, {100, -1020, 380}, 88},
+										  {{220, -600, 490}, {420, -1000, 390}, 88},
+										  {{230, -990, 490}, {440, -620, 400}, 85},
+										  {{730, -1020, 490}, {560, -460, 410}, 85},
+										  {{520, -470, 490}, {700, -1050, 380}, 85},
+										  {{-320, -1020, -155}, {30, -490, -230}, 88},
+										  {{20, -650, -150}, {-300, -1060, -220}, 88},
+										  {{-230, -360, -145}, {80, 350, -230}, 88},
+										  {{120, 340, -140}, {-220, -300, -225}, 88},
+										  {{175, -730, -155}, {650, -760, -270}, 92},
+										  {{620, -990, -150}, {320, -560, -280}, 88},
+										  {{-360, -120, 165}, {-410, -600, 130}, 75},
+										  {{390, -80, 165}, {405, -600, 130}, 75}};
+	const bool bWalk = Kind == TEXT("walk");
 	const bool bLife = Kind == TEXT("life") || Kind == TEXT("mind");
-	const bool bFilmIt = Kind == TEXT("film") || bLife;
-	const TArray<FJfView>& V = Kind == TEXT("check") ? Check : Stills;
+	const bool bFilmIt = Kind == TEXT("film") || bLife || bWalk;
+	const TArray<FJfView>& V = Kind == TEXT("check") ? Check : Kind == TEXT("rooms") ? Rooms : Stills;
 	const FString Dir = FPaths::ProjectSavedDir() / TEXT("JfFilm") / TEXT("Tour_") + Kind;
 	static int32 Shown = -1;
 	static double Since = 0, Gpu = 0;
@@ -48,8 +70,11 @@ void AJfGameMode::Tour(const FString& Kind)
 	{
 		Frame = 0;
 		P->bFilm = true;
-		P->SetActorEnableCollision(false);
-		P->GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+		if (!bWalk)
+		{
+			P->SetActorEnableCollision(false);
+			P->GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+		}
 		P->UseBall();
 		if (bFilmIt)
 		{
@@ -70,6 +95,137 @@ void AJfGameMode::Tour(const FString& Kind)
 		C->SetControlRotation((Look - At).Rotation());
 		P->Eye->SetFieldOfView(Fov);
 	};
+	if (bWalk) // through the whole house on foot, with real collision: every door and both stairs have to work
+	{
+		struct FWay
+		{
+			double X, Y;
+			FVector Look; // where to look while standing there
+			int32 Stay;
+		};
+		static const TArray<FWay> Way = {{-425, 0, {}, 0},
+										 {-390, -150, {}, 0},
+										 {-400, -330, {}, 0},
+										 {-390, -480, {}, 0},
+										 {-290, -620, {}, 0},
+										 {-290, -900, {}, 0},
+										 {-320, -1005, {}, 0},
+										 {-442, -1025, {}, 0},
+										 {-442, -510, {}, 0},
+										 {-302, -505, {}, 0},
+										 {-300, -655, {-180, -950, 410}, 45},
+										 {-302, -505, {}, 0},
+										 {-16, -505, {}, 0},
+										 {-16, -640, {80, -950, 400}, 45},
+										 {-16, -505, {}, 0},
+										 {270, -505, {}, 0},
+										 {272, -655, {430, -940, 430}, 50},
+										 {270, -505, {}, 0},
+										 {430, -511, {}, 0},
+										 {560, -511, {}, 0},
+										 {585, -630, {630, -960, 410}, 30},
+										 {575, -620, {635, -460, 450}, 45},
+										 {560, -511, {}, 0},
+										 {400, -511, {}, 0},
+										 {-320, -505, {}, 0},
+										 {-442, -500, {}, 0},
+										 {-442, -1055, {}, 0},
+										 {-320, -1005, {}, 0},
+										 {-285, -720, {}, 0},
+										 {-110, -720, {0, -460, 110}, 45},
+										 {75, -745, {-20, -930, 80}, 30},
+										 {80, -695, {}, 0},
+										 {168, -640, {}, 0},
+										 {260, -640, {540, -690, 120}, 30},
+										 {350, -530, {}, 0},
+										 {400, -410, {}, 0},
+										 {405, -260, {150, 150, 140}, 45},
+										 {330, -255, {}, 0},
+										 {170, -150, {}, 0},
+										 {-90, -60, {}, 0},
+										 {-330, -110, {}, 0},
+										 {-400, -330, {}, 0},
+										 {-395, -440, {}, 0},
+										 {-442, -485, {}, 0},
+										 {-442, -1050, {}, 0},
+										 {-300, -950, {-60, -720, -210}, 40},
+										 {-270, -850, {}, 0},
+										 {-70, -825, {}, 0},
+										 {30, -755, {}, 0},
+										 {113, -755, {}, 0},
+										 {195, -750, {540, -750, -260}, 60},
+										 {113, -755, {}, 0},
+										 {30, -755, {}, 0},
+										 {-70, -655, {}, 0},
+										 {-235, -610, {}, 0},
+										 {-235, -415, {}, 0},
+										 {-230, -330, {60, 100, -220}, 40},
+										 {0, -310, {}, 0},
+										 {0, -250, {}, 0},
+										 {0, -90, {30, 390, -190}, 60}};
+		static int32 Next = 0, Stay = 0, Slow = 0, Stuck = 0;
+		static FVector Was(0);
+		static FRotator Turn(0);
+		constexpr int32 Warm = 120;
+		const int32 k = Frame - Warm;
+		++Frame;
+		const FVector At = P->GetActorLocation();
+		if (k < 0)
+		{
+			Turn = FRotator(-3, 60, 0);
+			C->SetControlRotation(FRotator(-3, -60, 0));
+			Turn = C->GetControlRotation();
+			P->GetCharacterMovement()->MaxWalkSpeed = 290;
+			P->Eye->SetFieldOfView(84);
+			return;
+		}
+		if (Next >= Way.Num())
+		{
+			UE_LOG(LogTemp, Display, TEXT("JonF walk done, stuck %d times"), Stuck);
+			C->ConsoleCommand(TEXT("quit"));
+			return;
+		}
+		if (k == 0) UE_LOG(LogTemp, Display, TEXT("JonF film starts %.3f"), GetWorld()->GetTimeSeconds());
+		const FWay& W = Way[Next];
+		const FVector To(W.X, W.Y, At.Z);
+		const double Far = FVector::Dist2D(At, To);
+		FVector Look = To;
+		if (Far < 30)
+		{
+			if (Stay == 0) UE_LOG(LogTemp, Display, TEXT("JonF walk %d of %d at %.0f %.0f height %.0f"), Next + 1, Way.Num(), At.X, At.Y, At.Z - 89);
+			if (++Stay > W.Stay)
+			{
+				Stay = 0;
+				++Next;
+			}
+		}
+		else if (Stay == 0) P->AddMovementInput((To - At).GetSafeNormal2D(), 1);
+		const FVector Eye = P->Eye->GetComponentLocation();
+		FRotator Goal = Turn;
+		if (W.Stay > 0 && Far < 120) Goal = (W.Look - Eye).Rotation();
+		else if (Far > 30) // along the way, and a little up or down the stairs
+			Goal = FRotator(FMath::Clamp(P->GetVelocity().Z * .09, -24., 16.) - 3, (To - At).Rotation().Yaw, 0);
+		const FRotator D = (Goal - Turn).GetNormalized();
+		Turn += FRotator(FMath::Clamp(D.Pitch * .10, -3., 3.), FMath::Clamp(D.Yaw * .11, -6.5, 6.5), 0);
+		C->SetControlRotation(Turn);
+		Slow = Far >= 30 && FVector::Dist(At, Was) < 1.5 ? Slow + 1 : 0;
+		Was = At;
+		if (Slow > 45)
+		{
+			++Stuck;
+			FHitResult H;
+			FCollisionQueryParams Q;
+			Q.AddIgnoredActor(P);
+			const FVector Ahead = (To - At).GetSafeNormal2D();
+			GetWorld()->SweepSingleByChannel(H, At, At + Ahead * 30, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(34, 80), Q);
+			UE_LOG(LogTemp, Display, TEXT("JonF walk STUCK before %d at %.0f %.0f height %.0f on %s"), Next + 1, At.X, At.Y, At.Z - 89, H.GetActor() ? *H.GetActor()->GetName() : TEXT("nothing"));
+			P->SetActorLocation(To + FVector(0, 0, 5));
+			Slow = 0;
+		}
+		Shown = k;
+		FScreenshotRequest::RequestScreenshot(TEXT("film"), false, false);
+		return;
+	}
 	if (bLife)
 	{
 		constexpr int32 Warm = 90, Each = 180; // pictures before the film starts, and on one person

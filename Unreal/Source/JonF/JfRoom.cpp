@@ -18,14 +18,27 @@ AJfRoom::AJfRoom()
 void AJfRoom::BeginPlay()
 {
 	Super::BeginPlay();
+	for (const FString& Line : Zones)
+	{
+		TArray<FString> A, N;
+		if (Line.ParseIntoArray(A, TEXT(";")) != 3 || A[1].ParseIntoArray(N, TEXT(",")) != 6) continue;
+		FZone& Z = Parts.AddDefaulted_GetRef();
+		Z.Name = A[0];
+		Z.Box = FBox(FVector(FCString::Atof(*N[0]), FCString::Atof(*N[1]), FCString::Atof(*N[2])), FVector(FCString::Atof(*N[3]), FCString::Atof(*N[4]), FCString::Atof(*N[5])));
+		A[2].ParseIntoArray(Z.Sees, TEXT(","));
+	}
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
 		TArray<ULightComponent*> L;
 		It->GetComponents(L);
 		for (ULightComponent* C : L)
 			if (C->IsA<UPointLightComponent>() || C->IsA<UDirectionalLightComponent>())
-				Lamps.Add({C, C->Intensity, FMath::FRandRange(0.f, 100.f), It->ActorHasTag(TEXT("Flicker")), C->IsA<UDirectionalLightComponent>()});
+				Lamps.Add({C, C->Intensity, FMath::FRandRange(0.f, 100.f), It->ActorHasTag(TEXT("Flicker")), C->IsA<UDirectionalLightComponent>(), C->IsA<UDirectionalLightComponent>() ? -1 : ZoneAt(C->GetComponentLocation())});
 	}
+}
+int32 AJfRoom::ZoneAt(const FVector& P) const
+{
+	return Parts.IndexOfByPredicate([&](const FZone& Z) { return Z.Box.IsInsideOrOn(P); });
 }
 void AJfRoom::Tick(float Dt)
 {
@@ -38,10 +51,18 @@ void AJfRoom::Tick(float Dt)
 		if (!Title.IsEmpty()) P->Say(Title);
 	}
 	const float T = GetWorld()->GetTimeSeconds();
-	for (const FLamp& L : Lamps)
-		if (L.bFlicker && L.Light.IsValid()) // slow breathing with small quick licks
-			L.Light->SetIntensity(L.Full * (1 + .10f * FMath::PerlinNoise1D(T * 1.7f + L.Seed) + .13f * FMath::PerlinNoise1D(T * 7.3f + L.Seed * 3)));
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(this, 0);
+	const int32 Here = Cam ? ZoneAt(Cam->GetCameraLocation()) : -1;
+	for (FLamp& L : Lamps)
+	{
+		if (!L.Light.IsValid()) continue;
+		const float Was = L.On;
+		L.On = FMath::FInterpConstantTo(L.On, Here < 0 || L.Zone < 0 || Parts[Here].Sees.Contains(Parts[L.Zone].Name) ? 1 : 0, Dt, 3);
+		if (L.On != Was) L.Light->SetVisibility(L.On > 0);
+		if (L.On <= 0 || (!L.bFlicker && L.On == Was)) continue;
+		const float Lick = L.bFlicker ? .10f * FMath::PerlinNoise1D(T * 1.7f + L.Seed) + .13f * FMath::PerlinNoise1D(T * 7.3f + L.Seed * 3) : 0; // slow breathing with small quick licks
+		L.Light->SetIntensity(L.Full * L.On * (1 + Lick));
+	}
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It)
 	{
 		FSeen& S = Seen.FindOrAdd(*It);

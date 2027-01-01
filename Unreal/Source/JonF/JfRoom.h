@@ -28,6 +28,8 @@ public:
 	UPROPERTY(EditAnywhere, Category = "JonF") float Self = .30f;
 	UPROPERTY(EditAnywhere, Category = "JonF") float Bloom = .55f;
 	UPROPERTY(EditAnywhere, Category = "JonF") float Vignette = .3f;
+	/** Parts of a house, so lights behind closed walls cost nothing (PRF-1). One line each: name;x0,y0,z0,x1,y1,z1;parts one can see from there. */
+	UPROPERTY(EditAnywhere, Category = "JonF") TArray<FString> Zones;
 	virtual void BeginPlay() override;
 	virtual void Tick(float Dt) override;
 
@@ -37,7 +39,17 @@ private:
 		TWeakObjectPtr<ULightComponent> Light;
 		float Full = 0, Seed = 0;
 		bool bFlicker = false, bSun = false;
+		int32 Zone = -1; // -1: always on
+		float On = 1;	 // fades, so nobody sees a lamp being switched
 	};
+	struct FZone
+	{
+		FString Name;
+		FBox Box;
+		TArray<FString> Sees;
+	};
+	TArray<FZone> Parts;
+	int32 ZoneAt(const FVector& P) const;
 	struct FSeen // what a character was lit by last, so it changes softly
 	{
 		FVector Way = FVector(.82, .36, .46);

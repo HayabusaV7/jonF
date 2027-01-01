@@ -17,3 +17,4 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2027-01-01: Characters that work out their own light look pasted into a room. Default Lit plus about 30 percent painted light as glow keeps the cartoon look and takes the room's fire, moon and shadows. Replaces the 2026-12-29 line about unlit materials.
 - 2027-01-01: Faces get too dark that way. Light them as one smooth shape and keep about twice as much painted light on them.
 - 2027-01-01: Tavern at 1600x900 on the RTX 4060 Ti: 8.2 to 9.6 ms on the graphics card, 10.0 to 11.2 ms with ray tracing. Ray tracing mostly softens the shadows here.
+- 2027-01-01: Tavern with cellar and upstairs, 1600x900, RTX 4060 Ti: new rooms 7.5 to 12.0 ms on the graphics card, the hall 9.1 to 12.4 ms (was 8.2 to 9.6) because lamps near the wing now throw shadows and the rooms behind the doors are lit too.

@@ -57,3 +57,5 @@
 | 2027-01-01 | The player gets no body model, only hands and forearms | Owner: "player doesnt' need to be modeled" |
 | 2027-01-01 | The tavern uses live light (Lumen). Ray tracing is an option on key K. A baked version is still missing, so GFX-1 is only half done | Owner asked that the tavern follows the lighting rules |
 | 2027-01-01 | Characters take the real light of the room, and faces keep a bit more painted light so they stay readable | Owner: "also effects lighting on characters models, to really make it immersive" |
+| 2027-01-01 | The tavern gets a basement, an upstairs and more rooms with beds. The open roof of the hall stays, so the new rooms are in a wing behind the fireplace wall | Owner: "Enhance tavern, add a basement, and an upstairs, also a few more rooms with beds and whatever you think would be cool" |
+| 2027-01-01 | Own bedrooms for the Brawler, the Smith, the Scout and Jon F, a fight pit and a hot spring cave | Claude's choice, not approved yet |
