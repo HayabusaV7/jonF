@@ -2,6 +2,48 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.32",
+      "date": "2027-01-01",
+      "title": "Moonfall and a free hand",
+      "changes": [
+        {
+          "type": "added",
+          "text": "A new sword, Moonfall: fourteen separate parts, a guard shaped like a moon, and glowing ore in the blade.",
+          "for_ai": "Tools/weapons/sword.py, parts SM_Moonfall_*. Every part is closed. Waiting for the owner's approval (WPN-1)."
+        },
+        {
+          "type": "added",
+          "text": "Three attacks with first person arms. Light: click, three in a row. Heavy: hold and let go. Stab: V or the mouse wheel button.",
+          "for_ai": "Paths of the blade in Tools/weapons/moves.py, baked to Moonfall_Moves.txt. Arms follow by themselves: JfArms.cpp and Tools/weapons/grip.py do the same sums. JfSword.cpp has the feel."
+        },
+        {
+          "type": "added",
+          "text": "A short step toward whoever you attack, a moment of weight when the blade bites, and sparks on stone and wood.",
+          "for_ai": "AJfPlayer::Lunge needs line of sight and walks, so never through walls (WPN-4). Reach went from 240 to 200 cm because the step makes up for it."
+        },
+        {
+          "type": "added",
+          "text": "Key 3: a free hand. Move it with the mouse, hold the click on fabric to pull it. Pull harder and it tears, thread by thread, until a piece comes off.",
+          "for_ai": "JfHand.cpp. AJfFighter::Pull turns a worn garment into soft cloth, FJfCloth::Strain tears links, AJfGarment::Torn opens the mesh and lets pieces go. Layers with order 0 (underwear) and skin can never be held (SAFE-2)."
+        },
+        {
+          "type": "added",
+          "text": "Four frames with test cloth in the yard. Pull, tear, cut or walk through them. R hangs up new ones.",
+          "for_ai": "AJfRack, Tools/weapons/rack.py, Tools/unreal/import_weapons.py. Level Slash_Test."
+        },
+        {
+          "type": "added",
+          "text": "Sword and fabric sounds, made in code, so they are free to sell.",
+          "for_ai": "Tools/audio/forge.py"
+        },
+        {
+          "type": "fixed",
+          "text": "Underwear no longer shows through clothes after a cut, and never has holes.",
+          "for_ai": "Cut pieces were drawn 2 cm closer like loose clothes (UV1 + 4, now + 8). JfLayers::Prepare mixed up the torn versions of a garment with the worn one, so some underwear was never uncovered."
+        }
+      ]
+    },
+    {
       "version": "0.1.31",
       "date": "2027-01-01",
       "title": "They found their voices",

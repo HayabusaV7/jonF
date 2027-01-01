@@ -60,7 +60,57 @@ public:
 	float Stretch() const;
 	FVector Middle() const;
 
+	// a hand in the cloth, see JfHand.cpp. Cloth gives way first, then it tears where it is stretched most, and a tear runs on easily
+	/** Takes hold of everything within Wide cm of the closest point. False if nothing is within Reach cm. */
+	bool Grab(const FVector& At, float Reach, float Wide);
+	/** Where the hand is now, and how it has turned since it took hold. */
+	void Carry(const FVector& To, const FQuat& InTurn)
+	{
+		HandTo = To;
+		HandTurn = InTurn;
+	}
+	void LetGo();
+	bool Held() const { return Grips.Num() > 0; }
+	/** Where the cloth was taken, if nobody had pulled. */
+	FVector GripHome() const;
+	/** How close it is to tearing, 0 to 1. */
+	float Pull = 0;
+	/** How far threads stretch before they tear. 1.4 is 40 percent. */
+	float Tough = 1.38f;
+	/** Threads torn since the garment last looked. */
+	int32 Tears = 0;
+	bool Apart(int32 a, int32 b) const { return Torn.Num() && Torn.Contains(Key(a, b)); }
+	/** Which points still hang together: a number for every group. Hangs: which groups are still fixed somewhere. */
+	int32 Groups(TArray<int32>& Of, TArray<bool>& Hangs) const;
+	/** A blade through cloth that hangs on its own, see AJfRack. Returns how many threads it cut. */
+	int32 Slice(const FVector& Eye, const FVector& RayA, const FVector& RayB, float Reach);
+	/** Round things that push it aside: center and radius in the world. */
+	TArray<FSphere> Bumps;
+	/** What no pull can free: points that are nailed down. Empty means none. */
+	TArray<uint8> Nailed;
+	const TArray<FVector3f>& Points() const { return X; }
+	FVector From() const { return Origin; }
+	TArray<int32> GripPoints() const;
+	/** A point that came off: it takes no more part in anything. */
+	void Bury(int32 i);
+	/** A piece came off in the hand: it goes on holding the same points, which have new numbers now. */
+	void TakeOver(const FJfCloth& From_, const TArray<int32>& Old, const TArray<int32>& New);
+
 private:
+	struct FGrip
+	{
+		int32 At = 0;
+		FVector3f Off = FVector3f::ZeroVector;
+	};
+	static uint64 Key(int32 a, int32 b) { return ((uint64)FMath::Min(a, b) << 32) | (uint32)FMath::Max(a, b); }
+	void Tear(int32 k);
+	void Strain(int32 Steps);
+	TArray<FGrip> Grips;
+	TSet<uint64> Torn;
+	TArray<uint8> LinkOff, FoldOff, Scar; // torn links, and points at the edge of a tear
+	TArray<float> Guard, Mass;
+	FVector HandTo = FVector::ZeroVector, HandFrom = FVector::ZeroVector;
+	FQuat HandTurn = FQuat::Identity;
 	struct FTurn // three rows
 	{
 		FVector3f X = FVector3f(1, 0, 0), Y = FVector3f(0, 1, 0), Z = FVector3f(0, 0, 1);

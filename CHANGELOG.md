@@ -2,6 +2,32 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.32: Moonfall and a free hand
+_2027-01-01_
+
+**Added**
+
+- A new sword, Moonfall: fourteen separate parts, a guard shaped like a moon, and glowing ore in the blade.
+- Three attacks with first person arms. Light: click, three in a row. Heavy: hold and let go. Stab: V or the mouse wheel button.
+- A short step toward whoever you attack, a moment of weight when the blade bites, and sparks on stone and wood.
+- Key 3: a free hand. Move it with the mouse, hold the click on fabric to pull it. Pull harder and it tears, thread by thread, until a piece comes off.
+- Four frames with test cloth in the yard. Pull, tear, cut or walk through them. R hangs up new ones.
+- Sword and fabric sounds, made in code, so they are free to sell.
+
+**Fixed**
+
+- Underwear no longer shows through clothes after a cut, and never has holes.
+
+**Notes for AI models**
+
+- Tools/weapons/sword.py, parts SM_Moonfall_*. Every part is closed. Waiting for the owner's approval (WPN-1).
+- Paths of the blade in Tools/weapons/moves.py, baked to Moonfall_Moves.txt. Arms follow by themselves: JfArms.cpp and Tools/weapons/grip.py do the same sums. JfSword.cpp has the feel.
+- AJfPlayer::Lunge needs line of sight and walks, so never through walls (WPN-4). Reach went from 240 to 200 cm because the step makes up for it.
+- JfHand.cpp. AJfFighter::Pull turns a worn garment into soft cloth, FJfCloth::Strain tears links, AJfGarment::Torn opens the mesh and lets pieces go. Layers with order 0 (underwear) and skin can never be held (SAFE-2).
+- AJfRack, Tools/weapons/rack.py, Tools/unreal/import_weapons.py. Level Slash_Test.
+- Tools/audio/forge.py
+- Cut pieces were drawn 2 cm closer like loose clothes (UV1 + 4, now + 8). JfLayers::Prepare mixed up the torn versions of a garment with the worn one, so some underwear was never uncovered.
+
 ## 0.1.31: They found their voices
 _2027-01-01_
 

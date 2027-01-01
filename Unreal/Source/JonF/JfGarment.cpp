@@ -20,8 +20,7 @@ AJfGarment::AJfGarment()
 }
 FString AJfGarment::Title() const
 {
-	return Owner_ && Owner_->Info && Owner_->Info->Layers.IsValidIndex(Hang->Isle.Layer) ? Owner_->Info->Layers[Hang->Isle.Layer].Name
-																						 : FString(TEXT("skin"));
+	return Info && Info->Layers.IsValidIndex(Hang->Isle.Layer) ? Info->Layers[Hang->Isle.Layer].Name : FString(TEXT("skin"));
 }
 FTransform AJfGarment::Frame() const
 {
@@ -59,18 +58,9 @@ void AJfGarment::Build(AJfFighter* From, const TSharedPtr<FJfHang>& In, AJfPiece
 	Piece = InPiece;
 	bOnPiece = InPiece != nullptr;
 	Fixed = Space;
+	Info = From->Info;
 	const FJfIsle& Is = Hang->Isle;
-	for (const FJfSection& F : Hang->Faces)
-	{
-		Cloth->CreateMeshSection_LinearColor(F.Slot, F.V, F.T, F.N, F.A, F.B, F.C, F.D, {}, {}, false);
-		if (From->Looks[F.Slot]) Cloth->SetMaterial(F.Slot, From->Looks[F.Slot]);
-	}
-	if (Hang->Ink.T.Num())
-	{
-		const FJfSection& F = Hang->Ink;
-		Ink->CreateMeshSection_LinearColor(0, F.V, F.T, F.N, F.A, F.B, F.C, F.D, {}, {}, false);
-		if (From->InkLook) Ink->SetMaterial(0, From->InkLook);
-	}
+	Dress();
 	if (Rides())
 	{
 		Follow.Init(From->Body, Hang->Src);
@@ -149,7 +139,7 @@ void AJfGarment::Draw(const FTransform& At, bool bPlaced)
 void AJfGarment::Tick(float Dt)
 {
 	Super::Tick(Dt);
-	if (!Owner_ || !Now.Num()) return;
+	if (!Info || !Now.Num()) return;
 	if (bOnPiece && !IsValid(Piece)) // the piece it hung on fell out of the level
 	{
 		Destroy();
@@ -197,6 +187,7 @@ void AJfGarment::Tick(float Dt)
 	}
 	const bool bSlept = Net.bAsleep;
 	Net.Step(Dt, H, Touch, FloorZ);
+	if (Net.Tears) Torn();
 	Net.Turn();
 	Net.PlaceRides(Hang->Isle.Rides);
 	TArray<FVector> Way;
@@ -214,7 +205,7 @@ void AJfGarment::Tick(float Dt)
 		if (!bLogged)
 			UE_LOG(LogTemp, Display,
 				   TEXT("JonF cloth %s %s: %s, %d points, %d of them free, last step %.2f ms, longest %.2f ms, asleep after %.1f s, stretch %.2f"),
-				   *Owner_->Who, *Title(), Hang->Isle.bHeld ? TEXT("held") : TEXT("loose"), Hang->Isle.Net.Num(), Net.Free, Net.Ms, Net.Worst,
+				   Owner_ ? *Owner_->Who : TEXT("-"), *Title(), Hang->Isle.bHeld ? TEXT("held") : TEXT("loose"), Hang->Isle.Net.Num(), Net.Free, Net.Ms, Net.Worst,
 				   Net.Age, Net.Stretch());
 		bLogged = true;
 	}
@@ -231,4 +222,152 @@ void AJfGarment::Current(const FTransform& Space, FJfMesh& Out)
 		M.Flat[v] = Rides() ? P[Hang->PointOf[v]] : Hang->Worn[Hang->PointOf[v]];
 	}
 	Out.Append(M, false);
+}
+
+// ------------------------------------------------------------------------------------------------ cloth nobody wears, and hands
+/** Makes the drawn sections, or makes them again after a tear. */
+void AJfGarment::Dress()
+{
+	for (const FJfSection& F : Hang->Faces)
+	{
+		Cloth->CreateMeshSection_LinearColor(F.Slot, F.V, F.T, F.N, F.A, F.B, F.C, F.D, {}, {}, false);
+		UMaterialInterface* L = Owner_ ? (UMaterialInterface*)Owner_->Looks[F.Slot].Get() : Plain.Get();
+		if (L) Cloth->SetMaterial(F.Slot, L);
+	}
+	const FJfSection& F = Hang->Ink;
+	if (!Owner_ || !F.V.Num()) return;
+	Ink->CreateMeshSection_LinearColor(0, F.V, F.T, F.N, F.A, F.B, F.C, F.D, {}, {}, false);
+	if (Owner_->InkLook) Ink->SetMaterial(0, Owner_->InkLook);
+}
+void AJfGarment::BuildAlone(const TSharedPtr<FJfInfo>& InInfo, const TSharedPtr<FJfHang>& In, UMaterialInterface* Look, const FTransform& Space, const TArray<uint8>& Nailed)
+{
+	Info = InInfo;
+	Hang = In;
+	Plain = Look;
+	Fixed = Space;
+	SetActorTransform(Space);
+	Dress();
+	for (const FVector& P : Hang->Pos) Now.Add(Space.TransformPosition(P));
+	FloorZ = (float)Space.GetLocation().Z - 400;
+	TArray<FVector> H, Start;
+	for (const FVector3f& P : Hang->Isle.Net.Home) H.Add(Space.TransformPosition(FVector(P)));
+	Start.Init(FVector::ZeroVector, H.Num());
+	for (int32 i = 0; i < Hang->Own.Num(); ++i)
+		if (Hang->Own[i] >= 0) Start[Hang->Own[i]] += Now[i] / FMath::Max(1, Hang->Count[Hang->Own[i]]);
+	for (int32 i = 0; i < H.Num(); ++i)
+		if (!Hang->Count[i]) Start[i] = H[i];
+	const FJfLayer& L = Info->Layers[Hang->Isle.Layer];
+	Net.Nailed = Nailed;
+	Net.Begin(Hang->Isle, L.Stuff, L.Order, H, Start, FVector::ZeroVector);
+	SetActorTickEnabled(Hang->bSoft);
+}
+float AJfGarment::Near(const FVector& From, float Reach, FVector& At) const
+{
+	if (!Info || !Info->Layers.IsValidIndex(Hang->Isle.Layer) || Info->Layers[Hang->Isle.Layer].Order == 0 || !Hang->Isle.Net.Num()) return 1e9f;
+	if (!Cloth->Bounds.GetBox().ExpandBy(Reach).IsInside(From)) return 1e9f;
+	double Best = Reach * Reach;
+	bool bAny = false;
+	for (const FVector& P : Now)
+		if (const double D = FVector::DistSquared(P, From); D < Best)
+		{
+			Best = D;
+			At = P;
+			bAny = true;
+		}
+	return bAny ? (float)FMath::Sqrt(Best) : 1e9f;
+}
+bool AJfGarment::Grab(const FVector& At)
+{
+	if (!Info || !Info->Layers.IsValidIndex(Hang->Isle.Layer) || Info->Layers[Hang->Isle.Layer].Order == 0 || !Hang->Isle.Net.Num()) return false;
+	if (!Hang->bSoft) // it was cut but nothing of it hung loose until now
+	{
+		Hang->bSoft = Hang->Isle.bMoves = true;
+		const FTransform F = Frame();
+		TArray<FVector> H;
+		Home(H, F);
+		const FJfLayer& L = Info->Layers[Hang->Isle.Layer];
+		Net.Begin(Hang->Isle, L.Stuff, L.Order, H, {}, FVector::ZeroVector);
+		SetActorTickEnabled(true);
+	}
+	if (!Net.Grab(At, 12, 4.2f)) return false;
+	InHand = this;
+	return true;
+}
+void AJfGarment::LetGo()
+{
+	Net.LetGo();
+	OnTear = nullptr;
+	InHand = nullptr;
+}
+/** Threads have torn: open the cloth there, and let go of what no longer hangs on anything. */
+void AJfGarment::Torn()
+{
+	const int32 Threads = Net.Tears;
+	Net.Tears = 0;
+	TArray<int32> Of, NewPoint;
+	TArray<bool> Hangs;
+	const int32 N = Net.Groups(Of, Hangs);
+	const FTransform At = Frame();
+	TArray<FVector3f> Here;
+	const TArray<int32> Grip = Net.GripPoints();
+	const int32 Mine = Grip.Num() ? Of[Grip[0]] : -1;
+	TArray<int32> Many;
+	Many.SetNumZeroed(N);
+	for (int32 o : Of) ++Many[o];
+	bool bOff = false;
+	TSet<int32> Went;
+	const bool bHeld = Hang->Isle.bHeld;
+	int32 Biggest = 0;
+	for (int32 g = 1; g < N; ++g)
+		if (Many[g] > Many[Biggest]) Biggest = g;
+	const bool bRipped = Hang->Rip(Net, Of);
+	AJfGarment* Got = nullptr;
+	for (int32 g = 0; g < N; ++g)
+	{
+		if (bHeld ? Hangs[g] : g == (Mine >= 0 ? Mine : Biggest)) continue;
+		if (!Here.Num())
+			for (const FVector& P : Now) Here.Add(FVector3f(At.InverseTransformPosition(P)));
+		TSet<int32> Gone;
+		const TSharedPtr<FJfHang> Off = Hang->Off(*Info, Net, Of, g, Here, Gone, NewPoint);
+		Went.Append(Gone);
+		for (int32 i = 0; i < Of.Num(); ++i)
+			if (Of[i] == g) Net.Bury(i);
+		if (!Off || (Many[g] < 5 && g != Mine)) continue; // a few threads, nobody sees them fall
+		FActorSpawnParameters Sp;
+		Sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Sp.Owner = Owner_;
+		AJfGarment* G = GetWorld()->SpawnActor<AJfGarment>(AJfGarment::StaticClass(), At, Sp);
+		if (!G) continue;
+		if (Owner_)
+		{
+			G->Build(Owner_, Off, nullptr, At, FVector::ZeroVector);
+			Owner_->Wear.Add(G);
+		}
+		else
+			G->BuildAlone(Info, Off, Plain, At, {});
+		Scraps.Add(G);
+		bOff = true;
+		if (g != Mine) continue;
+		TArray<int32> Held;
+		for (int32 i : Grip)
+			if (NewPoint[i] >= 0) Held.Add(NewPoint[i]);
+		G->Net.TakeOver(Net, Grip, Held);
+		G->InHand = G;
+		Got = G;
+	}
+	if (bOff || Went.Num()) // the triangles of what came off are no longer ours
+	{
+		TArray<bool> Keep;
+		for (int32 o : Of) Keep.Add(bHeld ? Hangs[o] : o == (Mine >= 0 ? Mine : Biggest));
+		Hang->Only(Keep);
+	}
+	if (bRipped || bOff) Dress();
+	if (OnTear) OnTear(Threads, Got != nullptr);
+	if (Got)
+	{
+		Got->OnTear = OnTear;
+		Net.LetGo();
+		InHand = Got;
+	}
+	if (Owner_ && Went.Num() && OnBody()) Owner_->Bare(Went);
 }

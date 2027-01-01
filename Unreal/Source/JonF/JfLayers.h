@@ -61,6 +61,8 @@ struct FJfSewn
 	TArray<uint8> Tight, Pressed;
 	TArray<float> Far;			 // how far along the cloth the nearest held point is
 	TArray<int32> Cover;		 // for hidden skin and underwear: the clothes over it
+	TArray<int32> Torn[2];		 // the same for the torn versions of the clothes, which are meshes of their own
+	TArray<int32> Over;			 // and a second garment that lies over the same spot, such as trousers over the hem of a shirt
 	TArray<uint8> NearUnder;	 // skin that underwear covers. Never drawn, whatever comes off
 	TArray<bool> Solid;			 // per part: a filled block, such as trousers without an inside
 	TArray<bool> Lid;			 // per triangle: the end of a solid part, inside the body

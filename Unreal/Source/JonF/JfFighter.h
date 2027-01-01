@@ -66,6 +66,12 @@ public:
 	bool Slash(const FVector& Eye, const FVector& RayA, const FVector& RayB, const FVector& Swipe, float Reach, bool bHeavy);
 	/** Call when a swing starts: works out the cut in the background, so there is no hitch when it lands. Slash with the same numbers uses it. */
 	void Ready(const FVector& Eye, const FVector& RayA, const FVector& RayB, float Reach, bool bHeavy);
+	/** A hand takes hold of what she wears here. Works it out in the background. Tugged is the cloth once it is ready. Underwear cannot be taken (SAFE-2). */
+	bool Pull(const FVector& At, int32 Layer);
+	TWeakObjectPtr<AJfGarment> Tugged;
+	bool Tugging() const { return Tug.IsValid(); }
+	/** A piece of her clothes came off: what was under it shows from now on. */
+	void Bare(const TSet<int32>& Welds);
 	/** False while Ready is still working. */
 	bool IsReady() const;
 	/** For clothes that follow her: her bones now, and what cloth can lie on. */
@@ -136,7 +142,11 @@ private:
 	void SpawnPieces(const TArray<TSharedPtr<FJfShape>>& Chunks, const FTransform& At, const TArray<FJfBone>& Bones, const FVector& Normal,
 					 const FVector& Swipe, bool bStood, const FVector& Vel, TArray<AJfPiece*>* Made = nullptr,
 					 const TSharedPtr<FJfLife>& Old = nullptr);
-	TSharedPtr<struct FJfPlan> Plan;
+	TSharedPtr<struct FJfPlan> Plan, Tug, Look;
+	bool bLookAgain = false;
+	TSharedPtr<FJfJob> Ask(int32 Pull_, const FVector& At);
+	void Answers();
+	void TakeBones(const FTransform& T, TArray<FJfBone>& Out) const;
 	void Part(FJfJob& J, const FVector& Swipe);
 	// clothes, in JfWear.cpp
 	void Redress(FJfJob& J, const FVector& Swipe);

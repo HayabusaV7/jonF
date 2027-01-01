@@ -23,6 +23,8 @@ class JONF_API AJfSplash : public AActor
 public:
 	AJfSplash();
 	static void At(AActor* Owner, const FVector& Where, const FVector& Way);
+	/** Metal on stone or wood. Shows whatever the blood setting says. */
+	static void Sparks(AActor* Owner, const FVector& Where, const FVector& Way);
 	virtual void Tick(float Dt) override;
 
 private:
@@ -34,6 +36,7 @@ private:
 		bool bDown = false;
 	};
 	TArray<FDrop> All;
-	float Floor = 0;
+	float Floor = 0, Age = 0;
+	bool bSpark = false;
 	void Draw(bool bFirst);
 };

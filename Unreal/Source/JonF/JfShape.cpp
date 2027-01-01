@@ -140,7 +140,7 @@ void FJfShape::Make(const FJfInfo& Info, const FJfSewn* Sewn, const TSet<int32>&
 							F.Point.Add(i);
 							F.N.Add((bSm ? Acc[Same[i]] : Face[t]).GetSafeNormal());
 							F.A.Add(FVector2D(Mesh.UV0[i]));
-							F.B.Add(FVector2D(Mesh.UV1[i].X + 4, Mesh.UV1[i].Y)); // + 4: the material never hides this one, see HideParts
+							F.B.Add(FVector2D(Mesh.UV1[i].X + 8, Mesh.UV1[i].Y)); // + 8: the material never hides this one, see HideParts. + 4 would also draw it closer, like loose clothes
 							F.C.Add(FVector2D(Mesh.UV2[i]));
 							F.D.Add(FVector2D(Mesh.UV3[i]));
 							F.T.Add(n);
@@ -484,10 +484,59 @@ void FJfJob::Work()
 	TArray<FJfChunk> Chunks;
 	TArray<FJfIsle> Isles;
 	FJfWear Cloth;
-	bCut = JfCutter::Cut(*M, Shape ? Shape->Caps : TArray<FJfCap>(), Bones, *Info, E, A, B, Reach, bHeavy, Welds, Chunks, Cloth, N);
+	if (Pull == -2)
+	{
+		Under = JfShape::Under(*Info, *Sewn, *Gone, Pose);
+		Cloud = MakeShared<FJfCloud>();
+		Cloud->Build(*Info, Pose, *Gone);
+		return;
+	}
+	if (Pull >= 0) // every garment as it is, but the cloth around the hand counts as loose
+	{
+		const FVector3f P(T.InverseTransformPosition(PullAt));
+		TMap<int32, int32> Ren;
+		FJfMesh& W = Cloth.Mesh;
+		for (int32 t = 0; t < M->Slot.Num(); ++t)
+		{
+			if (!Info->Parts[M->Part[M->Tri[t * 3]]].bWorn) continue;
+			for (int32 k = 0; k < 3; ++k)
+			{
+				const int32 v = M->Tri[t * 3 + k];
+				const int32* n = Ren.Find(v);
+				W.Tri.Add(n ? *n : Ren.Add(v, W.AddFrom(*M, v)));
+			}
+			W.Slot.Add(M->Slot[t]);
+		}
+		Cloth.Host.Init(0, W.Num());
+		auto Its = [&](int32 v) { return Info->Parts[W.Part[v]].Layer == Pull && !Info->Parts[W.Part[v]].bRide; };
+		float Near = 1e9f;
+		for (int32 v = 0; v < W.Num(); ++v)
+			if (Its(v)) Near = FMath::Min(Near, FVector3f::Dist(W.Pos[v], P));
+		for (int32 v = 0; v < W.Num(); ++v)
+			if (Its(v) && W.Rim[v] == JfRimNone && FVector3f::Dist(W.Pos[v], P) < Near + 1.5f) W.Rim[v] = JfRimOld;
+		bCut = Near < 30;
+	}
+	else
+		bCut = JfCutter::Cut(*M, Shape ? Shape->Caps : TArray<FJfCap>(), Bones, *Info, E, A, B, Reach, bHeavy, Welds, Chunks, Cloth, N);
 	const double T1 = FPlatformTime::Seconds();
 	CutMs = (T1 - T0) * 1000;
 	if (bCut) JfLayers::Judge(*Info, *Sewn, Cloth, Bones, Isles);
+	if (Pull >= 0)
+	{
+		const FVector3f P(T.InverseTransformPosition(PullAt));
+		for (FJfIsle& I : Isles)
+		{
+			if (I.Layer != Pull || !I.Net.Num()) continue;
+			float Near = 1e9f;
+			for (const FVector3f& H : I.Net.Home) Near = FMath::Min(Near, FVector3f::Dist(H, P));
+			if (Near > 8) continue;
+			I.bMoves = true;
+			for (int32 k = 0; k < I.Net.Num(); ++k)
+				I.Alive[k] = I.bHard || !I.bHeld ? I.Alive[k] : FMath::Max(.0f, 1 - FMath::SmoothStep(0.f, 1.f, (FVector3f::Dist(I.Net.Home[k], P) - 4) / 11));
+			for (int32 v = 0; v < I.Mesh.Num(); ++v) // what is under it may show as soon as it is pulled
+				if (I.Mesh.Weld[v] < Sewn->Welds && FVector3f::Dist(I.Mesh.Pos[v], P) < 30) Went.Add(I.Mesh.Weld[v]);
+		}
+	}
 	const double T2 = FPlatformTime::Seconds();
 	ClothMs = (T2 - T1) * 1000;
 	for (const FJfIsle& I : Isles) // which clothes are no longer where they were
@@ -514,7 +563,7 @@ void FJfJob::Work()
 	const bool bStays = Kind == EKind::Whole && (!bCut || Chunks.Num() < 2);
 	if (bStays)
 	{
-		bHit = JfShape::Trace(Pose, T, Eye, (RayA + RayB).GetSafeNormal(), Hit) && Hit.Distance < Reach;
+		bHit = Pull < 0 && JfShape::Trace(Pose, T, Eye, (RayA + RayB).GetSafeNormal(), Hit) && Hit.Distance < Reach;
 		if (bCut)
 		{
 			Isles.RemoveAll([&](const FJfIsle& I) { return !Again.Contains(I.Layer); });
@@ -591,4 +640,284 @@ void FJfJob::Work()
 				});
 	Loose.RemoveAll([](const FJfLoose& L) { return !L.Cloth && !L.Hard; });
 	ShapeMs = (FPlatformTime::Seconds() - T2) * 1000;
+}
+
+// ------------------------------------------------------------------------------------------------ torn cloth
+bool FJfHang::Rip(const FJfCloth& Net, const TArray<int32>& Of)
+{
+	for (FJfBind& B : Bind) // no point hangs on the other side of a tear
+	{
+		if (B.Ride >= 0) continue;
+		float Sum = 0;
+		for (int32 k = 0; k < 4; ++k)
+		{
+			if (k && B.Share[k] > 0 && (Of[B.At[k]] != Of[B.At[0]] || Net.Apart(B.At[0], B.At[k]))) B.Share[k] = 0;
+			Sum += B.Share[k];
+		}
+		if (Sum > 1e-4f)
+			for (float& S : B.Share) S /= Sum;
+		else
+			B.Share[0] = 1;
+	}
+	auto Torn = [&](int32 a, int32 b, int32 c)
+	{
+		const FJfBind &A = Bind[a], &B = Bind[b], &C = Bind[c];
+		if (A.Ride >= 0) return false;
+		const int32 x = A.At[0], y = B.At[0], z = C.At[0];
+		return Of[x] != Of[y] || Of[y] != Of[z] || Net.Apart(x, y) || Net.Apart(y, z) || Net.Apart(z, x);
+	};
+	bool bAny = false;
+	auto Thin = [&](FJfSection& F)
+	{
+		TArray<int32> T;
+		T.Reserve(F.T.Num());
+		for (int32 t = 0; t < F.T.Num(); t += 3)
+			if (!Torn(F.Point[F.T[t]], F.Point[F.T[t + 1]], F.Point[F.T[t + 2]])) T.Append({F.T[t], F.T[t + 1], F.T[t + 2]});
+		bAny |= T.Num() != F.T.Num();
+		F.T = MoveTemp(T);
+	};
+	// the ink has the sections up to slot 5 behind each other, each triangle turned around
+	TArray<int32> At;
+	for (const FJfSection& F : Faces)
+		if (F.Slot < 6) At.Append(F.Point);
+	for (FJfSection& F : Faces) Thin(F);
+	if (At.Num() == Ink.V.Num())
+	{
+		TArray<int32> T;
+		for (int32 t = 0; t < Ink.T.Num(); t += 3)
+			if (!Torn(At[Ink.T[t]], At[Ink.T[t + 1]], At[Ink.T[t + 2]])) T.Append({Ink.T[t], Ink.T[t + 1], Ink.T[t + 2]});
+		Ink.T = MoveTemp(T);
+	}
+	FJfMesh& M = Isle.Mesh;
+	TArray<int32> Tri;
+	TArray<uint8> Slot;
+	for (int32 t = 0; t < M.Slot.Num(); ++t)
+	{
+		const int32 a = M.Tri[t * 3], b = M.Tri[t * 3 + 1], c = M.Tri[t * 3 + 2];
+		if (Torn(PointOf[a], PointOf[b], PointOf[c]))
+		{
+			for (int32 v : {a, b, c})
+				if (M.Rim[v] == JfRimNone) M.Rim[v] = JfRimOld; // the next blade sees an edge here
+			continue;
+		}
+		Tri.Append({a, b, c});
+		Slot.Add(M.Slot[t]);
+	}
+	M.Tri = MoveTemp(Tri);
+	M.Slot = MoveTemp(Slot);
+	return bAny;
+}
+TSharedPtr<FJfHang> FJfHang::Off(const FJfInfo& Info, const FJfCloth& Net, const TArray<int32>& Of, int32 Which, const TArray<FVector3f>& Now, TSet<int32>& Gone,
+								 TArray<int32>& NewPoint) const
+{
+	const FJfMesh& M = Isle.Mesh;
+	FJfIsle I;
+	I.Layer = Isle.Layer;
+	I.Host = -1;
+	I.bMoves = true;
+	I.Why = TEXT("torn off");
+	NewPoint.Init(-1, Of.Num());
+	for (int32 i = 0; i < Of.Num(); ++i)
+		if (Of[i] == Which)
+		{
+			NewPoint[i] = I.Net.Home.Add(Isle.Net.Home[i]);
+			I.Alive.Add(1);
+		}
+	const int32 N = I.Net.Num();
+	I.Net.Gap = Isle.Net.Gap;
+	auto Keep = [&](const TArray<FIntPoint>& From, TArray<FIntPoint>& To, bool bTorn)
+	{
+		for (const FIntPoint& e : From)
+			if (NewPoint[e.X] >= 0 && NewPoint[e.Y] >= 0 && !(bTorn && Net.Apart(e.X, e.Y))) To.Add(FIntPoint(NewPoint[e.X], NewPoint[e.Y]));
+	};
+	Keep(Isle.Net.Link, I.Net.Link, true);
+	TArray<TArray<int32>> Around;
+	Around.SetNum(N);
+	TSet<uint64> Two; // stiff links only where the cloth is whole in between
+	for (const FIntPoint& e : I.Net.Link)
+	{
+		Around[e.X].Add(e.Y);
+		Around[e.Y].Add(e.X);
+	}
+	for (const FIntPoint& e : Isle.Net.Fold)
+	{
+		const int32 a = NewPoint[e.X], b = NewPoint[e.Y];
+		if (a >= 0 && b >= 0 && Around[a].ContainsByPredicate([&](int32 m) { return Around[b].Contains(m); })) I.Net.Fold.Add(FIntPoint(a, b));
+	}
+	for (const TArray<int32>& A : Around)
+	{
+		I.Net.At.Add(I.Net.To.Num());
+		I.Net.To.Append(A);
+	}
+	I.Net.At.Add(I.Net.To.Num());
+	I.bHard = Isle.bHard || N < 4;
+	TArray<int32> RideOf;
+	RideOf.Init(-1, Isle.Rides.Num());
+	for (int32 r = 0; r < Isle.Rides.Num(); ++r)
+	{
+		const int32* A = Isle.Rides[r].At;
+		if (NewPoint[A[0]] < 0) continue;
+		FJfRide Q;
+		for (int32 k = 0; k < 3; ++k) Q.At[k] = NewPoint[A[k]] >= 0 ? NewPoint[A[k]] : NewPoint[A[0]];
+		RideOf[r] = I.Rides.Add(Q);
+	}
+	TMap<int32, int32> Ren;
+	for (int32 t = 0; t < M.Slot.Num(); ++t)
+	{
+		const FJfBind& B0 = Bind[PointOf[M.Tri[t * 3]]];
+		if (B0.Ride >= 0 ? !RideOf.IsValidIndex(B0.Ride) || RideOf[B0.Ride] < 0 : Of[B0.At[0]] != Which) continue;
+		for (int32 k = 0; k < 3; ++k)
+		{
+			const int32 v = M.Tri[t * 3 + k], p = PointOf[v];
+			if (const int32* n = Ren.Find(v))
+			{
+				I.Mesh.Tri.Add(*n);
+				continue;
+			}
+			const int32 n = I.Mesh.AddFrom(M, v);
+			Ren.Add(v, n);
+			if (!I.Mesh.Flat.Num()) I.Mesh.Flat = I.Mesh.Pos;
+			I.Mesh.Flat[n] = Worn[p];
+			I.Mesh.Pos[n] = Now[p];
+			FJfBind B = Bind[p];
+			if (B.Ride >= 0)
+				B.Ride = RideOf[B.Ride];
+			else
+				for (int32& a : B.At) a = NewPoint[a] >= 0 ? NewPoint[a] : 0;
+			I.Bind.Add(B);
+			I.Own.Add(Own[p] >= 0 ? NewPoint[Own[p]] : -1);
+			I.Mesh.Tri.Add(n);
+			Gone.Add(M.Weld[v]);
+		}
+		I.Mesh.Slot.Add(M.Slot[t]);
+	}
+	if (!I.Mesh.Slot.Num() || !N) return nullptr;
+	TSharedPtr<FJfHang> O = MakeShared<FJfHang>();
+	O->Make(Info, MoveTemp(I));
+	return O;
+}
+TSharedPtr<FJfHang> FJfHang::Sheet(const FJfInfo& Info, float W, float H, float Gap, const TArray<float>& Nails, TArray<uint8>& Nailed)
+{
+	const int32 Nx = FMath::RoundToInt(W / Gap) + 1, Ny = FMath::RoundToInt(H / Gap) + 1, N = Nx * Ny;
+	FJfIsle I;
+	I.Layer = 0;
+	I.bHeld = I.bMoves = true;
+	I.Why = TEXT("nailed");
+	I.Net.Gap = Gap;
+	auto Id = [&](int32 x, int32 y) { return y * Nx + x; };
+	TArray<TArray<int32>> Around;
+	Around.SetNum(N);
+	for (int32 y = 0; y < Ny; ++y)
+		for (int32 x = 0; x < Nx; ++x)
+		{
+			const float u = (float)x / (Nx - 1), v = (float)y / (Ny - 1);
+			I.Net.Home.Add(FVector3f((u - .5f) * W, FMath::Sin(u * 21) * 1.1f * (.4f + v) + FMath::Sin(u * 9 + 1) * .9f, -v * H));
+			bool bNail = false;
+			for (float n : Nails) bNail |= y == 0 && FMath::Abs(n - u) * W < Gap * .75f;
+			Nailed.Add(bNail);
+			I.Alive.Add(bNail ? 0.f : 1.f);
+			for (const FIntPoint& d : {FIntPoint(1, 0), FIntPoint(0, 1), FIntPoint(1, 1), FIntPoint(-1, 1)})
+				if (x + d.X >= 0 && x + d.X < Nx && y + d.Y < Ny)
+				{
+					I.Net.Link.Add(FIntPoint(Id(x, y), Id(x + d.X, y + d.Y)));
+					Around[Id(x, y)].Add(Id(x + d.X, y + d.Y));
+					Around[Id(x + d.X, y + d.Y)].Add(Id(x, y));
+				}
+			if (x + 2 < Nx) I.Net.Fold.Add(FIntPoint(Id(x, y), Id(x + 2, y)));
+			if (y + 2 < Ny) I.Net.Fold.Add(FIntPoint(Id(x, y), Id(x, y + 2)));
+		}
+	for (const TArray<int32>& A : Around)
+	{
+		I.Net.At.Add(I.Net.To.Num());
+		I.Net.To.Append(A);
+	}
+	I.Net.At.Add(I.Net.To.Num());
+	// two sheets a few millimeters apart, sewn together all the way round, so it is a closed shape
+	FJfMesh& M = I.Mesh;
+	for (int32 s = 0; s < 2; ++s)
+		for (int32 i = 0; i < N; ++i)
+		{
+			const FVector3f& P = I.Net.Home[i];
+			M.Pos.Add(P + FVector3f(0, s ? -.25f : .25f, 0));
+			M.UV0.Add(FVector2f(P.X / 100, P.Z / 100));
+			M.UV1.Add(FVector2f(.002f, 0));
+			M.UV2.Add(FVector2f(0, 0));
+			M.UV3.Add(FVector2f(0, 0));
+			M.Part.Add(0);
+			M.Weld.Add(s * N + i);
+			M.Ref.Add(0);
+			M.RefDist.Add(0);
+			M.Org.Add(s * N + i);
+			M.Pair.Add((1 - s) * N + i);
+			M.Seam.Add(-1);
+			M.Rim.Add(0);
+			M.Src.Add(FJfMix());
+			FJfBind B;
+			B.At[0] = B.At[1] = B.At[2] = B.At[3] = i;
+			I.Bind.Add(B);
+			I.Own.Add(i);
+		}
+	auto Face = [&](int32 a, int32 b, int32 c)
+	{
+		M.Tri.Append({a, b, c});
+		M.Slot.Add(2);
+	};
+	for (int32 y = 0; y + 1 < Ny; ++y)
+		for (int32 x = 0; x + 1 < Nx; ++x)
+		{
+			const int32 a = Id(x, y), b = Id(x + 1, y), c = Id(x + 1, y + 1), d = Id(x, y + 1);
+			Face(a, b, c);
+			Face(a, c, d);
+			Face(N + a, N + c, N + b);
+			Face(N + a, N + d, N + c);
+		}
+	auto Side = [&](int32 a, int32 b)
+	{
+		Face(a, N + a, N + b);
+		Face(a, N + b, b);
+	};
+	for (int32 x = 0; x + 1 < Nx; ++x)
+	{
+		Side(Id(x, 0), Id(x + 1, 0));
+		Side(Id(x + 1, Ny - 1), Id(x, Ny - 1));
+	}
+	for (int32 y = 0; y + 1 < Ny; ++y)
+	{
+		Side(Id(0, y + 1), Id(0, y));
+		Side(Id(Nx - 1, y), Id(Nx - 1, y + 1));
+	}
+	TSharedPtr<FJfHang> O = MakeShared<FJfHang>();
+	O->Make(Info, MoveTemp(I));
+	return O;
+}
+void FJfHang::Only(const TArray<bool>& Keep)
+{
+	auto Ours = [&](int32 Point)
+	{
+		const FJfBind& B = Bind[Point];
+		return Keep[B.Ride >= 0 ? Isle.Rides[B.Ride].At[0] : B.At[0]];
+	};
+	TArray<int32> At;
+	for (const FJfSection& F : Faces)
+		if (F.Slot < 6) At.Append(F.Point);
+	auto Thin = [&](TArray<int32>& T, const TArray<int32>& Point)
+	{
+		TArray<int32> O;
+		for (int32 t = 0; t < T.Num(); t += 3)
+			if (Ours(Point[T[t]])) O.Append({T[t], T[t + 1], T[t + 2]});
+		T = MoveTemp(O);
+	};
+	for (FJfSection& F : Faces) Thin(F.T, F.Point);
+	if (At.Num() == Ink.V.Num()) Thin(Ink.T, At);
+	FJfMesh& M = Isle.Mesh;
+	TArray<int32> Tri;
+	TArray<uint8> Slot;
+	for (int32 t = 0; t < M.Slot.Num(); ++t)
+	{
+		if (!Ours(PointOf[M.Tri[t * 3]])) continue;
+		Tri.Append({M.Tri[t * 3], M.Tri[t * 3 + 1], M.Tri[t * 3 + 2]});
+		Slot.Add(M.Slot[t]);
+	}
+	M.Tri = MoveTemp(Tri);
+	M.Slot = MoveTemp(Slot);
 }

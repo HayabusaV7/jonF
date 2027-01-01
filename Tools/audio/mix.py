@@ -1,6 +1,6 @@
 """Puts the voices under a film. Films run without sound, but the game writes down who says what, when, and how far from the camera.
   python mix.py <play.txt> <film without sound> <folder with the cut lines> <out.mp4> [words]
-With "words" the sentences also stand in the picture. Needs ffmpeg and numpy."""
+With "words" the sentences also stand in the picture. Other sounds, from the log lines "JonF sound", are looked up in the same folder and in sounds= if it is given. Needs ffmpeg and numpy."""
 import sys, os, re, json, wave, subprocess, tempfile, numpy as np
 SR = 44100
 def read(p):
@@ -22,6 +22,10 @@ def main(log, film, folder, out, words=False):
         x = x[:int(max(0,cut)*SR)] if cut*SR < len(x) else x; db = -42*min(1,max(0,d-140)/1900)**.8; x = x*10**(db/20)
         if d > 700: x = dull(x,max(2400,16000*(1-(d-350)/1550)))
         k = int(t*SR); x = x[:len(mix)-k]; mix[k:k+len(x)] += x; rows.append((t,min(t+len(x)/SR+.5,L),f"{w}: {text[w][i]['text']}")); print(f"{t:6.2f} {w:8} {i:16} {d:5.0f} cm")
+    more = next((a[7:] for a in sys.argv if a.startswith("sounds=")),folder); rnd = np.random.default_rng(1)
+    for t,n,v in re.findall(r"JonF sound ([\d.]+) (\S+) ([\d.]+)",T):
+        t = float(t)-zero; p = os.path.join(more,n+".wav")
+        if 0 <= t < L and os.path.exists(p): x = read(p)*float(v)*.55; r = rnd.uniform(.95,1.05); x = np.interp(np.arange(int(len(x)/r))*r,np.arange(len(x)),x).astype(np.float32); k = int(t*SR); x = x[:len(mix)-k]; mix[k:k+len(x)] += x
     mix = np.tanh(mix*1.1)*.95
     with tempfile.TemporaryDirectory() as D:
         with wave.open(D+"/a.wav","wb") as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes((mix*32767).astype(np.int16).tobytes())

@@ -47,6 +47,24 @@ void AJfSplash::At(AActor* Owner, const FVector& Where, const FVector& Way)
 	}
 	A->Draw(true);
 }
+void AJfSplash::Sparks(AActor* Owner, const FVector& Where, const FVector& Way)
+{
+	FActorSpawnParameters Sp;
+	Sp.Owner = Owner;
+	Sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AJfSplash* A = Owner ? Owner->GetWorld()->SpawnActor<AJfSplash>(AJfSplash::StaticClass(), FTransform(Where), Sp) : nullptr;
+	if (!A) return;
+	A->bSpark = true;
+	A->Floor = -400;
+	for (int32 i = 0; i < 16; ++i)
+	{
+		FDrop& D = A->All.AddDefaulted_GetRef();
+		D.P = FVector::ZeroVector;
+		D.V = (Way * FMath::FRandRange(.3f, 1.2f) + FMath::VRand() * .8f) * FMath::FRandRange(120.f, 330.f);
+		D.Size = FMath::FRandRange(.18f, .5f);
+	}
+	A->Draw(true);
+}
 void AJfSplash::Draw(bool bFirst)
 {
 	// every drop is a diamond with eight sides. On the floor it is pressed flat and wide. The rim is the same shape, larger and a hair lower
@@ -80,13 +98,23 @@ void AJfSplash::Draw(bool bFirst)
 			continue;
 		}
 		Drops->CreateMeshSection_LinearColor(Rim, V, T, N, {}, {}, {}, {}, {}, {}, false);
-		Drops->SetMaterial(Rim, LoadObject<UMaterialInterface>(nullptr, Rim ? TEXT("/Game/JonF/Materials/M_JF_Blood_Ink.M_JF_Blood_Ink")
+		Drops->SetMaterial(Rim, LoadObject<UMaterialInterface>(nullptr, bSpark ? TEXT("/Game/JonF/Weapons/Materials/M_JF_Spark.M_JF_Spark") : Rim ? TEXT("/Game/JonF/Materials/M_JF_Blood_Ink.M_JF_Blood_Ink")
 																			: TEXT("/Game/JonF/Materials/M_JF_Blood.M_JF_Blood")));
 	}
 }
 void AJfSplash::Tick(float Dt)
 {
 	Super::Tick(Dt);
+	Age += Dt;
+	if (bSpark)
+	{
+		for (FDrop& D : All) D.Size *= FMath::Exp(-Dt * 5);
+		if (Age > .45f)
+		{
+			Destroy();
+			return;
+		}
+	}
 	bool bAir = false;
 	for (FDrop& D : All)
 	{

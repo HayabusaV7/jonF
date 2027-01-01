@@ -1,4 +1,6 @@
 #include "JfPlayer.h"
+#include "JfArms.h"
+#include "JfRack.h"
 #include "JfFighter.h"
 #include "JfBlood.h"
 #include "JfSoft.h"
@@ -19,8 +21,7 @@
 #include "Misc/CommandLine.h"
 #include "UnrealClient.h"
 
-static constexpr float JfReach = 240.f, JfSwing = .30f, JfFov = 90.f;
-static constexpr float JfHoldFor = .35f, JfSwingLight = .22f; // hold the click this long for a heavy swing. A light one is quicker
+static constexpr float JfFov = 90.f;
 
 // ------------------------------------------------------------------------------------------------ player
 AJfPlayer::AJfPlayer()
@@ -59,7 +60,7 @@ AJfPlayer::AJfPlayer()
 	P.LocalExposureShadowContrastScale = 1;
 	Hand = CreateDefaultSubobject<USceneComponent>(TEXT("Hand"));
 	Hand->SetupAttachment(Eye);
-	for (const TCHAR* N : {TEXT("Blade"), TEXT("Guard"), TEXT("Grip"), TEXT("Pommel")})
+	for (const TCHAR* N : {TEXT("Blade"), TEXT("Ore"), TEXT("Guard"), TEXT("Collar"), TEXT("Panels"), TEXT("Inlay"), TEXT("Bands"), TEXT("Moons"), TEXT("Guard_Gem"), TEXT("Grip"), TEXT("Cord"), TEXT("Rings"), TEXT("Pommel"), TEXT("Pommel_Gem")})
 	{
 		UStaticMeshComponent* M = CreateDefaultSubobject<UStaticMeshComponent>(N);
 		M->SetupAttachment(Hand);
@@ -67,6 +68,18 @@ AJfPlayer::AJfPlayer()
 		M->SetCastShadow(false);
 		Sword.Add(M);
 	}
+	Arms = CreateDefaultSubobject<UJfArms>(TEXT("Arms"));
+	Arms->SetupAttachment(Eye);
+	Arms->SetRelativeRotation(FRotator(0, -90, 0));
+	Arms->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Arms->SetCastShadow(false);
+	Arms->BoundsScale = 9;
+	Trail = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Trail"));
+	Trail->SetupAttachment(GetCapsuleComponent());
+	Trail->SetUsingAbsoluteLocation(true);
+	Trail->SetUsingAbsoluteRotation(true);
+	Trail->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Trail->SetCastShadow(false);
 	GetCharacterMovement()->MaxWalkSpeed = 420;
 	GetCharacterMovement()->JumpZVelocity = 420;
 	GetCharacterMovement()->AirControl = .4f;
@@ -75,8 +88,14 @@ void AJfPlayer::BeginPlay()
 {
 	Super::BeginPlay();
 	for (UStaticMeshComponent* M : Sword)
-		if (UStaticMesh* S = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/JonF/Props/Test_Sword/SM_Test_Sword_%s"), *M->GetName())))
+		if (UStaticMesh* S = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/JonF/Weapons/Moonfall/SM_Moonfall_%s"), *M->GetName())))
 			M->SetStaticMesh(S);
+	if (!Arms->Load())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("JonF: the arms are not imported yet, see Tools/unreal/import_weapons.py"));
+		Arms->SetVisibility(false);
+	}
+	if (UMaterialInterface* S = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/JonF/Weapons/Materials/M_JF_Slash"), nullptr, LOAD_Quiet | LOAD_NoWarn)) Trail->SetMaterial(0, S);
 	if (APlayerController* C = Cast<APlayerController>(GetController()))
 	{
 		C->SetInputMode(FInputModeGameOnly());
@@ -98,6 +117,10 @@ void AJfPlayer::SetupPlayerInputComponent(UInputComponent* In)
 	In->BindKey(EKeys::SpaceBar, IE_Released, this, &ACharacter::StopJumping);
 	In->BindKey(EKeys::One, IE_Pressed, this, &AJfPlayer::UseSword);
 	In->BindKey(EKeys::Two, IE_Pressed, this, &AJfPlayer::UseBall);
+	In->BindKey(EKeys::Three, IE_Pressed, this, &AJfPlayer::UseHand);
+	In->BindKey(EKeys::V, IE_Pressed, this, &AJfPlayer::Stab);
+	In->BindKey(EKeys::MiddleMouseButton, IE_Pressed, this, &AJfPlayer::Stab);
+	In->BindAxisKey(EKeys::MouseWheelAxis, this, &AJfPlayer::Reach);
 	In->BindKey(EKeys::T, IE_Pressed, this, &AJfPlayer::TogglePlain);
 	In->BindKey(EKeys::F, IE_Pressed, this, &AJfPlayer::ToggleSlow);
 	In->BindKey(EKeys::R, IE_Pressed, this, &AJfPlayer::ResetAll);
@@ -132,28 +155,50 @@ void AJfPlayer::Yaw(float V)
 		return;
 	}
 	Drift.X += V;
+	if (HandMouse(V, 0)) return;
 	AddControllerYawInput(V * 1.1f);
 }
 void AJfPlayer::Pitch(float V)
 {
 	if (bAim) return;
 	Drift.Y += V;
+	if (HandMouse(0, V)) return;
 	AddControllerPitchInput(-V * 1.1f);
 }
 void AJfPlayer::UseSword()
 {
+	LetGo();
+	const bool bDraw = Tool != ETool::Sword;
+	Tool = ETool::Sword;
 	bBall = false;
-	Hand->SetVisibility(true, true);
+	Show(true);
+	if (!bDraw || bFilm) return;
+	Start(TEXT("Draw"), 0);
+	FadeT = 1;
+	Sound(TEXT("S_Sword_Draw"), .55f, .03f);
 }
 void AJfPlayer::UseBall()
 {
+	LetGo();
+	Tool = ETool::Ball;
 	bBall = true;
+	Held = -1;
+	bQueued = false;
+	Clip = nullptr;
+	bLanded = true;
 	AimOff();
-	Hand->SetVisibility(false, true);
+	Show(false);
+}
+/** Arms and sword in the picture, or not. */
+void AJfPlayer::Show(bool bOn)
+{
+	Hand->SetVisibility(bOn, true);
+	Arms->SetVisibility(bOn);
+	Trail->SetVisibility(false);
 }
 void AJfPlayer::AimOn()
 {
-	if (!bBall)
+	if (Tool == ETool::Sword)
 	{
 		bAim = true;
 		Speed();
@@ -168,70 +213,6 @@ void AJfPlayer::Speed()
 {
 	UGameplayStatics::SetGlobalTimeDilation(this, Freeze > 0 ? .02f : bAim ? .10f : bSlow ? .22f : 1.f);
 }
-void AJfPlayer::Fire()
-{
-	if (bBall)
-	{
-		ThrowBall();
-		return;
-	}
-	if (SwingT >= 0) return;
-	if (bAim) // an aimed cut is always a heavy one
-	{
-		SwingAt(AimAngle, true);
-		return;
-	}
-	Held = 0;
-}
-void AJfPlayer::FireUp()
-{
-	if (Held < 0) return;
-	const bool bHeavy = Held >= JfHoldFor;
-	Held = -1;
-	if (!bBall && SwingT < 0) SwingAt(PickAngle(), bHeavy);
-}
-float AJfPlayer::Charge() const
-{
-	return Held < 0 ? 0.f : FMath::Clamp(Held / JfHoldFor, 0.f, 1.f);
-}
-/** The way the mouse is moving, or left and right by turns. */
-float AJfPlayer::PickAngle()
-{
-	if (bAim) return AimAngle;
-	if (Drift.Size() > 1.2f) return FMath::RadiansToDegrees(FMath::Atan2(Drift.Y, Drift.X));
-	bFlip = !bFlip;
-	return bFlip ? -25.f : -155.f;
-}
-void AJfPlayer::SwingAt(float Angle, bool bHeavy)
-{
-	SwingAngle = Angle;
-	SwingT = 0;
-	bLanded = false;
-	bHeavySwing = bHeavy;
-	Held = -1;
-	const FVector O = Eye->GetComponentLocation(), F = Eye->GetForwardVector(), R = Eye->GetRightVector(), U = Eye->GetUpVector();
-	const float A = FMath::DegreesToRadians(SwingAngle);
-	const float Wide = bHeavySwing ? .62f : .42f;
-	const FVector D = R * FMath::Cos(A) + U * FMath::Sin(A), Ra = (F - D * Wide).GetSafeNormal(), Rb = (F + D * Wide).GetSafeNormal();
-	CutEye = O;
-	CutA = Ra;
-	CutB = Rb;
-	CutWay = D;
-	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) // the cut is worked out while the blade is still on its way
-		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), O) < JfReach + 250) It->Ready(O, Ra, Rb, JfReach, bHeavySwing);
-}
-void AJfPlayer::Land()
-{
-	bool bHit = false;
-	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It)
-		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), CutEye) < JfReach + 250)
-			bHit |= It->Slash(CutEye, CutA, CutB, CutWay, JfReach, bHeavySwing);
-	if (bHit)
-	{
-		Freeze = bHeavySwing ? .055f : .03f;
-		Speed();
-	}
-}
 void AJfPlayer::ThrowBall()
 {
 	FActorSpawnParameters S;
@@ -245,6 +226,8 @@ void AJfPlayer::ResetAll()
 {
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) It->Restore();
 	for (TActorIterator<AJfBall> B(GetWorld()); B; ++B) B->Destroy();
+	for (TActorIterator<AJfRack> R(GetWorld()); R; ++R) R->Hang();
+	LetGo();
 	Note = TEXT("Back in one piece");
 	NoteLeft = 1.5f;
 }
@@ -350,40 +333,8 @@ void AJfPlayer::Tick(float Dt)
 			Side((C->IsInputKeyDown(EKeys::D) ? 1.f : 0) - (C->IsInputKeyDown(EKeys::A) ? 1.f : 0));
 		}
 	}
-	// the sword rests low on the right and sweeps along the cut
-	FVector P(54, 34, -30), D = FVector(.50, .16, .80).GetSafeNormal();
-	const float Bob = FMath::Sin(GetWorld()->GetTimeSeconds() * 7) * FMath::Clamp(GetVelocity().Size2D() / 420, 0., 1.);
-	P.Z += Bob * .9f;
-	P.Y += Bob * .5f;
-	if (bAim && SwingT < 0)
-	{
-		const float A = FMath::DegreesToRadians(AimAngle);
-		const FVector S(0, FMath::Cos(A), FMath::Sin(A));
-		P = FVector(48, 0, -16) - S * 22;
-		D = (FVector(.35, 0, .25) - S).GetSafeNormal();
-	}
-	if (SwingT < 0) P += FVector(-14, 8, 6) * Charge(); // drawn back while the click is held
-	if (SwingT >= 0)
-	{
-		SwingT += Freeze > 0 ? Real * .15f : Real;
-		const float K = SwingT / (bHeavySwing ? JfSwing : JfSwingLight), A = FMath::DegreesToRadians(SwingAngle);
-		const FVector S(0, FMath::Cos(A), FMath::Sin(A));
-		const float E = FMath::SmoothStep(0.f, 1.f, FMath::Clamp(K / .45f, 0.f, 1.f)),
-					G = K < .45f ? 1 : 1 - FMath::SmoothStep(0.f, 1.f, FMath::Clamp((K - .45f) / .55f, 0.f, 1.f));
-		const FVector Tip = FVector(120, 0, 0) + S * FMath::Lerp(-120.f, 120.f, E), H = FVector(40, 10, -22) + S * FMath::Lerp(-14.f, 14.f, E);
-		P = FMath::Lerp(P, H, G);
-		D = FMath::Lerp(D, (Tip - H).GetSafeNormal(), G).GetSafeNormal();
-		bool bReady = true;
-		if (!bLanded && K > .22f && K < 3) // if the sums need a little longer, it lands a few frames later instead of making the game wait
-			for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) bReady &= It->IsReady();
-		if (!bLanded && K > .22f && bReady)
-		{
-			bLanded = true;
-			Land();
-		}
-		if (K >= 1 && bLanded) SwingT = -1;
-	}
-	Hand->SetRelativeLocationAndRotation(P, FRotationMatrix::MakeFromZX(D, FVector::ForwardVector).ToQuat());
+	MoveSword(Real);
+	MoveHand(Real);
 }
 
 // ------------------------------------------------------------------------------------------------ foam ball
@@ -479,7 +430,7 @@ void AJfHud::DrawHUD()
 {
 	Super::DrawHUD();
 	const AJfPlayer* P = Cast<AJfPlayer>(GetOwningPawn());
-	if (!P || !Canvas || P->bFilm) return;
+	if (!P || !Canvas || P->bFilm || P->bClean) return;
 	const float W = Canvas->ClipX, H = Canvas->ClipY, S = FMath::Max(.8f, H / 1080);
 	const FVector2D C(W / 2, H / 2);
 	const FLinearColor Ink(.96f, .94f, .89f, 1), Hot(1.f, .48f, .18f, 1);
@@ -491,16 +442,16 @@ void AJfHud::DrawHUD()
 		const float L = H * .36f;
 		DrawLine(C.X - D.X * L, C.Y - D.Y * L, C.X + D.X * L, C.Y + D.Y * L, Hot, 3 * S);
 	}
-	else
+	else if (P->Tool != ETool::Hand)
 	{
 		DrawRect(Ink, C.X - 1.5f * S, C.Y - 1.5f * S, 3 * S, 3 * S);
 		for (const FVector2D& D : {FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1)})
 			DrawLine(C.X + D.X * 7 * S, C.Y + D.Y * 7 * S, C.X + D.X * 14 * S, C.Y + D.Y * 14 * S, Ink, 2 * S);
 	}
-	const TCHAR* L[] = {TEXT("Left click: light slash, cuts clothes and armor. Move the mouse as you click to choose the direction"),
-						TEXT("Hold left click, then let go: heavy slash, cuts through everything"),
-						TEXT("Hold right click: slow down and aim a heavy cut, then left click"),
-						TEXT("1 sword   2 foam ball   T plain or textured   F slow motion   B blood on or off"),
+	const TCHAR* L[] = {P->Tool == ETool::Hand ? TEXT("Move the mouse: move the hand. Wheel: closer or further away") : TEXT("Left click: light attack, cuts clothes and armor. Move the mouse as you click to choose the direction"),
+						P->Tool == ETool::Hand ? TEXT("Hold left click on fabric: take hold, pull it and tear it. Let go to drop it") : TEXT("Hold left click, then let go: heavy attack, cuts through everything.   V or mouse wheel click: stab"),
+						P->Tool == ETool::Hand ? TEXT("") : TEXT("Hold right click: slow down and aim a heavy cut, then left click"),
+						TEXT("1 sword   2 foam ball   3 hand   T plain or textured   F slow motion   B blood on or off"),
 						TEXT("H hop   G stretch   E next face   Q talk   N tear   X bones   M move around   L next level   R put them back together  "
 							 " WASD move   Space jump")};
 	float Y = H - 150 * S;
@@ -514,6 +465,11 @@ void AJfHud::DrawHUD()
 	{
 		DrawRect(FLinearColor(0, 0, 0, .45f), C.X - 31 * S, C.Y + 29 * S, 62 * S, 8 * S);
 		DrawRect(P->Charge() >= 1 ? Hot : Ink, C.X - 30 * S, C.Y + 30 * S, 60 * S * P->Charge(), 6 * S);
+	}
+	if (P->Holding() && P->Tension > .05f) // how close the fabric is to tearing
+	{
+		DrawRect(FLinearColor(0, 0, 0, .45f), C.X - 61 * S, H * .72f - S, 122 * S, 8 * S);
+		DrawRect(P->Tension > .8f ? Hot : Ink, C.X - 60 * S, H * .72f, 120 * S * FMath::Min(1.f, P->Tension), 6 * S);
 	}
 	if (P->NoteLeft > 0)
 	{
@@ -544,7 +500,9 @@ void AJfGameMode::Tick(float Dt)
 	static const bool bFilm = FParse::Value(FCommandLine::Get(), TEXT("JfFilm="), Star);
 	static FString Trip;
 	static const bool bTour = FParse::Value(FCommandLine::Get(), TEXT("JfTour="), Trip);
-	if (bTour)
+	if (bTour && (Trip == TEXT("sword") || Trip == TEXT("hand")))
+		Arena(Trip);
+	else if (bTour)
 		Tour(Trip);
 	else if (bFilm)
 		Film(Star);
@@ -617,7 +575,7 @@ void AJfGameMode::AutoTest()
 			P->GetCharacterMovement()->DisableMovement();
 			P->SetActorLocation(To - (P->Eye->GetComponentLocation() - P->GetActorLocation()));
 			C->SetControlRotation((E - To).Rotation());
-			if (P->Hand) P->Hand->SetVisibility(false, true);
+			P->Show(false);
 		};
 		for (int32 w = 0; w < F.Num(); ++w)
 		{

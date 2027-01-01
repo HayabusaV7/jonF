@@ -3,12 +3,34 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
+#include "JfSword.h"
 #include "JfPlayer.generated.h"
 class UCameraComponent;
 class UStaticMeshComponent;
 class AJfFighter;
+class AJfGarment;
+class UJfArms;
+class UProceduralMeshComponent;
 
-/** First-person tester with a sword and a foam ball launcher. */
+/** What he has in his hands. */
+enum class ETool : uint8
+{
+	Sword,
+	Ball,
+	Hand
+};
+enum class EBlow : uint8
+{
+	Light,
+	Heavy,
+	Stab
+};
+struct FJfStreak
+{
+	FVector A, B;
+	float Age = 0;
+};
+/** First-person tester with a sword, a free hand and a foam ball launcher. JfSword.cpp has the attacks, JfHand.cpp the hand. */
 UCLASS()
 class JONF_API AJfPlayer : public ACharacter
 {
@@ -20,7 +42,10 @@ public:
 	virtual void SetupPlayerInputComponent(UInputComponent* In) override;
 	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UCameraComponent> Eye;
 	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<USceneComponent> Hand;
+	/** Every part of the sword by itself (WPN-6). */
 	UPROPERTY(VisibleAnywhere, Category = "JonF") TArray<TObjectPtr<UStaticMeshComponent>> Sword;
+	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UJfArms> Arms;
+	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UProceduralMeshComponent> Trail;
 	/** Angle in degrees on the screen, 0 is left to right. A light swing cuts clothes and gear, a heavy one goes through everything. */
 	void SwingAt(float Angle, bool bHeavy);
 	/** How far a held click has charged, 0 to 1. A heavy swing needs 1. */
@@ -29,6 +54,22 @@ public:
 	void ThrowBall();
 	void UseSword();
 	void UseBall();
+	/** The free hand. The mouse moves it, the wheel moves it closer or away, a held click takes hold of fabric. */
+	void UseHand();
+	void Stab();
+	ETool Tool = ETool::Sword;
+	/** For tests: where the hand should go, seen from the eyes, and its grip. */
+	FVector HandAt = FVector(50, 12, -14);
+	void TakeHold();
+	void LetGo();
+	bool Holding() const { return Cloth.IsValid(); }
+	/** How close the fabric in his hand is to tearing, 0 to 1. */
+	float Tension = 0;
+	int32 TornNow = 0;
+	void Show(bool bOn);
+	/** For tests: the mouse button. */
+	void Press(bool bDown) { bDown ? Fire() : FireUp(); }
+	bool bClean = false; // no text and no crosshair
 	void ResetAll();
 	void TogglePlain();
 	void ToggleSlow();
@@ -71,13 +112,43 @@ private:
 	void AimOn();
 	void AimOff();
 	void Land();
+	// the sword
+	void Sound(const TCHAR* Name, float Volume, float Spread);
+	void Start(const TCHAR* Name, float Roll);
+	AJfFighter* Ahead(float Far, float Wide, float& Dist) const;
+	FVector Lunge(float Far, float Stop, float Most, float Seconds);
+	void MoveSword(float Real);
+	void MoveTrail(float Real, const FJfPose& P);
+	static constexpr float JfSlowSword = 1.6f; // in slow motion he is a little faster than the world
+	const FJfClip* Clip = nullptr;
+	FJfPose PoseNow, FadeFrom;
+	EBlow Blow = EBlow::Light;
+	float ClipT = 0, ClipRoll = 0, FadeT = 1, StickLeft = 0, Drag = 0, WaitFor = 0, TrailT = -1, StepT = 0, Tuck = 0, Fall = 0, LockLeft = 0;
+	bool bQueued = false, bQueuedStab = false, bBounce = false;
+	int32 Combo = 0;
+	FVector Kick = FVector::ZeroVector, KickNow = FVector::ZeroVector, StuckAt = FVector::ZeroVector;
+	FVector2D Sway = FVector2D::ZeroVector;
+	TWeakObjectPtr<AJfFighter> Stuck, Lock;
+	TArray<FJfStreak> Streak;
+	// the hand
+	bool HandMouse(float X, float Y);
+	void Reach(float V);
+	void MoveHand(float Real);
+	void Hold(AJfGarment* G, const FVector& At);
+	void OnTear(int32 Threads, bool bOff);
+	FVector HandNow = FVector(50, 12, -14), HandV = FVector::ZeroVector, TugAt = FVector::ZeroVector, TugOff = FVector::ZeroVector;
+	FQuat GripTurn = FQuat::Identity;
+	TWeakObjectPtr<AJfGarment> Cloth;
+	TWeakObjectPtr<AJfFighter> Tugging;
+	float Close = 0, RipWait = 0;
+	bool bGrip = false;
 	void Speed();
 	int32 FaceNow = 0, LineNow = 0;
 	bool bXray = false;
-	float SwingT = -1, SwingAngle = 0, Freeze = 0;
+	float SwingAngle = 0, Freeze = 0;
 	FVector CutEye, CutA, CutB, CutWay; // where the blade passes, set when the swing starts
 	float Held = -1;					// how long the click has been held, in real seconds
-	bool bLanded = false, bFlip = false, bHeavySwing = true;
+	bool bLanded = true;
 	FVector2D Drift = FVector2D::ZeroVector;
 };
 
@@ -124,5 +195,7 @@ private:
 	void Film(const FString& Who);
 	/** Flies through the room in AJfRoom and saves pictures: -JfTour=stills or -JfTour=film */
 	void Tour(const FString& Kind);
+	/** Sword and hand by themselves, in JfArena.cpp: -JfTour=sword or -JfTour=hand */
+	void Arena(const FString& Kind);
 	int32 Frame = -1;
 };

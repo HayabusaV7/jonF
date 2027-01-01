@@ -43,6 +43,15 @@ struct FJfHang
 	TArray<FJfSection> Faces;
 	FJfSection Ink;
 	void Make(const FJfInfo& Info, FJfIsle&& In);
+	/** Leaves out every triangle that runs across a tear, and lets each point follow only its own side of it. Of: FJfCloth::Groups. True if the drawing changed. */
+	bool Rip(const FJfCloth& Net, const TArray<int32>& Of);
+	/** One torn off part as a garment of its own. Now: where each place is, in the space of the new one. Gone: the welds it took along. */
+	TSharedPtr<FJfHang> Off(const FJfInfo& Info, const FJfCloth& Net, const TArray<int32>& Of, int32 Which, const TArray<FVector3f>& Now, TSet<int32>& Gone,
+							TArray<int32>& NewPoint) const;
+	/** Draws only what hangs on these points of the net. */
+	void Only(const TArray<bool>& Keep);
+	/** Cloth that nobody wears, W by H cm, hanging down from its upper edge at the origin. Nails: points along that edge that stay, 0 to 1. */
+	static TSharedPtr<FJfHang> Sheet(const FJfInfo& Info, float W, float H, float Gap, const TArray<float>& Nails, TArray<uint8>& Nailed);
 };
 /** One thing that hangs or falls after a cut: soft cloth, or something hard. */
 struct FJfLoose
@@ -79,6 +88,8 @@ struct FJfJob
 	FVector Eye, RayA, RayB; // in the world
 	float Reach = 0;
 	bool bHeavy = false;
+	int32 Pull = -1; // no blade: a hand takes hold of this layer at PullAt. -2: only look at what shows now
+	FVector PullAt = FVector::ZeroVector;
 	int32 Welds = 0;
 	FJfMesh Pose;				// a whole character as she stands
 	TSharedPtr<FJfShape> Shape; // or the piece

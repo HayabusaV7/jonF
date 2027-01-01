@@ -52,3 +52,6 @@
 | 2027-01-01 | In the test yard they stand still at first, so cutting tests stay the same. Key M turns it on or off | Claude's choice |
 | 2027-01-01 | The Brawler, the Smith and the Scout talk, with their own personality. Brawler: cheeky London pit fighter. Smith: deep, dry, deadpan German accent. Scout: sly Irish guide | Owner: "Add voice lines to them using eleven labs please, give them personality". Claude picked the voices and wrote the lines, not approved yet |
 | 2027-01-01 | Voices stay at normal speed and pitch in slow motion | Claude's choice, so lines stay clear |
+| 2027-01-01 | The sword comes before the pistol and has a light attack, a heavy attack and a stab | Owner: "add a more detailed sword with proper animation like skyrim" |
+| 2027-01-01 | A hand mode that moves freely, pulls fabric and tears it, for cloth tests. Underwear and skin cannot be held | Owner asked for the hand. The limit is SAFE-2 |
+| 2027-01-01 | The player gets no body model, only hands and forearms | Owner: "player doesnt' need to be modeled" |

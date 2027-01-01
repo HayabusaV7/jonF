@@ -126,6 +126,7 @@ void AJfFighter::Tick(float Dt)
 	Super::Tick(Dt);
 	Face.Pace = 1 / FMath::Max(GetWorldSettings()->GetEffectiveTimeDilation(), .001f); // voices stay at normal speed in slow motion, and so do lips
 	if (Voice) Voice->Tick(Dt * Face.Pace);
+	Answers();
 	if (ClipLeft > 0)
 	{
 		ClipLeft -= Dt;
@@ -350,6 +351,9 @@ void AJfFighter::SetPlain(bool b)
 void AJfFighter::Restore()
 {
 	Plan.Reset();
+	Tug.Reset();
+	Look.Reset();
+	bLookAgain = false;
 	Body->bPauseAnims = false;
 	Body->GlobalAnimRateScale = 1;
 	for (AJfPiece* P : Pieces)
@@ -537,6 +541,15 @@ void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& R
 	J->Asleep = Asleep();
 	for (AJfGarment* G : Wear)
 		if (IsValid(G) && G->OnBody()) G->Current(T, J->More.AddDefaulted_GetRef());
+	TakeBones(T, J->Bones);
+	Body->bPauseAnims =
+		ClipLeft > 0 ||
+		(Mind && (Mind->Acting() || Mind->Walking())); // a hop holds still for a blink, or she would jump back to where the cut was worked out
+	Start(J, nullptr, nullptr);
+	Plan->ReadyMs = (FPlatformTime::Seconds() - T0) * 1000;
+}
+void AJfFighter::TakeBones(const FTransform& T, TArray<FJfBone>& Out) const
+{
 	for (auto& K : Info->Bones)
 		for (const TCHAR* S : {TEXT(""), TEXT("Left"), TEXT("Right")})
 		{
@@ -558,18 +571,114 @@ void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& R
 					const int32 Nk = Body->GetBoneIndex(TEXT("Neck"));
 					if (Nk != INDEX_NONE)
 					{
-						J->Bones.Add({P0, T.InverseTransformPosition(Body->GetBoneLocation(TEXT("Neck"))), K.Value, Bn});
+						Out.Add({P0, T.InverseTransformPosition(Body->GetBoneLocation(TEXT("Neck"))), K.Value, Bn});
 						continue;
 					}
 				}
-				J->Bones.Add({P0, P1, K.Value, Bn});
+				Out.Add({P0, P1, K.Value, Bn});
 			}
 		}
-	Body->bPauseAnims =
-		ClipLeft > 0 ||
-		(Mind && (Mind->Acting() || Mind->Walking())); // a hop holds still for a blink, or she would jump back to where the cut was worked out
-	Start(J, nullptr, nullptr);
-	Plan->ReadyMs = (FPlatformTime::Seconds() - T0) * 1000;
+}
+/** A job without a blade. Pull_: the layer a hand takes, or -2 to look at what shows now. */
+TSharedPtr<FJfJob> AJfFighter::Ask(int32 Pull_, const FVector& At)
+{
+	TSharedPtr<FJfJob> J = MakeShared<FJfJob>();
+	J->Who = Who;
+	J->Info = Info;
+	J->Pull = Pull_;
+	J->PullAt = At;
+	J->T = Body->GetComponentTransform();
+	J->Gone = MakeShared<TSet<int32>>(Displaced);
+	int32 Fresh = 0;
+	DriveArms();
+	if (!JfCutter::ReadPose(Body, *Info, J->Pose, Fresh)) return nullptr;
+	Welds = FMath::Max(Welds, Fresh);
+	J->Welds = Welds;
+	J->Sewn = JfCutter::Sewn(Body);
+	J->Taken = Taken;
+	J->Asleep = Asleep();
+	TakeBones(J->T, J->Bones);
+	return J;
+}
+bool AJfFighter::Pull(const FVector& At, int32 Layer)
+{
+	if (!Info || !bWhole || Tug || !Info->Layers.IsValidIndex(Layer) || Info->Layers[Layer].Order == 0) return false;
+	const TSharedPtr<FJfJob> J = Ask(Layer, At);
+	if (!J) return false;
+	Plan.Reset();
+	Tugged = nullptr;
+	Body->bPauseAnims = ClipLeft > 0 || (Mind && (Mind->Acting() || Mind->Walking()));
+	Tug = MakeShared<FJfPlan>();
+	FJfPlan::FTask K;
+	K.Job = J;
+	K.Done = Async(EAsyncExecution::ThreadPool, [J] { J->Work(); });
+	Tug->Tasks.Add(MoveTemp(K));
+	return true;
+}
+void AJfFighter::Bare(const TSet<int32>& In)
+{
+	Displaced.Append(In);
+	bCloud = false;
+	bLookAgain = true;
+}
+/** Takes what the background has worked out for hands. */
+void AJfFighter::Answers()
+{
+	if (Tug && Tug->Tasks[0].Done.IsReady())
+	{
+		FJfJob& J = *Tug->Tasks[0].Job;
+		Body->bPauseAnims = false;
+		if (bWhole && J.bCut && J.Loose.Num())
+		{
+			Welds = FMath::Max(Welds, J.Welds);
+			Displaced.Append(J.Went);
+			Redress(J, FVector::ZeroVector);
+			for (AJfGarment* G : Wear)
+				if (IsValid(G) && G->OnBody() && G->Isle().Layer == J.Pull)
+				{
+					FVector At;
+					if (G->Near(J.PullAt, 14, At) < 14) Tugged = G;
+				}
+			UE_LOG(LogTemp, Display, TEXT("JonF hand takes %s of %s: clothes %.0f ms, shapes %.0f ms, %s"), *Info->Layers[J.Pull].Name, *Who, J.ClothMs, J.ShapeMs,
+				   Tugged.IsValid() ? TEXT("held") : TEXT("missed"));
+		}
+		Tug.Reset();
+	}
+	if (Look && Look->Tasks[0].Done.IsReady())
+	{
+		FJfJob& J = *Look->Tasks[0].Job;
+		if (bWhole)
+		{
+			if (J.Cloud)
+			{
+				Cloud_ = MoveTemp(*J.Cloud);
+				CloudFollow = FJfFollow();
+				CloudFollow.Init(Body, Cloud_.Src);
+				bCloud = true;
+				CloudAt = 0;
+			}
+			if (IsValid(Under)) Under->Destroy();
+			Under = nullptr;
+			FActorSpawnParameters Sp;
+			Sp.Owner = this;
+			Sp.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			if (J.Under) Under = GetWorld()->SpawnActor<AJfGarment>(AJfGarment::StaticClass(), J.T, Sp);
+			if (Under) Under->Build(this, J.Under, nullptr, J.T, FVector::ZeroVector);
+		}
+		Look.Reset();
+	}
+	if (bLookAgain && !Look && bWhole)
+	{
+		bLookAgain = false;
+		if (const TSharedPtr<FJfJob> J = Ask(-2, FVector::ZeroVector))
+		{
+			Look = MakeShared<FJfPlan>();
+			FJfPlan::FTask K;
+			K.Job = J;
+			K.Done = Async(EAsyncExecution::ThreadPool, [J] { J->Work(); });
+			Look->Tasks.Add(MoveTemp(K));
+		}
+	}
 }
 bool AJfFighter::Slash(const FVector& Eye, const FVector& RayA, const FVector& RayB, const FVector& Swipe, float Reach, bool bHeavy)
 {

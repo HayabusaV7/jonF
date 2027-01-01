@@ -818,29 +818,60 @@ TSharedPtr<FJfSewn> JfLayers::Prepare(const FJfInfo& Info, const TArray<FVector3
 		S.Lid[t] = ((M - S.Rest[F]) | S.Out[F]) < -.2f;
 	}
 	// what covers hidden skin and underwear
-	TArray<FVector3f> UP, CP;
-	TArray<int32> CW;
+	TArray<FVector3f> UP, CP[3];
+	TArray<int32> CW[3];
 	for (int32 w = 0; w < Welds; ++w)
 	{
 		const FJfPart& Q = Info.Parts[S.Part[w]];
 		if (Q.bUnder) UP.Add(S.Rest[w]);
 		if (Q.bWorn && !Q.bRide && Info.Layers[Q.Layer].Stuff != EJfStuff::Plate && Info.Layers[Q.Layer].Order <= 1)
 		{
-			CP.Add(S.Rest[w]);
-			CW.Add(w);
+			const int32 k = FMath::Clamp(Q.State, 0, 2); // each version by itself: only one of the three is worn, and only that one can come off
+			CP[k].Add(S.Rest[w]);
+			CW[k].Add(w);
 		}
 	}
-	FJfNear UG, CG;
+	FJfNear UG, CG[3];
 	UG.Build(UP, .9f);
-	CG.Build(CP, 6);
+	for (int32 k = 0; k < 3; ++k) CG[k].Build(CP[k], 6);
+	for (TArray<int32>& T : S.Torn) T.Init(-1, Welds);
 	for (int32 w = 0; w < Welds; ++w)
 	{
 		const FJfPart& Q = Info.Parts[S.Part[w]];
 		if (!Q.bUnder && !Q.bBody) continue;
 		float D;
 		if (Q.bBody && UG.Closest(S.Rest[w], D) >= 0) S.NearUnder[w] = 1;
-		const int32 K = CG.Closest(S.Rest[w], D);
-		if (K >= 0) S.Cover[w] = CW[K];
+		for (int32 k = 0; k < 3; ++k)
+			if (const int32 K = CP[k].Num() ? CG[k].Closest(S.Rest[w], D) : -1; K >= 0) (k ? S.Torn[k - 1] : S.Cover)[w] = CW[k][K];
+	}
+	{
+		TArray<FVector3f> AP;
+		TArray<int32> AW;
+		for (int32 w = 0; w < Welds; ++w)
+			if (const FJfPart& Q = Info.Parts[S.Part[w]]; Q.bWorn && !Q.bRide && Q.State == 0)
+			{
+				AP.Add(S.Rest[w]);
+				AW.Add(w);
+			}
+		FJfNear AG;
+		AG.Build(AP, 5);
+		S.Over.Init(-1, Welds);
+		for (int32 w = 0; w < Welds; ++w)
+		{
+			if (S.Cover[w] < 0) continue;
+			const int32 L = Info.Parts[S.Part[S.Cover[w]]].Layer;
+			float Best = 1.3f;
+			AG.Each(S.Rest[w],
+					[&](int32 i, float)
+					{
+						if (Info.Parts[S.Part[AW[i]]].Layer == L) return;
+						const FVector3f D = AP[i] - S.Rest[w];
+						const float Up = D | S.Out[w], Aside = (D - S.Out[w] * Up).Size();
+						if (Up < -.5f || Aside >= Best) return;
+						Best = Aside;
+						S.Over[w] = AW[i];
+					});
+		}
 	}
 	// where small hard parts are fixed
 	auto Cloud = [&](int32 p, TArray<FVector3f>& X, TArray<FIntVector>& T, TArray<FVector3f>& Mix)
@@ -1493,17 +1524,21 @@ void JfLayers::Judge(const FJfInfo& Info, const FJfSewn& S, const FJfWear& Wear,
 int32 JfLayers::Uncover(const FJfInfo& Info, const FJfSewn& S, const TSet<int32>& Open, FJfMesh& M)
 {
 	int32 Many = 0;
+	TSet<int32> Here; // clothes that are part of this very mesh
+	for (int32 v = 0; v < M.Num(); ++v)
+		if (Info.Parts[M.Part[v]].bWorn) Here.Add(M.Org[v]);
 	for (int32 t = 0; t < M.Slot.Num(); ++t)
 	{
 		if (M.Slot[t] != 7) continue;
-		bool bOpen = false, bUnder = true;
+		bool bOpen = false, bUnder = true, bOver = S.Over.Num() > 0;
 		for (int32 k = 0; k < 3; ++k)
 		{
 			const int32 w = M.Org[M.Tri[t * 3 + k]];
-			bOpen |= S.Cover[w] >= 0 && Open.Contains(S.Cover[w]);
+			for (const TArray<int32>* C : {&S.Cover, &S.Torn[0], &S.Torn[1]}) bOpen |= (*C)[w] >= 0 && Open.Contains((*C)[w]);
 			bUnder &= S.NearUnder[w] != 0;
+			bOver = bOver && S.Over[w] >= 0 && Here.Contains(S.Over[w]) && !Open.Contains(S.Over[w]);
 		}
-		if (!bOpen) continue;
+		if (!bOpen || bOver) continue; // another garment still lies over it
 		const FJfPart& Q = Info.Parts[M.Part[M.Tri[t * 3]]];
 		if (Q.bBody && bUnder) continue; // underwear covers this. It stays hidden for good
 		M.Slot[t] = Q.bBody ? 0 : 2;

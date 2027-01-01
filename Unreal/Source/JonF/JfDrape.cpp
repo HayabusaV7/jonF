@@ -157,6 +157,12 @@ void FJfCloth::Begin(const FJfIsle& I, EJfStuff Stuff, int32 InOrder, const TArr
 	Went.Init(FVector3f::ZeroVector, N);
 	for (const FIntPoint& e : Link) LinkLen.Add(FVector3f::Distance(H[e.X], H[e.Y]));
 	for (const FIntPoint& e : Fold) FoldLen.Add(FVector3f::Distance(H[e.X], H[e.Y]));
+	LinkOff.Init(0, Link.Num());
+	FoldOff.Init(0, Fold.Num());
+	Scar.Init(0, N);
+	Guard.Init(1, Link.Num());
+	Mass.Init(0, N);
+	Tough = Stuff == EJfStuff::Cloth ? 1.38f : 1.5f;
 }
 void FJfCloth::TurnOne(const TArray<FVector3f>& From, const TArray<FVector3f>& To, int32 i, const TArray<int32>& Around, int32 First, int32 End,
 					   FTurn& Q, int32 Rounds) const
@@ -194,7 +200,7 @@ void FJfCloth::Match(TArray<FVector3f>& Q)
 	float Sum = 0;
 	for (int32 i = 0; i < Q.Num(); ++i)
 	{
-		const float M = Alive[i] > .02f ? 1.f : 60.f;
+		const float M = Alive[i] > .02f && !(Mass.Num() && Mass[i] == 0) ? 1.f : 60.f;
 		Cq += Q[i] * M;
 		Ch += H[i] * M;
 		Sum += M;
@@ -205,7 +211,7 @@ void FJfCloth::Match(TArray<FVector3f>& Q)
 	TArray<int32> Ix;
 	for (int32 i = 0; i < Q.Num(); ++i)
 	{
-		const float M = Alive[i] > .02f ? 1.f : FMath::Sqrt(60.f);
+		const float M = Alive[i] > .02f && !(Mass.Num() && Mass[i] == 0) ? 1.f : FMath::Sqrt(60.f);
 		From.Add(From[0] + (H[i] - Ch / Sum) * M);
 		To.Add(To[0] + (Q[i] - Cq / Sum) * M);
 		Ix.Add(i + 1);
@@ -233,6 +239,7 @@ void FJfCloth::Step(float Dt, const TArray<FVector>& Home, const TArray<FJfTouch
 		if (Most < FMath::Square(JfWakeSpeed * Dt)) return;
 		Wake();
 	}
+	if (Held()) Age = FMath::Clamp(Age, .01f, 3.f);
 	const double T0 = FPlatformTime::Seconds();
 	Left = FMath::Min(Left + Dt, .05f); // after a hitch it does not try to catch up
 	const int32 Steps = FMath::FloorToInt(Left / JfStep);
@@ -287,7 +294,14 @@ void FJfCloth::Step(float Dt, const TArray<FVector>& Home, const TArray<FJfTouch
 	TArray<float> Rub;
 	Rub.SetNumZeroed(N);
 	float Fast = 0;
-	for (int32 i = 0; i < N; ++i) At[i] -= Ride[i];
+	for (int32 i = 0; i < N; ++i)
+	{
+		At[i] -= Ride[i];
+		Mass[i] = Alive[i] > .02f ? 1.f : 0.f;
+	}
+	for (const FGrip& G : Grips) Mass[G.At] = 0;
+	const FVector3f Hand0(HandFrom - Origin), Hand1(HandTo - Origin);
+	const FQuat4f Spin(HandTurn);
 	for (int32 s = 0; s < Steps; ++s)
 	{
 		const float f = (float)(s + 1) / Steps;
@@ -317,8 +331,8 @@ void FJfCloth::Step(float Dt, const TArray<FVector>& Home, const TArray<FJfTouch
 					for (int32 k = 0; k < E.Num(); ++k)
 					{
 						const int32 a = E[k].X, b = E[k].Y;
-						const float Wa = Alive[a] > .02f ? 1.f : 0.f, Wb = Alive[b] > .02f ? 1.f : 0.f;
-						if (Wa + Wb == 0) continue;
+						const float Wa = Mass[a], Wb = Mass[b];
+						if (Wa + Wb == 0 || (Kind ? FoldOff[k] : LinkOff[k])) continue;
 						const FVector3f D = Q[b] - Q[a];
 						const float L = D.Size() + 1e-6f;
 						const float K = (L - Len[k]) / L / (Wa + Wb) * (Kind ? Bend : L < Len[k] ? Squash : 1.f);
@@ -339,12 +353,21 @@ void FJfCloth::Step(float Dt, const TArray<FVector>& Home, const TArray<FJfTouch
 						Q[i] += Off[i] * D;
 					}
 				}
+				for (const FSphere& B : Bumps)
+				{
+					const FVector3f D = Q[i] - FVector3f(B.Center - Origin);
+					const float L = D.SizeSquared();
+					if (L >= B.W * B.W || L < 1e-6f) continue;
+					Q[i] += D * ((float)B.W / FMath::Sqrt(L) - 1);
+					Rub[i] = FMath::Max(Rub[i], .2f);
+				}
 				if (Q[i].Z < Floor)
 				{
 					Q[i].Z = Floor;
 					Rub[i] = .6f;
 				}
 			}
+			for (const FGrip& G : Grips) Q[G.At] = FMath::Lerp(Hand0, Hand1, f) + Spin.RotateVector(G.Off);
 		}
 		Fast = 0;
 		for (int32 i = 0; i < N; ++i)
@@ -363,8 +386,10 @@ void FJfCloth::Step(float Dt, const TArray<FVector>& Home, const TArray<FJfTouch
 		}
 	}
 	Pin = Goal;
+	HandFrom = HandTo;
+	Strain(Steps);
 	Calm = Fast < JfCalm ? Calm + Steps * JfStep : 0;
-	bAsleep = Calm > JfCalmFor || Age > JfLongest;
+	bAsleep = !Held() && (Calm > JfCalmFor || Age > JfLongest);
 	Ms = (FPlatformTime::Seconds() - T0) * 1000;
 	Worst = FMath::Max(Worst, Ms);
 }
@@ -466,7 +491,8 @@ void FJfCloth::KeepOut(TArray<FVector>& P, const TArray<FVector>& Nm, const TArr
 float FJfCloth::Stretch() const
 {
 	float M = 0;
-	for (int32 k = 0; k < Link.Num(); ++k) M = FMath::Max(M, FVector3f::Distance(X[Link[k].X], X[Link[k].Y]) / FMath::Max(LinkLen[k], .5f));
+	for (int32 k = 0; k < Link.Num(); ++k)
+		if (!LinkOff[k]) M = FMath::Max(M, FVector3f::Distance(X[Link[k].X], X[Link[k].Y]) / FMath::Max(LinkLen[k], .5f));
 	return M;
 }
 FVector FJfCloth::Middle() const
@@ -474,4 +500,201 @@ FVector FJfCloth::Middle() const
 	FVector3f M = FVector3f::ZeroVector;
 	for (const FVector3f& P : X) M += P / (float)X.Num();
 	return Origin + FVector(M);
+}
+
+// ------------------------------------------------------------------------------------------------ a hand in the cloth
+static constexpr float JfGiveFar = 26.f; // cloth further from the hand than this, in cm, stays where it is worn until it tears
+bool FJfCloth::Grab(const FVector& At_, float Reach, float Wide)
+{
+	const FVector3f P(At_ - Origin);
+	int32 Best = -1;
+	float Near_ = Reach * Reach;
+	TArray<int32> Of;
+	TArray<bool> Hangs;
+	Groups(Of, Hangs);
+	TArray<int32> Many;
+	Many.SetNumZeroed(Hangs.Num());
+	for (int32 o : Of) ++Many[o];
+	for (int32 i = 0; i < X.Num(); ++i)
+		if (const float D = FVector3f::DistSquared(X[i], P); D < Near_ && (Many[Of[i]] > 3 || X.Num() <= 3))
+		{
+			Near_ = D;
+			Best = i;
+		}
+	if (Best < 0) return false;
+	Grips.Reset();
+	for (int32 i = 0; i < X.Num(); ++i)
+		if (Of[i] == Of[Best] && FVector3f::DistSquared(X[i], X[Best]) < Wide * Wide && FVector3f::DistSquared(H[i], H[Best]) < 4 * Wide * Wide) Grips.Add({i, X[i] - P});
+	HandTo = HandFrom = At_;
+	HandTurn = FQuat::Identity;
+	// it does not tear right at the fingers, but a hand's width away, so a piece of some size comes off
+	for (int32 k = 0; k < Link.Num(); ++k)
+	{
+		const float D = FVector3f::Distance((H[Link[k].X] + H[Link[k].Y]) * .5f, H[Best]);
+		Guard[k] = FMath::Lerp(2.4f, 1.f, FMath::SmoothStep(5.f, 13.f, D));
+		if (Nailed.Num() && (Nailed[Link[k].X] || Nailed[Link[k].Y])) Guard[k] = 3.5f; // hems and hooks are sewn well
+	}
+	for (const FGrip& G : Grips)
+		if (Alive[G.At] < 1)
+		{
+			Alive[G.At] = 1;
+			Hold[G.At] = 0;
+		}
+	Wake();
+	return true;
+}
+void FJfCloth::LetGo()
+{
+	Grips.Reset();
+	Pull = 0;
+	Wake();
+}
+FVector FJfCloth::GripHome() const
+{
+	FVector3f P = FVector3f::ZeroVector;
+	for (const FGrip& G : Grips) P += (H[G.At] - G.Off) / (float)Grips.Num();
+	return Origin + FVector(P);
+}
+TArray<int32> FJfCloth::GripPoints() const
+{
+	TArray<int32> O;
+	for (const FGrip& G : Grips) O.Add(G.At);
+	return O;
+}
+void FJfCloth::Tear(int32 k)
+{
+	if (LinkOff[k]) return;
+	const int32 a = Link[k].X, b = Link[k].Y;
+	LinkOff[k] = 1;
+	Torn.Add(Key(a, b));
+	++Tears;
+	const FVector3f M = (H[a] + H[b]) * .5f;
+	const float Gap2 = FMath::Square(LinkLen[k] * .8f);
+	for (int32 f = 0; f < Fold.Num(); ++f) // what ran across the tear no longer stiffens it
+		if (!FoldOff[f] && FVector3f::DistSquared((H[Fold[f].X] + H[Fold[f].Y]) * .5f, M) < Gap2) FoldOff[f] = 1;
+	for (int32 i : {a, b})
+	{
+		Scar[i] = 1;
+		if (Nailed.Num() && Nailed[i]) continue;
+		Alive[i] = 1;
+		Hold[i] = 0;
+		for (int32 n = NearAt[i]; n < NearAt[i + 1]; ++n)
+			if (const int32 j = NearTo[n]; !(Nailed.Num() && Nailed[j]) && Alive[j] < .6f)
+			{
+				Alive[j] = .6f;
+				Hold[j] = .25f * FMath::Square(FMath::Square(.4f));
+			}
+	}
+}
+/** Looks for threads that are stretched too far. */
+void FJfCloth::Strain(int32 Steps)
+{
+	if (!Held())
+	{
+		Pull = 0;
+		return;
+	}
+	if (bHard) // a plate does not tear. Pulled hard enough, its clips give
+	{
+		const float D = FVector::Dist(HandTo, GripHome());
+		Pull = FMath::Clamp(D / 11, 0.f, 1.f);
+		if (D > 11)
+			for (float& A : Alive)
+				if (A < 1)
+				{
+					A = 1;
+					++Tears;
+				}
+		return;
+	}
+	struct FOver
+	{
+		int32 k;
+		float By;
+	};
+	TArray<FOver> Over;
+	float Most = 0;
+	const FVector3f Mid = H[Grips[0].At];
+	for (int32 k = 0; k < Link.Num(); ++k)
+	{
+		const int32 a = Link[k].X, b = Link[k].Y;
+		if (LinkOff[k] || Mass[a] + Mass[b] == 0) continue;
+		const float S = FVector3f::Distance(X[a], X[b]) / FMath::Max(LinkLen[k], .5f);
+		if (S > 1.07f) // cloth next to the hand comes along before anything tears
+			for (int32 i : {a, b})
+				if (Alive[i] <= .02f && !(Nailed.Num() && Nailed[i]) && FVector3f::DistSquared(H[i], Mid) < JfGiveFar * JfGiveFar)
+				{
+					Alive[i] = .35f;
+					Hold[i] = .25f * FMath::Square(FMath::Square(.65f));
+				}
+		// a tear runs on from where it has begun. A second one only starts when somebody really pulls
+		const bool bOn = Scar[a] || Scar[b];
+		const float By = (S - 1) / ((Tough - 1) * Guard[k] * (bOn ? .58f : 1.f));
+		Most = FMath::Max(Most, By);
+		if (By > (bOn || !Torn.Num() ? 1.f : 1.7f)) Over.Add({k, By});
+	}
+	Pull += (FMath::Clamp(Most, 0.f, 1.f) - Pull) * .35f;
+	Over.Sort([](const FOver& x, const FOver& y) { return x.By > y.By; });
+	for (int32 i = 0; i < FMath::Min(Over.Num(), 1 + Steps); ++i) Tear(Over[i].k);
+}
+int32 FJfCloth::Groups(TArray<int32>& Of, TArray<bool>& Hangs) const
+{
+	TArray<int32> Up;
+	for (int32 i = 0; i < X.Num(); ++i) Up.Add(i);
+	auto Top = [&](int32 i)
+	{
+		while (Up[i] != i) i = Up[i] = Up[Up[i]];
+		return i;
+	};
+	for (int32 k = 0; k < Link.Num(); ++k)
+		if (!LinkOff[k]) Up[Top(Link[k].X)] = Top(Link[k].Y);
+	TMap<int32, int32> Name;
+	Of.SetNum(X.Num());
+	Hangs.Reset();
+	for (int32 i = 0; i < X.Num(); ++i)
+	{
+		const int32 t = Top(i);
+		const int32* n = Name.Find(t);
+		Of[i] = n ? *n : Name.Add(t, Hangs.Add(false));
+		if (Alive[i] <= .02f) Hangs[Of[i]] = true;
+	}
+	return Hangs.Num();
+}
+int32 FJfCloth::Slice(const FVector& Eye, const FVector& RayA, const FVector& RayB, float Reach)
+{
+	const FVector3f E(Eye - Origin), A(RayA.GetSafeNormal()), B(RayB.GetSafeNormal()), F = A ^ B;
+	const FVector3f N = F.GetSafeNormal();
+	if (N.IsZero()) return 0;
+	int32 Did = 0;
+	for (int32 k = 0; k < Link.Num(); ++k)
+	{
+		if (LinkOff[k]) continue;
+		const FVector3f P = X[Link[k].X] - E, Q = X[Link[k].Y] - E;
+		const float a = P | N, b = Q | N;
+		if (a * b > 0 || a == b) continue;
+		const FVector3f Hit = P + (Q - P) * (a / (a - b));
+		if (Hit.Size() > Reach || ((A ^ Hit) | F) < 0 || ((Hit ^ B) | F) < 0) continue;
+		Tear(k);
+		++Did;
+	}
+	if (Did) Wake();
+	return Did;
+}
+void FJfCloth::Bury(int32 i)
+{
+	Alive[i] = 0;
+	Hold[i] = 0;
+	V[i] = FVector3f::ZeroVector;
+	X[i] = Pin[i] = H[i];
+	Scar[i] = 0;
+}
+void FJfCloth::TakeOver(const FJfCloth& O, const TArray<int32>& Old, const TArray<int32>& New)
+{
+	if (Old.Num() != New.Num()) return;
+	Grips.Reset();
+	for (int32 k = 0; k < Old.Num(); ++k) Grips.Add({New[k], O.Grips[k].Off});
+	HandTo = O.HandTo;
+	HandFrom = O.HandFrom;
+	HandTurn = O.HandTurn;
+	Guard.Init(2.2f, Link.Num()); // nothing pulls on the other side any more
 }
