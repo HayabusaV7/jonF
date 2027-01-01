@@ -112,7 +112,7 @@ private:
 	TArray<FJfSoftArea> Areas;
 	// the pose before this code touched it, and after. If the same pose comes again, it starts from Raw, so nothing is done twice
 	TArray<FTransform> Raw, Base, Shown;
-	TArray<FTransform> From; // bones in their parents when the fade began
+	TArray<FTransform> FadeFrom; // bones in their parents when the fade began
 	float FadeLeft = 0, FadeAll = 0, FadeDt = 0;
 	void Mix(TArray<FTransform>& Pose);
 	float Pending = 0; // time since the last frame that has not been used yet

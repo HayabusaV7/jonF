@@ -126,11 +126,11 @@ def spread(A, F):
     """Our clothes are wider than most people in animation files. Where a hand would be inside her, that arm opens a little from the shoulder."""
     n = len(F)
     for S in ("Left","Right"):
-        arm = [i for i, q in enumerate(A.names) if q.startswith(S) and ("Arm" in q or "Hand" in q)]; a = A.ix[S+"Arm"]; sg = 1 if S == "Left" else -1; parts = [i for i, q in enumerate(A.parts) if q.startswith((f"Hand_{S[0]}",f"Glove_{S[0]}_D0"))]; W = np.zeros(n); k = list(range(0,n,3)); rows = []
+        arm = [i for i, q in enumerate(A.names) if q.startswith(S) and ("Arm" in q or "Hand" in q)]; a = A.ix[S+"Arm"]; sg = 1 if S == "Left" else -1; parts = [i for i, q in enumerate(A.parts) if q.startswith((f"Hand_{S[0]}",f"Glove_{S[0]}_D0"))]; W = np.zeros(n); k = list(range(0,n,4)); rows = []
         for f in k:
-            A.D, A.P = F[f][0].copy(),F[f][1].copy(); X, N, _ = A.shell(False); ang = 0.
+            A.D, A.P = F[f][0].copy(),F[f][1].copy(); X, N, _ = A.shell(False); X, N = X[::2].astype(np.float32), N[::2]; ang = 0.
             for _ in range(5):
-                V = np.concatenate([A.points(i)[::6] for i in parts]); d = ((V[:,None]-X[None])**2).sum(2); i = d.argmin(1); d = np.sqrt(d[np.arange(len(V)),i]); h = -((V-X[i])*N[i]).sum(1); h = np.where((d < .09)&(h > d*.6),h,0).max()
+                V = np.concatenate([A.points(i)[::8] for i in parts]).astype(np.float32); d = ((V[:,None]-X[None])**2).sum(2); i = d.argmin(1); d = np.sqrt(d[np.arange(len(V)),i]); h = -((V-X[i])*N[i]).sum(1); h = np.where((d < .09)&(h > d*.6),h,0).max()
                 if h < .003: break
                 st = min(h/.5,.25); ang += st; q = R(A.D[A.ix["Spine2"]]@np.array([0,-1.,0]),sg*st); p0 = A.P[a].copy()
                 for j in arm: A.D[j] = q@A.D[j]; A.P[j] = p0+q@(A.P[j]-p0)

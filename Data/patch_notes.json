@@ -2,6 +2,38 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.30",
+      "date": "2027-01-01",
+      "title": "The tavern comes alive",
+      "changes": [
+        {
+          "type": "added",
+          "text": "The walks, habits and faces now play in the Unreal tavern. Everyone picks where to go and what to do: stools, fire, windows, rug and bar.",
+          "for_ai": "All 46 clips imported with import_clips.py. 17 AJfSpot places from tavern_spots.json. Seven minutes of game time without anyone getting stuck: -JfTour=mind."
+        },
+        {
+          "type": "added",
+          "text": "The folder for your own animations is on the PC, in the project folder under Animations.",
+          "for_ai": "Self-contained: Animations/Converter has its own copy of the tools, because Tools in that folder is older and other models may be using it. Update Converter from this repo after changing drop.py."
+        },
+        {
+          "type": "added",
+          "text": "A film mode that follows people around, and a test that cuts them while they are busy.",
+          "for_ai": "-JfTour=life with -JfSeconds, and -JfTour=mind -JfCuts: 82 swings in two runs, all landed, no crash. Films now run with -benchmark -UseFixedTimeStep -FPS=30, otherwise the game runs in real time while pictures count 1/30 s."
+        },
+        {
+          "type": "fixed",
+          "text": "Nobody reaches into the stone of the fireplace any more when warming her hands.",
+          "for_ai": "Spots moved back 20 cm."
+        },
+        {
+          "type": "changed",
+          "text": "The converter is about twice as fast.",
+          "for_ai": "spread() in drop.py looks at fewer points."
+        }
+      ]
+    },
+    {
       "version": "0.1.29",
       "date": "2027-01-01",
       "title": "Things to do",
@@ -14,7 +46,7 @@
         {
           "type": "added",
           "text": "They find things to do by themselves: yawn, look around, wave, scratch their head, fold their arms, talk, laugh, warm their hands at the fire, sit on the floor or on a stool, kneel, and look for something on the floor. The Brawler throws punches at the air, the Smith wipes her brow, the Scout shades her eyes.",
-          "for_ai": "16 clips for the Brawler and the Smith, 14 for the Scout. bake.py works them out, check.py measures them, export_clips.py writes them. AJfSpot marks places in a level, tavern_spots.json has those of level 0. Written without a PC at hand: NOT compiled and NOT played in Unreal yet."
+          "for_ai": "16 clips for the Brawler and the Smith, 14 for the Scout. bake.py works them out, check.py measures them, export_clips.py writes them. AJfSpot marks places in a level, tavern_spots.json has those of level 0. Playing in Unreal since 0.1.30."
         },
         {
           "type": "added",
@@ -24,7 +56,7 @@
         {
           "type": "added",
           "text": "One movement now melts into the next instead of jumping.",
-          "for_ai": "UJfSoftMesh::Fade and Mix, called through AJfFighter::Blend. Not compiled yet."
+          "for_ai": "UJfSoftMesh::Fade and Mix, called through AJfFighter::Blend."
         },
         {
           "type": "added",

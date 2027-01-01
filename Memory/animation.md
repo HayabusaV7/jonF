@@ -19,3 +19,5 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2027-01-01: An elbow direction that points the same way as the arm makes the arm flip. Use the bend of the elbow itself.
 - 2027-01-01: To bring in animations from other programs, take every bone's turn since the rest pose in the room. Bone lengths, axes and missing bones then do not matter.
 - 2027-01-01: The Scout's cape has no bones and sinks into the floor when she sits down, so she kneels instead.
+- 2027-01-01: Turning the camera and swinging in the same frame uses the old view direction. Tests must turn first and swing a few frames later.
+- 2027-01-01: A film needs `-benchmark -UseFixedTimeStep -FPS=30`. Setting the fixed step from game code alone did not hold.

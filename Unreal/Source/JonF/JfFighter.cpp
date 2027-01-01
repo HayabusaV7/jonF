@@ -706,9 +706,9 @@ void AJfFighter::SpawnPieces(const TArray<TSharedPtr<FJfShape>>& Chunks, const F
 								 .GetSafeNormal();
 		const bool bFeet = C->bFeet && P->Low < GetActorLocation().Z - 85 + 5;
 		const bool bBoth = C->bFoot[0] && C->bFoot[1];
-		const bool bUp = bStood && bFeet && bBoth && !(Mind && Mind->Down()); // nobody goes on standing from a seat
-		if (bUp && P->Live(Vital > 1, Swipe, Old)) continue;
-		P->bStanding = bUp && Share > .55f;
+		const bool bKeeps = bStood && bFeet && bBoth && !(Mind && Mind->Down()); // nobody goes on standing from a seat
+		if (bKeeps && P->Live(Vital > 1, Swipe, Old)) continue;
+		P->bStanding = bKeeps && Share > .55f;
 		if (P->bStanding) continue;
 		if (Chunks.Num() == 1) // only clothes came off this piece, so it goes on as it was
 		{

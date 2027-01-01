@@ -322,12 +322,12 @@ void UJfSoftMesh::Fade(float Seconds)
 {
 	FadeLeft = FadeAll = FadeDt = 0;
 	if (Seconds <= 0 || Base.IsEmpty()) return;
-	From.SetNum(Base.Num());
+	FadeFrom.SetNum(Base.Num());
 	const FReferenceSkeleton& R = GetSkeletalMeshAsset()->GetRefSkeleton();
 	for (int32 i = 0; i < Base.Num(); ++i)
 	{
 		const int32 P = R.GetParentIndex(i);
-		From[i] = P == INDEX_NONE ? Base[i] : Base[i].GetRelativeTransform(Base[P]);
+		FadeFrom[i] = P == INDEX_NONE ? Base[i] : Base[i].GetRelativeTransform(Base[P]);
 	}
 	FadeLeft = FadeAll = Seconds;
 }
@@ -335,7 +335,7 @@ void UJfSoftMesh::Mix(TArray<FTransform>& Pose)
 {
 	FadeLeft -= FadeDt;
 	FadeDt = 0;
-	if (FadeLeft <= 0 || From.Num() != Pose.Num() || !GetSkeletalMeshAsset()) return;
+	if (FadeLeft <= 0 || FadeFrom.Num() != Pose.Num() || !GetSkeletalMeshAsset()) return;
 	const FReferenceSkeleton& R = GetSkeletalMeshAsset()->GetRefSkeleton();
 	const float K = FMath::SmoothStep(0.f, 1.f, 1 - FadeLeft / FadeAll);
 	const TArray<FTransform> New = Pose;
@@ -343,8 +343,8 @@ void UJfSoftMesh::Mix(TArray<FTransform>& Pose)
 	{
 		const int32 P = R.GetParentIndex(i);
 		FTransform L = P == INDEX_NONE ? New[i] : New[i].GetRelativeTransform(New[P]);
-		L.SetRotation(FQuat::Slerp(From[i].GetRotation(), L.GetRotation(), K).GetNormalized());
-		L.SetTranslation(FMath::Lerp(From[i].GetTranslation(), L.GetTranslation(), K));
+		L.SetRotation(FQuat::Slerp(FadeFrom[i].GetRotation(), L.GetRotation(), K).GetNormalized());
+		L.SetTranslation(FMath::Lerp(FadeFrom[i].GetTranslation(), L.GetTranslation(), K));
 		Pose[i] = P == INDEX_NONE ? L : L * Pose[P];
 	}
 }

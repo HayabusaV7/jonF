@@ -6,7 +6,9 @@
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
 #include "JfFighter.h"
+#include "JfPlayer.h"
 #include "JfSoft.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
@@ -22,6 +24,14 @@ static constexpr float JfRestMin = .8f, JfRestMax = 4.5f; // seconds of plain id
 static constexpr float JfWander = .55f;					  // how often she goes somewhere instead of doing something right here
 
 bool FJfMind::bOn = true;
+
+/** The player, unless he is only a camera for a film. */
+static const APawn* JfVisitor(const AActor* Me)
+{
+	const APawn* P = UGameplayStatics::GetPlayerPawn(Me, 0);
+	const AJfPlayer* J = Cast<AJfPlayer>(P);
+	return J && J->bFilm ? nullptr : P;
+}
 
 AJfSpot::AJfSpot()
 {
@@ -83,6 +93,7 @@ TSharedPtr<FJfMind> FJfMind::Make(AJfFighter& Me)
 	for (const TCHAR* K : {TEXT("JfTest"), TEXT("JfFace"), TEXT("JfStress")}) // tests need her to stand still
 		if (FParse::Param(Line, K)) return nullptr;
 	if (FParse::Value(Line, TEXT("JfFilm="), S)) return nullptr;
+	if (FParse::Value(Line, TEXT("JfTour="), S) && S != TEXT("life") && S != TEXT("mind")) return nullptr;
 	TSharedPtr<FJfMind> O = MakeShared<FJfMind>();
 	O->Me = &Me;
 	JfReadMoves(Me.Who, TEXT("_Drop.txt"), TEXT("Drop/"), O->Moves, Me); // first, so a dropped clip called Walk or Yawn replaces ours
@@ -110,7 +121,7 @@ bool FJfMind::Clear(const FVector& A, const FVector& B, float Radius) const
 {
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(JfMind), false, Me);
 	for (TActorIterator<AJfFighter> It(Me->GetWorld()); It; ++It) Q.AddIgnoredActor(*It); // people move out of the way by themselves, see Step
-	if (const APawn* P = UGameplayStatics::GetPlayerPawn(Me, 0)) Q.AddIgnoredActor(P);
+	if (const APawn* P = JfVisitor(Me)) Q.AddIgnoredActor(P);
 	FHitResult H;
 	// a little above the floor, so a rug or a doorstep does not stop her
 	const FVector Up(0, 0, 12);
@@ -385,7 +396,7 @@ void FJfMind::Step(float Dt)
 		const FVector O = (A->GetActorLocation() - At) * FVector(1, 1, 0);
 		return O.Size() < 75 && (O.GetSafeNormal() | Way) > .5 && O.Size() < Far + 30;
 	};
-	bool bWait = Blocks(UGameplayStatics::GetPlayerPawn(Me, 0));
+	bool bWait = Blocks(JfVisitor(Me));
 	for (TActorIterator<AJfFighter> It(Me->GetWorld()); It && !bWait; ++It) bWait = It->IsWhole() && Blocks(*It);
 	const float Yaw = Way.Rotation().Yaw, Off = FMath::Abs(FMath::FindDeltaAngleDegrees(Me->GetActorRotation().Yaw, Yaw));
 	TurnTo(Yaw, Dt);
@@ -452,7 +463,7 @@ void FJfMind::Tick(float Dt)
 	}
 	Greeted -= Dt;
 	if (State == EState::Rest && Greeted <= 0) // you come close: she turns to you and says hello in her own way
-		if (const APawn* P = UGameplayStatics::GetPlayerPawn(Me, 0); P && FVector::Dist2D(P->GetActorLocation(), Me->GetActorLocation()) < 230)
+		if (const APawn* P = JfVisitor(Me); P && FVector::Dist2D(P->GetActorLocation(), Me->GetActorLocation()) < 230)
 		{
 			Greeted = Dice.FRandRange(45, 90);
 			FaceYaw = (P->GetActorLocation() - Me->GetActorLocation()).Rotation().Yaw;

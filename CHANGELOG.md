@@ -2,6 +2,31 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.30: The tavern comes alive
+_2027-01-01_
+
+**Added**
+
+- The walks, habits and faces now play in the Unreal tavern. Everyone picks where to go and what to do: stools, fire, windows, rug and bar.
+- The folder for your own animations is on the PC, in the project folder under Animations.
+- A film mode that follows people around, and a test that cuts them while they are busy.
+
+**Changed**
+
+- The converter is about twice as fast.
+
+**Fixed**
+
+- Nobody reaches into the stone of the fireplace any more when warming her hands.
+
+**Notes for AI models**
+
+- All 46 clips imported with import_clips.py. 17 AJfSpot places from tavern_spots.json. Seven minutes of game time without anyone getting stuck: -JfTour=mind.
+- Self-contained: Animations/Converter has its own copy of the tools, because Tools in that folder is older and other models may be using it. Update Converter from this repo after changing drop.py.
+- -JfTour=life with -JfSeconds, and -JfTour=mind -JfCuts: 82 swings in two runs, all landed, no crash. Films now run with -benchmark -UseFixedTimeStep -FPS=30, otherwise the game runs in real time while pictures count 1/30 s.
+- Spots moved back 20 cm.
+- spread() in drop.py looks at fewer points.
+
 ## 0.1.29: Things to do
 _2027-01-01_
 
@@ -17,9 +42,9 @@ _2027-01-01_
 **Notes for AI models**
 
 - Tools/anim/acts.py, GAIT and walk(). Feet slide less than 1 mm per picture at the speed in the moves list.
-- 16 clips for the Brawler and the Smith, 14 for the Scout. bake.py works them out, check.py measures them, export_clips.py writes them. AJfSpot marks places in a level, tavern_spots.json has those of level 0. Written without a PC at hand: NOT compiled and NOT played in Unreal yet.
+- 16 clips for the Brawler and the Smith, 14 for the Scout. bake.py works them out, check.py measures them, export_clips.py writes them. AJfSpot marks places in a level, tavern_spots.json has those of level 0. Playing in Unreal since 0.1.30.
 - Faces are listed per clip in acts.py and shown with FJfFace::Calmly. New moods Yawn and Relaxed need no new pictures.
-- UJfSoftMesh::Fade and Mix, called through AJfFighter::Blend. Not compiled yet.
+- UJfSoftMesh::Fade and Mix, called through AJfFighter::Blend.
 - Animations/README.md is the handoff note. Tools/anim/drop.py converts FBX, BVH and GLB, tested with Mixamo files, a motion capture file and a file with two people.
 - FJfMind::bOn. The test yard has it off from the start, bWander on AJfFighter.
 

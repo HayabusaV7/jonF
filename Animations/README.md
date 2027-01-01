@@ -12,7 +12,7 @@
 1. Drag your files in. `.fbx`, `.bvh`, `.glb` and `.gltf` work. Mixamo, Unreal, VRoid and motion capture files are fine as they are.
 2. Double-click `1_Convert.bat`. It opens a report when it is done.
 3. Look at the picture strips in `Ready/Check`. *(Only made where the Python module numba is installed.)*
-4. Close Unreal, then double-click `2_Put_In_Unreal.bat`.
+4. Close Unreal, then double-click `2_Put_In_Unreal.bat`. The characters then use the clips by themselves.
 
 **File names matter a little:**
 
@@ -31,6 +31,7 @@ Only drop files you may use in a game that is sold. Nothing you drop is uploaded
 ## Handoff note for any other model
 Read `AGENTS.md` first. Then:
 - **Converter:** `Tools/anim/drop.py`, run by Blender in the background, or with `python` where the `bpy` module is installed. `-- Kick again` redoes files with "Kick" in the name. It needs the characters' `.npz` files in `Tools/<name>/` or `Animations/Models/`. They are not on GitHub.
+- **On the owner's PC** this folder has its own copy of the tools in `Converter`, which the .bat files use first. Update it from `Tools` after changing the converter.
 - **How it works:** for every bone it takes the turn since the rest pose of that file, in the room, and turns ours by the same. T-pose and hanging arms are brought together limb by limb. Hips are scaled by leg length. Feet are put on the floor, arms open where a hand would be inside her clothes, and hair, ears and tail move on springs. Nothing depends on bone length or bone axes.
 - **Unknown bone names:** the report lists them. Add them to `NAMES` at the top of `drop.py`.
 - **What comes out:** `Ready/Actor1_NPC/AN_<Who>_<Clip>.fbx`, `Ready/Actor2_Player/AN_Player_<Clip>.fbx`, and `Ready/Ready.json` with length, loop, walking speed, where each person started, and `pair` for scenes with two people. `pair.player` is the player's x and y in cm and turn in degrees, seen from the NPC, in Blender axes: she looks along -y, and x counts to her left.
