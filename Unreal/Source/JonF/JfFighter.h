@@ -114,7 +114,7 @@ public:
 	/** Stands still in one moment of the stretch, for tests. Below 0 lets her go. */
 	void HoldPose(float Time);
 	/** The light around her: where the strongest comes from, its color, and the color of the shade. AJfRoom calls this. */
-	void SetLight(const FVector& Way, const FLinearColor& Key, const FLinearColor& Fill);
+	void SetLight(const FVector& Way, const FLinearColor& Key, const FLinearColor& Fill, float Real = 0, float Self = .3f);
 	/** Leans her whole body from the feet, in degrees. Above 0 is forward. */
 	float Tilt = 0;
 	TSharedPtr<FJfInfo> Info;

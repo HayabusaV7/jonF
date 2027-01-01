@@ -90,6 +90,13 @@ void AJfPlayer::BeginPlay()
 	for (UStaticMeshComponent* M : Sword)
 		if (UStaticMesh* S = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/JonF/Weapons/Moonfall/SM_Moonfall_%s"), *M->GetName())))
 			M->SetStaticMesh(S);
+	if (UJfSettings* S = UJfSettings::Get())
+	{
+		const bool bWas = S->bRays;
+		S->bRays |= FParse::Param(FCommandLine::Get(), TEXT("JfRays"));
+		if (S->bRays) S->Apply();
+		S->bRays = bWas;
+	}
 	if (!Arms->Load())
 	{
 		UE_LOG(LogTemp, Warning, TEXT("JonF: the arms are not imported yet, see Tools/unreal/import_weapons.py"));
@@ -132,6 +139,7 @@ void AJfPlayer::SetupPlayerInputComponent(UInputComponent* In)
 	In->BindKey(EKeys::X, IE_Pressed, this, &AJfPlayer::XrayAll);
 	In->BindKey(EKeys::L, IE_Pressed, this, &AJfPlayer::NextLevel);
 	In->BindKey(EKeys::M, IE_Pressed, this, &AJfPlayer::ToggleMinds);
+	In->BindKey(EKeys::K, IE_Pressed, this, &AJfPlayer::ToggleRays);
 }
 void AJfPlayer::NextLevel()
 {
@@ -245,6 +253,16 @@ void AJfPlayer::ToggleBlood()
 	S->bBlood = !S->bBlood;
 	S->Keep();
 	Note = S->bBlood ? TEXT("Blood on") : TEXT("Blood off");
+	NoteLeft = 1.5f;
+}
+void AJfPlayer::ToggleRays()
+{
+	UJfSettings* S = UJfSettings::Get();
+	if (!S) return;
+	S->bRays = !S->bRays;
+	S->Apply();
+	S->Keep();
+	Note = S->bRays ? TEXT("Ray traced light on") : TEXT("Ray traced light off");
 	NoteLeft = 1.5f;
 }
 void AJfPlayer::ToggleSlow()
@@ -452,7 +470,7 @@ void AJfHud::DrawHUD()
 						P->Tool == ETool::Hand ? TEXT("Hold left click on fabric: take hold, pull it and tear it. Let go to drop it") : TEXT("Hold left click, then let go: heavy attack, cuts through everything.   V or mouse wheel click: stab"),
 						P->Tool == ETool::Hand ? TEXT("") : TEXT("Hold right click: slow down and aim a heavy cut, then left click"),
 						TEXT("1 sword   2 foam ball   3 hand   T plain or textured   F slow motion   B blood on or off"),
-						TEXT("H hop   G stretch   E next face   Q talk   N tear   X bones   M move around   L next level   R put them back together  "
+						TEXT("H hop   G stretch   E next face   Q talk   N tear   X bones   M move around   L next level   K ray tracing   R put them back together  "
 							 " WASD move   Space jump")};
 	float Y = H - 150 * S;
 	for (const TCHAR* X : L)

@@ -51,6 +51,8 @@ public:
 	/** How far a held click has charged, 0 to 1. A heavy swing needs 1. */
 	float Charge() const;
 	void ToggleBlood();
+	/** Ray traced light on or off (GFX-1). Kept between games. */
+	void ToggleRays();
 	void ThrowBall();
 	void UseSword();
 	void UseBall();

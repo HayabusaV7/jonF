@@ -111,6 +111,6 @@ void AJfRoom::Tick(float Dt)
 			if (bFloor) C->SetWorldLocation(Floor.ImpactPoint + FVector(0, 0, .6));
 			C->SetWorldScale3D(FVector(.95, .95, 1));
 		}
-		It->SetLight(S.Way, S.Key, Shade * FMath::Lerp(.9f, 1.1f, All / (All + 2.2f)));
+		It->SetLight(S.Way, S.Key, Shade * FMath::Lerp(.9f, 1.1f, All / (All + 2.2f)), Real, Self);
 	}
 }

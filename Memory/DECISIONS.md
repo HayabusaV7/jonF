@@ -55,3 +55,5 @@
 | 2027-01-01 | The sword comes before the pistol and has a light attack, a heavy attack and a stab | Owner: "add a more detailed sword with proper animation like skyrim" |
 | 2027-01-01 | A hand mode that moves freely, pulls fabric and tears it, for cloth tests. Underwear and skin cannot be held | Owner asked for the hand. The limit is SAFE-2 |
 | 2027-01-01 | The player gets no body model, only hands and forearms | Owner: "player doesnt' need to be modeled" |
+| 2027-01-01 | The tavern uses live light (Lumen). Ray tracing is an option on key K. A baked version is still missing, so GFX-1 is only half done | Owner asked that the tavern follows the lighting rules |
+| 2027-01-01 | Characters take the real light of the room, and faces keep a bit more painted light so they stay readable | Owner: "also effects lighting on characters models, to really make it immersive" |

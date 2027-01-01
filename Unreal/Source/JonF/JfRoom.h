@@ -5,8 +5,8 @@
 class ULightComponent;
 class UStaticMeshComponent;
 
-/** Put one in a level with its own light. It lights the painted characters with the lamps around them, makes fire flicker, and sets glow and shade for
- * the camera. Characters are drawn like a cartoon, so Unreal's own light does not reach them. */
+/** Put one in a level with its own light. The lamps, the fire, the moon and their shadows fall on people like on everything else, and a little painted
+ * light from the nearest lamps keeps their dark side readable. It also makes fire flicker, and sets glow and shade for the camera. */
 UCLASS()
 class JONF_API AJfRoom : public AActor
 {
@@ -22,6 +22,10 @@ public:
 	/** The brightness of the lit side in a dark corner and right next to a lamp. */
 	UPROPERTY(EditAnywhere, Category = "JonF") float Dark = .74f;
 	UPROPERTY(EditAnywhere, Category = "JonF") float Bright = 1.08f;
+	/** 1: the real light and shadows of the level fall on people. 0: only the painted light. */
+	UPROPERTY(EditAnywhere, Category = "JonF") float Real = 1;
+	/** How much of the painted light stays, so nobody turns black in a dark corner. */
+	UPROPERTY(EditAnywhere, Category = "JonF") float Self = .30f;
 	UPROPERTY(EditAnywhere, Category = "JonF") float Bloom = .55f;
 	UPROPERTY(EditAnywhere, Category = "JonF") float Vignette = .3f;
 	virtual void BeginPlay() override;

@@ -2,6 +2,28 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.33",
+      "date": "2027-01-01",
+      "title": "Tavern light on everyone",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Characters are lit by the tavern itself. Fire, lamps, candles and moonlight color their skin, hair and clothes, and shadows fall on them.",
+          "for_ai": "Tools/unreal/import_unreal.py toon(): character materials are Default Lit. Real = 0 keeps the painted light (test yard), Real = 1 uses the room. Self = share of painted light that stays, higher on Face and Mask. AJfRoom sets both, AJfFighter::SetLight passes them on."
+        },
+        {
+          "type": "added",
+          "text": "The six candles on tables and shelves give their own warm, flickering light.",
+          "for_ai": "Tools/unreal/import_tavern.py CANDLES. Attached to the candle, no shadows. Chandelier candles share the chandelier's lamp."
+        },
+        {
+          "type": "added",
+          "text": "Key K turns ray traced light on or off. The choice is remembered.",
+          "for_ai": "UJfSettings::bRays and Apply(), AJfPlayer::ToggleRays. -JfRays turns it on for a test run. Half of GFX-1: a baked version does not exist yet, because r.AllowStaticLighting is off in the project."
+        }
+      ]
+    },
+    {
       "version": "0.1.32",
       "date": "2027-01-01",
       "title": "Moonfall and a free hand",

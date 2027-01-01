@@ -14,3 +14,6 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-31: Thick fog light turns windows white, because it adds up outside. Painted light beams look better and cost almost nothing.
 - 2026-12-31: A change sent into an open editor took 35 seconds. Starting Unreal for it took 4 to 5 minutes.
 - 2026-12-31: Always check the time of a picture before judging it. A failed run leaves the old ones in place.
+- 2027-01-01: Characters that work out their own light look pasted into a room. Default Lit plus about 30 percent painted light as glow keeps the cartoon look and takes the room's fire, moon and shadows. Replaces the 2026-12-29 line about unlit materials.
+- 2027-01-01: Faces get too dark that way. Light them as one smooth shape and keep about twice as much painted light on them.
+- 2027-01-01: Tavern at 1600x900 on the RTX 4060 Ti: 8.2 to 9.6 ms on the graphics card, 10.0 to 11.2 ms with ray tracing. Ray tracing mostly softens the shadows here.

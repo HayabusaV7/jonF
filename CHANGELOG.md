@@ -2,6 +2,24 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.33: Tavern light on everyone
+_2027-01-01_
+
+**Added**
+
+- The six candles on tables and shelves give their own warm, flickering light.
+- Key K turns ray traced light on or off. The choice is remembered.
+
+**Changed**
+
+- Characters are lit by the tavern itself. Fire, lamps, candles and moonlight color their skin, hair and clothes, and shadows fall on them.
+
+**Notes for AI models**
+
+- Tools/unreal/import_unreal.py toon(): character materials are Default Lit. Real = 0 keeps the painted light (test yard), Real = 1 uses the room. Self = share of painted light that stays, higher on Face and Mask. AJfRoom sets both, AJfFighter::SetLight passes them on.
+- Tools/unreal/import_tavern.py CANDLES. Attached to the candle, no shadows. Chandelier candles share the chandelier's lamp.
+- UJfSettings::bRays and Apply(), AJfPlayer::ToggleRays. -JfRays turns it on for a test run. Half of GFX-1: a baked version does not exist yet, because r.AllowStaticLighting is off in the project.
+
 ## 0.1.32: Moonfall and a free hand
 _2027-01-01_
 

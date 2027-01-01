@@ -12,7 +12,9 @@ class JONF_API UJfSettings : public USaveGame
 	GENERATED_BODY()
 public:
 	UPROPERTY() bool bBlood = false; // off until the player turns it on
+	UPROPERTY() bool bRays = false; // ray traced light: sharper shadows and reflections, for strong graphics cards
 	static UJfSettings* Get();
+	void Apply();
 	void Keep();
 };
 /** A cartoon splash: flat drops with a dark rim that leave small flat stains. Only when the setting is on. */

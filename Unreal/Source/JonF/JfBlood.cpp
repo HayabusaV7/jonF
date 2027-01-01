@@ -1,4 +1,5 @@
 #include "JfBlood.h"
+#include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
@@ -18,6 +19,12 @@ UJfSettings* UJfSettings::Get()
 void UJfSettings::Keep()
 {
 	UGameplayStatics::SaveGameToSlot(this, JfSettingsSlot, 0);
+}
+/** Hands the graphics choices to Unreal. Works while the game runs. */
+void UJfSettings::Apply()
+{
+	for (const TCHAR* N : {TEXT("r.Lumen.HardwareRayTracing"), TEXT("r.RayTracing.Shadows"), TEXT("r.Lumen.HardwareRayTracing.LightingMode")})
+		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(N)) V->Set(bRays ? 1 : 0, ECVF_SetByGameSetting);
 }
 AJfSplash::AJfSplash()
 {

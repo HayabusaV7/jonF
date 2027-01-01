@@ -194,14 +194,18 @@ float AJfFighter::SetWall(const FVector& At, const FVector& Way, float Half)
 	}
 	return Deep;
 }
-void AJfFighter::SetLight(const FVector& Way, const FLinearColor& Key, const FLinearColor& Fill)
+void AJfFighter::SetLight(const FVector& Way, const FLinearColor& Key, const FLinearColor& Fill, float Real, float Self)
 {
+	const FVector Front = bWhole ? (EyesAt() - Body->GetBoneLocation(TEXT("Head"))).GetSafeNormal2D() : FVector::ZeroVector;
 	for (int32 i = 0; i < 8; ++i)
 		if (UMaterialInstanceDynamic* L = Looks[i].Get(); L && i != 5) // what glows keeps its own color
 		{
 			L->SetVectorParameterValue(TEXT("KeyWay"), FLinearColor(Way.X, Way.Y, Way.Z, 0));
 			L->SetVectorParameterValue(TEXT("KeyTint"), Key);
 			L->SetVectorParameterValue(TEXT("FillTint"), Fill);
+			L->SetScalarParameterValue(TEXT("Real"), Real);
+			L->SetScalarParameterValue(TEXT("Self"), Self);
+			if (i == 1 || i == 6) L->SetVectorParameterValue(TEXT("FaceWay"), FLinearColor(Front.X, Front.Y, Front.Z, 0));
 		}
 	for (const TObjectPtr<AJfPiece>& P : Pieces)
 		if (IsValid(P))
