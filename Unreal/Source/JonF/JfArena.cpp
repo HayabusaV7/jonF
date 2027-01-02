@@ -43,13 +43,14 @@ void AJfGameMode::Arena(const FString& Kind)
 		FApp::SetFixedDeltaTime(1. / Rate);
 		P->bClean = true;
 		const FString Dir = FPaths::ProjectSavedDir() / TEXT("JfFilm") / TEXT("Tour_") + Kind;
-		UGameViewportClient::OnScreenshotCaptured().AddWeakLambda(this,
-																  [Dir](int32 W, int32 Hi, const TArray<FColor>& Got)
-																  {
-																	  TArray<FColor> Px = Got;
-																	  for (FColor& K : Px) K.A = 255;
-																	  FImageUtils::SaveImageByExtension(*(Dir / FString::Printf(TEXT("f_%05d.jpg"), Shown)), FImageView(Px.GetData(), W, Hi), 92);
-																  });
+		UGameViewportClient::OnScreenshotCaptured().AddWeakLambda(
+			this,
+			[Dir](int32 W, int32 Hi, const TArray<FColor>& Got)
+			{
+				TArray<FColor> Px = Got;
+				for (FColor& K : Px) K.A = 255;
+				FImageUtils::SaveImageByExtension(*(Dir / FString::Printf(TEXT("f_%05d.jpg"), Shown)), FImageView(Px.GetData(), W, Hi), 92);
+			});
 		for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) Who.Add(It->Who, *It);
 		float t = 0;
 		auto Add = [&](float Wait, TFunction<void()> D)
@@ -66,7 +67,8 @@ void AJfGameMode::Arena(const FString& Kind)
 		};
 		auto Face = [=](const TCHAR* N, float Back, float Turn, float Up)
 		{
-			if (const AJfFighter* F = Who.FindRef(N)) Stand(F->GetActorLocation(), F->GetActorLocation() + F->GetActorForwardVector().RotateAngleAxis(Turn, FVector::UpVector) * Back, Up);
+			if (const AJfFighter* F = Who.FindRef(N))
+				Stand(F->GetActorLocation(), F->GetActorLocation() + F->GetActorForwardVector().RotateAngleAxis(Turn, FVector::UpVector) * Back, Up);
 		};
 		if (Kind == TEXT("sword"))
 		{
@@ -76,12 +78,27 @@ void AJfGameMode::Arena(const FString& Kind)
 			Add(1.3f, [=] { P->SwingAt(-155, false); });
 			Add(.40f, [=] { P->SwingAt(-25, false); });
 			Add(.40f, [=] { P->SwingAt(-90, false); });
-			Add(1.5f, [=] { P->ResetAll(); Face(TEXT("Smith"), 290, -6, 20); });
+			Add(1.5f,
+				[=]
+				{
+					P->ResetAll();
+					Face(TEXT("Smith"), 290, -6, 20);
+				});
 			Add(.9f, [=] { P->Press(true); });
 			Add(.75f, [=] { P->Press(false); });
-			Add(2.6f, [=] { P->ResetAll(); Face(TEXT("Scout"), 250, 4, 22); });
+			Add(2.6f,
+				[=]
+				{
+					P->ResetAll();
+					Face(TEXT("Scout"), 250, 4, 22);
+				});
 			Add(.9f, [=] { P->Stab(); });
-			Add(1.6f, [=] { P->ResetAll(); Face(TEXT("Brawler"), 300, 0, 10); });
+			Add(1.6f,
+				[=]
+				{
+					P->ResetAll();
+					Face(TEXT("Brawler"), 300, 0, 10);
+				});
 			Add(.7f, [=] { P->Press(true); });
 			Add(.6f, [=] { P->SwingAt(-168, true); });
 			Add(2.4f, [=] { Stand(FVector(60, -430, 130), FVector(40, -310, 0), 0); });
@@ -89,7 +106,12 @@ void AJfGameMode::Arena(const FString& Kind)
 			Add(.45f, [=] { P->SwingAt(-20, false); });
 			Add(1.4f, [=] { P->Press(true); });
 			Add(.6f, [=] { P->SwingAt(-95, true); });
-			Add(2.f, [=] { Stand(FVector(900 * FMath::Cos(.26f), 900 * FMath::Sin(.26f), 140), FVector(790 * FMath::Cos(.26f), 790 * FMath::Sin(.26f), 0), 0); });
+			Add(2.f,
+				[=]
+				{
+					Stand(FVector(900 * FMath::Cos(.26f), 900 * FMath::Sin(.26f), 140), FVector(790 * FMath::Cos(.26f), 790 * FMath::Sin(.26f), 0),
+						  0);
+				});
 			Add(.7f, [=] { P->SwingAt(-25, false); });
 			Add(1.2f, [] {});
 		}
@@ -110,7 +132,12 @@ void AJfGameMode::Arena(const FString& Kind)
 			Add(.8f, [] {});
 			Go(1.6f, FVector(68, 17, -9), FVector(34, 6, -26)); // until it gives
 			Add(2.2f, [=] { P->LetGo(); });
-			Add(1.2f, [=] { P->ResetAll(); Face(TEXT("Scout"), 86, 150, 30); });
+			Add(1.2f,
+				[=]
+				{
+					P->ResetAll();
+					Face(TEXT("Scout"), 86, 150, 30);
+				});
 			for (const TCHAR* N : {TEXT("Scout"), TEXT("Smith"), TEXT("Brawler")})
 			{
 				const bool bCape = FString(N) == TEXT("Scout"), bApron = FString(N) == TEXT("Smith");
@@ -131,14 +158,15 @@ void AJfGameMode::Arena(const FString& Kind)
 	}
 	const int32 k = Frame - Warm;
 	const float Now = (float)k / Rate;
-	if (k == 0) UE_LOG(LogTemp, Display, TEXT("JonF film starts %.3f"), GetWorld()->GetTimeSeconds());
+	if (k == 0) UE_LOG(LogTemp, Display, TEXT("JonF film starts %.3f"), GetWorld()->GetRealTimeSeconds());
 	while (k >= 0 && Next < S.Num() && Now >= S[Next].At)
 	{
 		UE_LOG(LogTemp, Display, TEXT("JonF arena %.2f step %d"), Now, Next);
 		S[Next++].Do();
 	}
 	for (const FMove& M : H)
-		if (Now >= M.From && Now <= M.To + .02f) P->HandAt = FMath::Lerp(M.A, M.B, FMath::SmoothStep(0.f, 1.f, FMath::Clamp((Now - M.From) / (M.To - M.From), 0.f, 1.f)));
+		if (Now >= M.From && Now <= M.To + .02f)
+			P->HandAt = FMath::Lerp(M.A, M.B, FMath::SmoothStep(0.f, 1.f, FMath::Clamp((Now - M.From) / (M.To - M.From), 0.f, 1.f)));
 	if (Now > End)
 	{
 		C->ConsoleCommand(TEXT("quit"));

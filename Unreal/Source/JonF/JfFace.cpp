@@ -88,20 +88,32 @@ static int32 JfRank(const FString& Act) // stronger things win
 void FJfFace::Feel(const FString& Act)
 {
 	const TArray<FJfFaceSet::FAct>* A = Set ? Set->Acts.Find(Act) : nullptr;
-	if (!A || !A->Num() || bOut) return;
+	if (!A || !A->Num() || bOut || (bDying && Act != TEXT("cut"))) return;
 	const int32 R = JfRank(Act);
 	if (R > 1) Quiet = 0;
 	if (Queue.Num() && R < Rank) return;
 	Queue = *A;
 	Rank = R;
 	if (Heard) Heard(Act);
-	bOut = Act == TEXT("cut");
+	bOut = Act == TEXT("cut") && !bKeep;
 	if (bOut) Mouths.Reset();
 	if (R >= 3 && Blink < 0 && FMath::FRand() < .5f) Blink = 0; // a start makes her blink
 }
+void FJfFace::Fade(float Seconds)
+{
+	if (!Set) return;
+	bDying = true;
+	Rank = 10;
+	Blink = -1;
+	Queue = {{Set->Find(TEXT("Shout")), .45f},
+			 {Set->Find(TEXT("Pain")), Seconds * .25f},
+			 {Set->Find(TEXT("Surprised")), Seconds * .25f},
+			 {Set->Find(TEXT("Worried")), FMath::Max(.1f, Seconds * .5f - .45f)},
+			 {Set->Find(TEXT("Out")), 1e7f}};
+}
 void FJfFace::Show(int32 Mood, float Seconds)
 {
-	if (!Set || bOut) return;
+	if (!Set || bOut || bDying) return;
 	Queue = {{Mood, Seconds}};
 	Rank = 8;
 	Blink = -1;
@@ -110,7 +122,7 @@ void FJfFace::Show(int32 Mood, float Seconds)
 }
 void FJfFace::Calmly(const FString& Name, float Seconds)
 {
-	if (!Set || bOut || (Queue.Num() && Rank > 1)) return;
+	if (!Set || bOut || bDying || (Queue.Num() && Rank > 1)) return;
 	Queue = {{Set->Find(Name), Seconds}};
 	Rank = 1;
 	Quiet = 0;
@@ -118,7 +130,7 @@ void FJfFace::Calmly(const FString& Name, float Seconds)
 void FJfFace::Reset()
 {
 	Queue.Reset();
-	bOut = false;
+	bOut = bDying = bKeep = false;
 	Rank = 0;
 	Blink = -1;
 	Quiet = 0;
@@ -138,18 +150,47 @@ static const TCHAR* JfMouth(const FString& T, int32 i, int32& Used, float& Long)
 	if (Pair('s', 'h') || Pair('c', 'h')) return Used = 2, TEXT("U");
 	switch (C)
 	{
-	case 'a': return Long = 1.3f, TEXT("A");
-	case 'e': return Long = 1.1f, TEXT("E");
-	case 'i': case 'y': return Long = 1.1f, TEXT("I");
-	case 'o': return Long = 1.3f, TEXT("O");
-	case 'u': case 'w': case 'q': return TEXT("U");
-	case 'm': case 'b': case 'p': return TEXT("Rest");
-	case 'f': case 'v': return TEXT("F");
-	case 'l': case 't': case 'd': case 'n': return Long = .7f, TEXT("L");
-	case 's': case 'z': case 'c': case 'x': case 'j': return Long = .8f, TEXT("I");
-	case '.': case '!': case '?': return Long = 5, TEXT("Rest");
-	case ',': case ';': case ':': return Long = 3, TEXT("Rest");
-	default: return nullptr; // spaces, k, g, h and r keep the mouth as it is
+	case 'a':
+		return Long = 1.3f, TEXT("A");
+	case 'e':
+		return Long = 1.1f, TEXT("E");
+	case 'i':
+	case 'y':
+		return Long = 1.1f, TEXT("I");
+	case 'o':
+		return Long = 1.3f, TEXT("O");
+	case 'u':
+	case 'w':
+	case 'q':
+		return TEXT("U");
+	case 'm':
+	case 'b':
+	case 'p':
+		return TEXT("Rest");
+	case 'f':
+	case 'v':
+		return TEXT("F");
+	case 'l':
+	case 't':
+	case 'd':
+	case 'n':
+		return Long = .7f, TEXT("L");
+	case 's':
+	case 'z':
+	case 'c':
+	case 'x':
+	case 'j':
+		return Long = .8f, TEXT("I");
+	case '.':
+	case '!':
+	case '?':
+		return Long = 5, TEXT("Rest");
+	case ',':
+	case ';':
+	case ':':
+		return Long = 3, TEXT("Rest");
+	default:
+		return nullptr; // spaces, k, g, h and r keep the mouth as it is
 	}
 }
 void FJfFace::Say(const FString& Text, float Seconds)
@@ -322,7 +363,15 @@ void AJfFighter::BeginFace()
 void AJfFighter::LiveFace(float Dt)
 {
 	UJfSoftMesh* S = Soft();
-	if (!Face.Set || !S || !bWhole || Dt <= 0) return;
+	if (!Face.Set || !S || Dt <= 0) return;
+	if (!bWhole || bDead) // she sees nothing any more, but her face still moves
+	{
+		if (Face.bOut && !Face.bDying) return;
+		Face.Step(Dt, FVector2D(0, bDead ? -6 : 0), 300, 0);
+		if (bWhole) S->HeadTurn = Face.Head;
+		ShowFace();
+		return;
+	}
 	const FTransform& World = S->GetComponentTransform();
 	const FVector Eyes = EyesAt();
 	const FQuat Head = World.GetRotation() * S->HeadRaw.GetRotation() * S->HeadRest.GetRotation().Inverse();

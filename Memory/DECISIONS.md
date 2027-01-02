@@ -59,3 +59,7 @@
 | 2027-01-01 | Characters take the real light of the room, and faces keep a bit more painted light so they stay readable | Owner: "also effects lighting on characters models, to really make it immersive" |
 | 2027-01-01 | The tavern gets a basement, an upstairs and more rooms with beds. The open roof of the hall stays, so the new rooms are in a wing behind the fireplace wall | Owner: "Enhance tavern, add a basement, and an upstairs, also a few more rooms with beds and whatever you think would be cool" |
 | 2027-01-01 | Own bedrooms for the Brawler, the Smith, the Scout and Jon F, a fight pit and a hot spring cave | Claude's choice, not approved yet |
+| 2027-01-01 | Blood is on from the start and can be turned off | Owner, on a question card |
+| 2027-01-01 | There is a second version of the models with a filter. Claude works only on the version without it and leaves the other alone | Owner: "You are only working on the version that doesn't have those aspects" |
+| 2027-01-01 | Everybody gets both walks, everyday and runway, and picks one for each trip | Owner: "I want both" |
+| 2027-01-01 | Three stabs in the body kill, one in the head or neck | Claude's choice, easy to change in AJfFighter::Wound |

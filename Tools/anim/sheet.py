@@ -7,5 +7,5 @@ if __name__ == "__main__":
     for r, nm in enumerate(names):
         c = C[nm]; F = c.frames(); N = len(F)-1; e = c.sec if t1 < 0 else t1
         for i in range(n):
-            t = t0+(e-t0)*i/(n if nm == "Walk" else n-1); f = min(round(t*30),N); D, P = F[f]; mood = [m for s, m in c.faces if s <= t+1e-6][-1]; st = pv.Stage(pv.Cam((0,float(o.get("y",0)),up*A.K),az,size*A.K,W,ss=2)); L.draw(st,D,P,mood=(*E.MOODS[mood],0)); I.paste(st.done(),(i*W[0],r*W[1])); d.text((i*W[0]+6,r*W[1]+4),f"{nm} {t:.2f} {mood}",fill="white")
+            t = t0+(e-t0)*i/(n if c.walk else n-1); f = min(round(t*30),N); D, P = F[f]; mood = [m for s, m in c.faces if s <= t+1e-6][-1]; st = pv.Stage(pv.Cam((0,float(o.get("y",0)),up*A.K),az,size*A.K,W,ss=2)); L.draw(st,D,P,mood=(*E.MOODS[mood],0)); I.paste(st.done(),(i*W[0],r*W[1])); d.text((i*W[0]+6,r*W[1]+4),f"{nm} {t:.2f} {mood}",fill="white")
     I.save(out)

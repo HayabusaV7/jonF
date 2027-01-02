@@ -21,7 +21,7 @@ def stand(A):
 class Clip:
     """Keys on single things: hip, turn, spine, head, l, r (hands), lf, rf (feet). What has no keys stays as in idle. faces: (second, mood). loop: (from, to) in seconds, the part that can repeat."""
     def __init__(s, A, name, seconds, faces=(), loop=None, speed=0., cat="world", tip="", walk=None, near=.6):
-        s.A, s.name, s.sec, s.faces, s.loop, s.speed, s.cat, s.tip, s.walk, s.near = A, name, seconds, list(faces), loop, speed, cat, tip, walk, near; s.base = stand(A); s.k = {}; s.sway = 1.; s.floor = False; s.done = False; s.seat = None; s.push = None
+        s.A, s.name, s.sec, s.faces, s.loop, s.speed, s.cat, s.tip, s.walk, s.near = A, name, seconds, list(faces), loop, speed, cat, tip, walk, near; s.base = stand(A); s.k = {}; s.sway = 1.; s.floor = False; s.done = False; s.seat = None; s.push = None; s.stay = False
     def key(s, t, **v):
         for k, x in v.items(): s.k.setdefault(k,{})[round(t,4)] = np.array(x,float).ravel()
         return s
@@ -41,7 +41,7 @@ class Clip:
         for k, v in s.k.items():
             b = np.zeros(1) if k.startswith("toe_") else s.base[k]
             if min(v) > 0: v[0.] = b
-            if max(v) < s.sec-1e-6: v[s.sec] = b
+            if max(v) < s.sec-1e-6: v[s.sec] = v[max(v)] if s.stay else b                       # the dead do not get up again
             s.k[k] = {t:v[t] for t in sorted(v)}
         for h in "lr":                                     # a hand that turns far around does so in a bow, never straight through itself
             if h not in s.k: continue
@@ -66,7 +66,7 @@ class Clip:
     def frames(s):
         """The finished motion. Hands that would go through the body or the clothes are found first and led around them."""
         A = s.A; n = round(s.sec*FPS); s.push = None
-        if s.name == "Walk": return A.run(s.at,s.sec,True,s.fix)
+        if s.walk: return A.run(s.at,s.sec,True,s.fix)
         W = np.zeros((n+1,2,3))
         for f in range(0,n+1,2): W[f] = s.around(s.fix(A,s.at(f/FPS)))
         W[1:-1:2] = (W[0:-2:2]+W[2::2])/2; L = np.linalg.norm(W,axis=2)
@@ -108,38 +108,60 @@ class Clip:
             p["hip"][2] -= (m-.9935)*.80; A.solve(p)
         return p
 # ------------------------------------------------------------------------------------------------ walking
-GAIT = {   # T: seconds for two steps. v: meters per second for her size. bounce, sway, yaw, roll: how much the hips move. knee: how low she walks. arm: swing in meters. lean: degrees to the front. x: how far apart the feet land. lift: of the foot
- "Brawler":dict(T=.98,v=1.02,bounce=.022,sway=.022,yaw=8,roll=6.0,low=.018,arm=(.17,.15),out=(.285,.285),bend=.55,curl=58,lean=1.5,x=.062,toe=9,lift=.055,chest=-4,bob=1.5,wag=.34),        # a strut, fists half closed
- "Smith":  dict(T=1.16,v=1.00,bounce=.019,sway=.030,yaw=5,roll=3.0,low=.022,arm=(.13,.14),out=(.318,.325),bend=.30,curl=34,lean=3.0,x=.092,toe=12,lift=.045,chest=-1,bob=1.,wag=.1),         # heavy and steady, wide feet
- "Scout":  dict(T=.90,v=1.05,bounce=.020,sway=.014,yaw=6,roll=3.5,low=.012,arm=(.16,.15),out=(.285,.285),bend=.35,curl=24,lean=2.0,x=.055,toe=5,lift=.065,chest=-2,bob=1.2,wag=.1)}         # light and quick
-def walk(A):
-    g = dict(GAIT.get(A.name,GAIT["Brawler"]),when=.33); T = round(g["T"]*FPS)/FPS; d = .60; K = A.K; ix = A.ix; an = A.H[ix["LeftFoot"]]; ball = (A.H[ix["LeftToeBase"]]-an)[1:]; ball = np.array([ball[0],-an[2]+.004]); heel = np.array([.045*K,-an[2]+.004]); tr = g["v"]*K*T*d; y0 = -tr*.53; st = stand(A); hipz = A.H[ix["Hips"]][2]
-    rot = lambda q, a: np.array([q[0]*math.cos(a)-q[1]*math.sin(a),q[0]*math.sin(a)+q[1]*math.cos(a)]); P1, P2 = 16., 46.
+# Both walks follow real footage: trace_walk.py read thigh, knee, arm and elbow out of reference videos into gaits.json. What a video cannot know is here: how big it is played and what makes each woman herself.
+#   T: seconds for two steps. v: meters per second for her size. d: share of the time a foot stands. sway: hips to the side, in meters. roll, yaw: of the hips, in degrees. x: how far each foot lands from the middle line. toe: toes out. land, push: foot pitch at heel strike and toe-off. arm, elbow: times the video. out: wrist from the middle. knee: times the video, in the swing. chest: leans back below 0. turn: how much the shoulders go against the hips
+GAIT = {"Walk":dict(ref="normal",T=1.04,v=1.08,d=.61,sway=.017,roll=4.2,yaw=6.,x=.040,toe=6,land=17,push=48,arm=1.35,elbow=1.,out=.285,curl=26,lean=1.5,chest=-2.,turn=1.8,tilt=1.10,bob=1.2,head=.9,knee=1.10,wag=.14),
+        "Strut":dict(ref="runway",T=1.08,v=1.04,d=.60,sway=.030,roll=8.5,yaw=11.,x=.008,toe=3,land=10,push=54,arm=.95,elbow=.62,out=.290,curl=16,lean=-.5,chest=-5.,turn=1.75,tilt=1.32,bob=.6,head=.75,knee=1.06,wag=.30)}
+OWN_GAIT = {"Brawler":dict(Walk=dict(T=.98,sway=.020,roll=5.5,yaw=7.5,curl=56,chest=-3.5,elbow=1.5,arm=1.5,x=.050,toe=9,wag=.30),Strut=dict(curl=46,sway=.032,x=.014,out=.318)),           # fists half closed, never quite without a strut
+            "Smith":dict(Walk=dict(T=1.14,v=1.04,sway=.022,roll=3.2,yaw=4.5,x=.066,toe=10,lean=2.6,out=.322,arm=1.15),Strut=dict(T=1.16,out=.325,roll=7.5,x=.022,sway=.032)),                  # heavy and steady, wide feet
+            "Scout":dict(Walk=dict(T=.94,sway=.014,yaw=6.5,x=.036,toe=4,arm=1.45,lean=2.2),Strut=dict(T=1.02,sway=.027))}                                                                      # light and quick
+def gaits():
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"gaits.json"),encoding="utf-8") as q: return json.load(q)
+def curve(w, f): return w[0]+sum(w[2*k-1]*math.cos(TAU*k*f)+w[2*k]*math.sin(TAU*k*f) for k in range(1,(len(w)+1)//2))
+def walk(A, name="Walk"):
+    """One cycle on the spot. Phase 0: that foot touches down in front of her."""
+    g = {**GAIT[name],**OWN_GAIT.get(A.name,{}).get(name,{}),"when":.33}; V = gaits()[g["ref"]]; T = round(g["T"]*FPS)/FPS; d = g["d"]; K = A.K; ix = A.ix; an = A.H[ix["LeftFoot"]]; ball = (A.H[ix["LeftToeBase"]]-an)[1:]; ball = np.array([ball[0],-an[2]+.004]); heel = np.array([.045*K,-an[2]+.004]); lift = [.34]; tr = g["v"]*K*T*d; y0 = -tr*.53; st = stand(A); hipz = A.H[ix["Hips"]][2]
+    rot = lambda q, a: np.array([q[0]*math.cos(a)-q[1]*math.sin(a),q[0]*math.sin(a)+q[1]*math.cos(a)]); P1, P2 = g["land"], g["push"]; L1, L2 = (float(np.linalg.norm(A.H[ix[b]]-A.H[ix[a]])) for a, b in (("LeftUpLeg","LeftLeg"),("LeftLeg","LeftFoot")))
+    def seen(f):
+        """Where the video has the ankle, from the hip: how far in front, how high."""
+        th = math.radians(curve(V["thigh"],f)); kn = math.radians(max(curve(V["knee"],f),0)*(1+(g["knee"]-1)*sm((f-d)/.12)*sm((1-f)/.12))); return np.array([L1*math.sin(th)+L2*math.sin(th-kn),-L1*math.cos(th)-L2*math.cos(th-kn)])
+    U = np.linspace(d,1,25); S = np.array([seen(f) for f in U]); far = (S[:,0]-S[0,0])/(S[-1,0]-S[0,0]); up = S[:,1]-np.interp(U,[d,1],[S[0,1],S[-1,1]]); up = np.maximum(up,0)
     def foot(f):
         """Ankle y, z in meters, pitch of the foot, pitch of the toes."""
         def planted(f):
             y = y0+tr*f/d; c = np.array([y,an[2]])
-            if f < .09: a = -P1*(1-sm(f/.09)); o = c+heel; q = o-rot(heel,math.radians(a)); return q[0],q[1],a,a*.9
-            if f > .34: a = P2*((f-.34)/(d-.34))**1.7; o = c+ball; q = o-rot(ball,math.radians(a)); return q[0],q[1],a,0.
+            if f < .10: a = -P1*(1-sm(f/.10)); o = c+heel; q = o-rot(heel,math.radians(a)); return q[0],q[1],a,a*.9
+            if f > lift[0]: a = P2*((f-lift[0])/(d-lift[0]))**1.8; o = c+ball; q = o-rot(ball,math.radians(a)); return q[0],q[1],a,0.
             return c[0],c[1],0.,0.
         if f <= d: return planted(f)
-        u = (f-d)/(1-d); e = .004; a, a0, b, b1 = (np.array(planted(x)) for x in (d,d-e,0,e)); va, vb = (a-a0)/e*(1-d), (b1-b)/e*(1-d); va[1] = min(va[1],.35); y = a[0]*(1+2*u)*(1-u)**2+va[0]*u*(1-u)**2+b[0]*u*u*(3-2*u)+vb[0]*u*u*(u-1)
-        z = pchip([0,.30,.62,1],[[a[1]],[max(a[1],an[2]+g["lift"]*K*1.35)],[an[2]+g["lift"]*K*.72],[b[1]]],u)[0]; pi = pchip([0,.18,.55,.85,1],[[P2],[P2+9],[8],[-P1],[-P1]],u)[0]; return y,z,pi,pchip([0,.22,.6,1],[[0],[26],[2],[-P1*.9]],u)[0]
+        u = (f-d)/(1-d); e = .004; a, a0, b, b1 = (np.array(planted(x)) for x in (d,d-e,0,e)); va, vb = (a-a0)/e*(1-d), (b1-b)/e*(1-d); va[1] = min(va[1],.35)
+        k = lambda i: a[i]*(1+2*u)*(1-u)**2+va[i]*u*(1-u)**2+b[i]*u*u*(3-2*u)+vb[i]*u*u*(u-1); y = a[0]+(b[0]-a[0])*np.interp(f,U,far); w = sm(u/.3)*sm((1-u)/.3); y = k(0)*(1-w)+y*w                                  # leaves and meets the floor at walking speed, and in between it goes as in the video
+        z = a[1]+(b[1]-a[1])*sm(u)+np.interp(f,U,up)*.55+.020*K*math.sin(math.pi*u)**2; pi = pchip([0,.16,.52,.84,1],[[P2],[P2+10],[10],[-P1],[-P1]],u)[0]; return y,z,pi,pchip([0,.22,.6,1],[[0],[26],[2],[-P1*.9]],u)[0]
+    SH, EL, WR = (A.H[ix["Left"+n]]/K for n in ("Arm","ForeArm","Hand")); a1, a2 = np.linalg.norm(EL-SH), np.linalg.norm(WR-EL); m = (V["arm"][0],V["elbow"][0]); ab = math.asin(min(.6,max(0.,(g["out"]-SH[0])/(a1+a2))))
+    def arm(f):
+        """The hand hangs from the shoulder and swings like in the video, always against the leg of its side."""
+        p = math.radians(3.+(curve(V["arm"],f)-m[0])*g["arm"]); e = p+math.radians(max(7.,(13.+(curve(V["elbow"],f-.04)-m[1])*1.8)*g["elbow"]+max(0.,math.degrees(p))*.55)); w = lambda q, b: np.array([math.sin(b)*math.cos(q),-math.sin(q),-math.cos(b)*math.cos(q)]); u1, u2 = w(p,ab*1.35), w(e,ab*.45); q = SH+a1*u1+a2*u2; h = w(e-math.radians(6)+.25*(p-math.radians(3.)),-.02)
+        return side(*q,(.75,.85,-.1),h,(-1,.30,0),g["curl"])
     def raw(f, low):
         c = lambda ph, n=1: math.cos(TAU*n*(f-ph)); p = {k:v.copy() for k, v in st.items()}; l, r = foot(f%1), foot((f+.5)%1)
         for h, q in (("l",l),("r",r)): p[h+"f"] = np.array([g["x"],q[0]/K,q[1]/A.ankle,g["toe"],q[2]])
-        p["toe"] = np.array([l[3],r[3]]); yw, ro = -g["yaw"]*c(0), -g["roll"]*c(.22); le = g["lean"]+.8*c(.06,2); p["hip"] = np.array([g["sway"]*c(.30),.004*c(.1,2),-low+g["bounce"]*c(g["when"],2)]); p["turn"] = np.array([le,yw,ro]); p["spine"] = np.array([g["chest"],-1.9*yw,-1.15*ro]); p["head"] = np.array([-le-g["chest"]*.8+g["bob"]*c(.55,2),.9*yw,.2*ro])
-        sw = [-c(.05)*a-.3*a*.3*c(.05,2) for a in g["arm"]]; sw[1] = c(.05)*g["arm"][1]-.09*g["arm"][1]*c(.05,2); p["l"], p["r"] = (HANG(x+.015,o,g["curl"],g["bend"]) for x, o in zip(sw,g["out"])); p["wag"] = np.array([0.]); p["tail"] = np.array([6.,0]); p["breath"] = np.array([.5]); return p
-    F = np.arange(60)/60; hj = []; i, j, e = (ix["Left"+n] for n in ("UpLeg","Leg","Foot")); leg = (np.linalg.norm(A.H[j]-A.H[i])+np.linalg.norm(A.H[e]-A.H[j]))*.9925
+        p["toe"] = np.array([l[3],r[3]]); yw, ro = -g["yaw"]*(c(0)+.10*c(.02,3)), -g["roll"]*(c(.19)+.16*c(.17,3)); le = g["lean"]+.8*c(.06,2); p["hip"] = np.array([g["sway"]*(c(.27)+.08*c(.27,3)),.005*c(.1,2),-low+g["bounce"]*c(g["when"],2)]); p["turn"] = np.array([le,yw,ro]); p["spine"] = np.array([g["chest"]+.8*c(.16,2),-g["turn"]*yw,-g["tilt"]*ro]); p["head"] = np.array([-le-g["chest"]*.85+g["bob"]*c(.55,2),g["head"]*(g["turn"]-1)*yw,(g["tilt"]-1)*ro*.9])
+        p["l"], p["r"] = arm(f%1), arm((f+.5)%1); p["wag"] = np.array([0.]); p["tail"] = np.array([6.,0]); p["breath"] = np.array([.5]); return p
+    g["bounce"] = .02; F = np.arange(60)/60; hj = []; i, j, e = (ix["Left"+n] for n in ("UpLeg","Leg","Foot")); leg = (L1+L2)*.9925
     for f in F: A.solve(raw(f,0.)); hj.append(A.P[i]-np.array([0,0,K*g["bounce"]*math.cos(2*TAU*(f-.33))]))
-    best = None                                           # as tall as her legs allow: where the feet land and how she bobs is searched for
-    for s_ in np.arange(-.10,.161,.02):
-        need = np.array([(lambda q: h[2]-(q[1]+math.sqrt(max(leg**2-(h[1]-q[0]-s_*tr)**2-(h[0]-g["x"]*K)**2,1e-4))))(foot(f)) for f, h in zip(F,hj)])/K
-        for bo in np.arange(.012,.0321,.004):
-            for ph in np.arange(.20,.42,.02): lo = (need+bo*np.cos(2*TAU*(F-ph))).max(); v = lo+.35*bo; best = min(best or (9,),(v,lo,bo,ph,s_))
-    _, low, g["bounce"], g["when"], s_ = best; y0 += s_*tr
+    best = None; want = np.array([max(curve(V["knee"],f),4) for f in F]); hj = np.array(hj); top = P2          # where the feet land, when the heel comes up and how she bobs is searched for, until her knees bend like in the video
+    for lift[0] in (.30,.36,.42,.47):
+        for P2 in (top*.72,top*.86,top):
+            q = np.array([foot(f)[:2] for f in F])
+            for s_ in np.arange(-.14,.161,.02):
+                dy = hj[:,1]-q[:,0]-s_*tr; dx = hj[:,0]-g["x"]*K; need = (hj[:,2]-q[:,1]-np.sqrt(np.maximum(leg**2-dy**2-dx**2,1e-4)))/K
+                for bo in np.arange(.008,.0361,.004):
+                    for ph in np.arange(.18,.42,.02):
+                        b_ = bo*np.cos(2*TAU*(F-ph)); lo = (need+b_).max(); z = hj[:,2]+(b_-lo)*K-q[:,1]; l = np.sqrt(dy**2+dx**2+z**2); kn = np.degrees(np.pi-np.arccos(np.clip((L1**2+L2**2-l**2)/(2*L1*L2),-1,1))); e_ = float((((kn-want)*np.where(F < d+.05,1.,.35))**2).mean())+60*lo; best = min(best or (1e9,),(e_,lo,bo,ph,s_,lift[0],P2))
+    _, low, g["bounce"], g["when"], s_, lift[0], P2 = best; y0 += s_*tr
     def at(t): p = raw(t/T,low); p["tail"][1] = g["wag"]*40*math.sin(TAU*t/T+.6); return p
-    c = Clip(A,"Walk",T,[(0,"Calm")],loop=(0,T),speed=tr/(d*T),cat="locomotion",tip="walks on the spot, the game moves her",walk=at); c.low = best; return c
+    c = Clip(A,name,T,[(0,"Calm" if name == "Walk" else "Smile")],loop=(0,T),speed=tr/(d*T),cat="locomotion",tip="an everyday walk, the game moves her" if name == "Walk" else "a runway walk with swinging hips, the game moves her",walk=at); c.low = best; return c
+def strut(A): return walk(A,"Strut")
 # ------------------------------------------------------------------------------------------------ standing
 def idle(A): c = Clip(A,"Idle",6.8,[(0,"Calm")],loop=(0,6.8),tip="only for the preview, the game has its own"); return c
 def yawn(A):
@@ -256,8 +278,66 @@ def crawl(A):
     i = A.ix; y = k.last("lf",4)[1]; h = [0,y-.440,-.452]; P = dict(hip=h,turn=[88,0,0],spine=[-4,0,0],head=[-46,0,0]); H_ = FLAT(.150,y-.850); q = lambda s_, t: (a+t if s_ > 0 else z-t); drop(A,c,5.,h,0)
     for s_ in (1,-1): c.key(q(s_,.45),l=side(.150,y-.64,.16,(.6,1,.2),(0,-1,-.3),(0,-.2,-1),10),r=side(.150,y-.60,.18,(.6,1,.2),(0,-1,-.3),(0,-.2,-1),10),hip=[0,y-.16,-.57],turn=[48,0,0],spine=[2,0,0],head=[-20,0,0]).key(q(s_,.80),l=H_,r=H_,lw=[1],rw=[1]).key(q(s_,1.25),**P,l=H_,r=H_)
     a2, z2 = c.loop; [c.key(t,**P,l=H_,r=H_) for t in (a2,z2)]; c.key(a2+.7,head=[-30,26,0],spine=[-4,8,0]).key(a2+1.6,head=[-34,-24,0],spine=[-4,-8,0]); c.key(q(1,0),knee=[0,-1,-.3]).key(q(1,1.2),knee=[0,-1,-.6]).key(q(-1,1.2),knee=[0,-1,-.6]).key(q(-1,0),knee=[0,-1,-.3]); return c
-EVERY = [idle,walk,yawn,look,wave,scratch,cross,chat,laugh,shift,warm,sit_cross,sit_knee,kneel,crawl,stool]; OWN = {"Brawler":[boxing],"Smith":[brow],"Scout":[shade]}
-NOT = {"Scout":("sit_cross","sit_knee")}                    # her cape has no bones yet and would sink into the floor
+# ------------------------------------------------------------------------------------------------ dying. The clips end on the floor and stay there. Die_ clips are never picked by herself
+def lay(A, c, t, hip, down, n=8):
+    """Puts her hips so that nothing of her trunk or head is in the floor at second t, and lets the head down onto it."""
+    drop(A,c,t,hip,n,down)
+    for _ in range(6): p = c.at(t); c.done = False; p["hip"] = np.array(hip,float); A.solve(p); low = min(A.points(i)[:,2].min() for i, q in enumerate(A.parts) if q.startswith(("Torso","Head_Flesh","Pants","Top","Shirt","Jacket","Apron","Vest","Chest","Pelvis","Thigh"))); hip[2] += max(-.006-low,0)/A.K
+    return hip
+HIT = lambda b, k=1.: dict(spine=b["spine"]+[20*k,0,0],head=b["head"]+[10*k,0,0],hip=b["hip"]+[0,.050*k,-.030*k],turn=b["turn"]+[6*k,0,0])
+def limp_tail(c, t0, t1, lift, swing): return c.key(t0,tail=[0,0],wag=c.base["wag"]).key(t1,tail=[lift,swing],wag=[0])
+WOUND = lambda x=.030, z=1.000: side(x,-.185,z,(1,.2,-.2),(-1,-.1,.05),(0,1,0),24)
+def to_knees(c, t, b, y=0., d=.42):
+    """Both knees give out: from standing at t onto her knees at t+d. y: where her feet stand."""
+    fy = b["lf"][1]+y; fz = b["lf"][2]; k1 = lambda z, p: [.092,fy,z,3,p]; c.key(t,lf=[b["lf"][0],fy,fz,0,0],rf=[b["rf"][0],fy,fz,0,0],toe_l=[0],toe_r=[0],knee=[0,-1,0])
+    c.key(t+d*.5,lf=k1(.105,30),rf=k1(.103,27),hip=[.012,y-.165,-.175],turn=[10,0,2],toe_l=[2],toe_r=[2]).key(t+d,lf=k1(.118,74),rf=k1(.118,74),toe_l=[10],toe_r=[10],hip=[0,y-.395,-.418],turn=[9,0,0],knee=[0,-1,-.15]); return fy
+def die_knees(A):
+    b = stand(A); c = Clip(A,"Die_Knees",4.6,[(0,"Shout"),(.45,"Worried"),(1.9,"Surprised"),(2.6,"Out")],tip="hit in the belly: she folds, drops to her knees, looks up, and falls on her face",near=1.2,cat="death"); c.floor = c.stay = True; c.sway = .5
+    c.key(.16,**HIT(b)).key(.55,**HIT(b,.8)).hand("r",.05,.40,WOUND(),0,(.05,-.08,0)).hand("l",.10,.60,WOUND(.02,.95),0,(.06,-.10,0)).key(.9,**HIT(b,1.1)); to_knees(c,1.0,b); T = 1.42
+    c.key(T,spine=[16,0,0],head=[14,0,0]).key(T+.14,spine=[24,0,0],head=[20,0,0],hip=[0,-.385,-.430]).key(2.25,spine=[2,6,3],head=[-22,8,4],hip=[.01,-.390,-.418],turn=[2,0,2]); limp = lambda s_: side(.235+s_,-.42,.43,(1,.6,.1),(0,-.25,-1),(-1,.2,0),26)
+    c.key(1.9,l=WOUND(.02,.95),r=WOUND(),lw=[0],rw=[0]).key(2.35,l=limp(0),r=limp(.015),lw=[1],rw=[1]).key(2.55,head=[-10,12,8],spine=[6,6,4],turn=[6,0,3]); o = -.86; hp = np.array([0,.02+o,-.77]); F = 3.10
+    c.key(2.72,hip=[0,-.45,-.440],turn=[26,0,2],spine=[6,2,2],head=[10,10,6]).key(2.92,hip=[0,-.63,-.600],turn=[62,0,1],spine=[0,0,0],head=[4,24,6],knee=[0,-.7,-.7]); ft = lambda x, t_: [x,-.035,.066,t_,BACK]
+    c.key(2.80,lf=[.092,b["lf"][1],.116,3,80],rf=[.092,b["lf"][1],.116,3,80],toe_l=[14],toe_r=[14]).key(F+.10,lf=ft(.110,10),rf=ft(.085,2),toe_l=[BACK],toe_r=[BACK])
+    E = dict(turn=[89,0,0],spine=[-7,0,0],head=[-16,58,10]); c.key(2.92,l=side(.33,-1.02,.22,(1,.6,.3),(.3,-1,-.3),(-.3,0,-1),22),r=side(.25,-1.20,.30,(1,.6,.3),(0,-1,-.2),(0,0,-1),20),lw=[1],rw=[1])
+    LA, RA = FLAT(.395,-1.03,(.8,.6,.3),(.55,.75,0),24), FLAT(.235,-1.62,(1,.2,.3),(-.15,-1,0),22); c.key(F,hip=hp,knee=[0,-.2,-1],**E,l=LA,r=RA).key(4.2,hip=hp,**E,l=LA,r=RA); lay(A,c,4.2,hp,"belly")
+    c.key(F,hip=hp).key(F+.12,hip=hp+[0,0,.014],spine=[-9,0,0],head=[-20,58,10]).key(F+.26,hip=hp,**E).key(4.2,hip=hp,**E).key(4.6,hip=hp,**E); return limp_tail(c,2.7,F+.5,-74,14)
+def die_back(A):
+    b = stand(A); c = Clip(A,"Die_Back",4.2,[(0,"Surprised"),(.5,"Shout"),(1.5,"Worried"),(2.2,"Out")],tip="hit high: she staggers back two steps, the legs fold, and she lands on her back",near=1.3,cat="death"); c.floor = c.stay = True; c.sway = .5; fx, fy, fz = b["lf"][:3]
+    fling = lambda x, y, z: side(x,y,z,(.8,.7,-.2),(.5,-.6,.2),(-.4,-.6,-.5),18); c.key(.14,spine=[-15,6,0],head=[16,-6,0],hip=b["hip"]+[0,-.035,-.010],turn=[-3,6,0]).key(.50,spine=[-4,-4,0],head=[2,4,0],hip=[.01,.10,-.050],turn=[-7,0,0]); c.hand("l",.03,.30,fling(.38,-.28,1.08),0,(.05,-.05,0)).hand("r",.03,.34,fling(.36,-.24,1.02),0,(.05,-.05,0))
+    c.feet_step("r",.16,.48,[fx+.02,fy+.27,12],.05); c.feet_step("l",.50,.84,[fx+.03,fy+.44,10],.05); c.key(.86,hip=[-.01,.34,-.075],turn=[-10,0,-2],spine=[8,-6,0],head=[14,6,0]).hand("r",.55,1.0,WOUND(.03,1.10),0,(.05,-.08,0)).key(.95,l=fling(.36,-.20,.96)); c.feet_step("r",.90,1.22,[fx+.03,fy+.52,14],.04)
+    c.key(1.22,hip=[0,.46,-.100],turn=[-6,0,0],spine=[16,0,3],head=[12,0,4]); y = .62; hp = np.array([0,1.04,-.79]); S = 1.72; f1 = [fx+.03,fy+.44,fz,12,0]; f2 = [fx+.03,fy+.52,fz,16,0]; c.key(1.30,lf=f1,rf=f2,l=fling(.34,-.10,.92),r=WOUND(.03,1.10),lw=[0],rw=[0])
+    c.key(1.50,hip=[0,.72,-.400],turn=[6,0,2],spine=[20,0,3],head=[10,0,5],knee=[0,-1,.1]).key(S,hip=[0,.93,-.735],turn=[-14,0,2],spine=[22,0,3],head=[16,0,4]); E = dict(turn=[-88,0,0],spine=[5,0,0],head=[4,34,6])
+    c.key(S,l=side(.36,1.06,.24,(.5,1,.2),(.4,.6,-.8),(0,0,-1),12),lw=[1],r=side(.30,1.00,.30,(.5,1,.2),(.3,.5,-.8),(0,0,-1),14),rw=[1]).key(S+.20,hip=hp+[0,0,.01],turn=[-58,0,1],spine=[16,0,2],head=[22,6,4]).key(S+.40,hip=hp,**E).key(S+.50,hip=hp,turn=[-86,0,0],spine=[8,0,0],head=[12,30,6]).key(S+.66,hip=hp,**E).key(3.9,hip=hp,**E)
+    LA, RA = side(.60,hp[1]+.30,.046,(.4,.4,-.6),(1,.25,0),(0,0,1),30), side(.37,hp[1]-.02,.046,(.9,.3,-.4),(.35,-1,0),(0,0,1),32); c.key(S+.42,l=LA,r=RA,lw=[1],rw=[1]).key(3.9,l=LA,r=RA)
+    c.key(S+.1,lf=f1,rf=f2,toe_l=[0],toe_r=[0]).key(S+.38,lf=[.150,hp[1]-.60,.120,14,-14],rf=[.150,hp[1]-.50,.110,18,-4]).key(S+.80,lf=[.140,hp[1]-.735,.056,26,-62],rf=[.230,hp[1]-.60,.054,48,-52],toe_l=[-62],toe_r=[-52],lk=[.1,0,.3],rk=[1.1,0,.2],knee=[0,-.5,1]).key(S,lk=[0,0,0],rk=[0,0,0],knee=[0,-1,.4]); lay(A,c,3.9,hp,"seat")
+    for t, z in ((S+.20,.012),(S+.40,0),(S+.50,.008),(S+.66,0),(3.9,0),(4.2,0)): c.key(t,hip=hp+[0,0,z])
+    return limp_tail(c,S-.4,S+.1,-70,40)
+def mirror(c):
+    """The same for the other side."""
+    k = c.k; n = {"l":"r","r":"l"}; o = {}
+    for a, v in k.items():
+        t = a if a in ("hip","turn","spine","head","knee","froll","tail","wag","breath") else a[:-1]+n[a[-1]] if a.startswith("toe_") else n[a[0]]+a[1:]; f = {"hip":[-1,1,1],"turn":[1,-1,-1],"spine":[1,-1,-1],"head":[1,-1,-1],"knee":[-1,1,1],"tail":[1,-1]}.get(a)
+        o[t] = {x:(np.array([-y[1],-y[0]]) if a == "froll" else y*np.array(f) if f else y) for x, y in v.items()}
+    c.k = o; return c
+def die_side(A):
+    b = stand(A); c = Clip(A,"Die_Side",4.4,[(0,"Shout"),(.5,"Worried"),(1.9,"Bored"),(2.7,"Out")],tip="hit in the side: she holds the wound, sinks onto one knee, and tips over sideways",near=1.3,cat="death"); c.floor = c.stay = True; c.sway = .5; fx, fy, fz = b["lf"][:3]; w1, w2 = WOUND(-.06,1.02), WOUND(-.02,.96)
+    c.key(.16,spine=[14,10,-12],head=[6,-8,-8],hip=b["hip"]+[-.03,.02,-.02],turn=[4,6,-4]).hand("r",.04,.42,w1,0,(.06,-.10,0)).hand("l",.10,.52,w2,0,(.05,-.08,0)).key(.7,spine=[22,6,8],head=[14,-4,6],hip=[.03,.01,-.060],turn=[6,0,3]); c.feet_step("l",.55,.88,[fx+.05,fy-.24,8],.05)
+    K1 = [.090,fy+.004,.118,4,72]; L1 = [fx+.05,fy-.24,fz,8,0]; c.key(1.05,hip=[.03,-.06,-.130],turn=[10,0,3],spine=[22,4,6],head=[12,0,6],rf=b["rf"],toe_r=[0]).key(1.42,hip=[.01,-.155,-.405],turn=[10,0,4],spine=[20,0,6],head=[16,0,6],rf=K1,toe_r=[6],lf=L1).key(1.55,spine=[27,0,6],head=[20,0,6]).key(2.05,hip=[.02,-.160,-.410],turn=[8,0,6],spine=[14,4,4],head=[-4,10,8],lf=L1,rf=K1,toe_r=[6]).key(2.05,l=w2,r=w1,lw=[0],rw=[0])
+    hp = np.array([.30,-.16,-.72]); E = dict(turn=[6,10,86],spine=[16,0,4],head=[10,0,12]); S = 2.85; c.key(2.40,hip=[.10,-.17,-.440],turn=[10,0,24],spine=[16,2,6],head=[8,4,14]).key(2.62,hip=[.22,-.17,-.600],turn=[8,6,56],spine=[16,0,6],head=[2,2,16]).key(S,hip=hp,**E).key(S+.10,hip=hp+[0,0,.010],head=[14,0,4]).key(S+.25,hip=hp,**E).key(4.1,hip=hp,**E)
+    LA = side(hp[0]+.36,-.62,.045,(.6,.6,-.3),(.25,-1,0),(0,0,-1),24); RA = side(-(hp[0]+.22),-.50,.060,(-.3,-.2,1),(-.3,-1,-.2),(0,0,-1),22); c.key(2.62,l=side(hp[0]+.28,-.50,.16,(.6,.6,-.3),(.2,-1,-.3),(0,0,-1),18),lw=[1]).key(2.55,r=w1,rw=[0]).key(S+.02,l=LA,lw=[1]).key(S+.20,r=RA,rw=[1]).key(4.1,l=LA,r=RA)
+    c.key(2.40,lf=[fx+.03,fy-.24,.10,6,8],rf=[.095,fy,.116,2,80],toe_l=[0],toe_r=[10]).key(S,lf=[-.30,-.42,.072,0,38],rf=[.235,-.26,.130,0,70],toe_l=[38],toe_r=[70],froll=[62,60]).key(2.3,froll=[0,0]).key(S+.35,lf=[-.34,-.44,.058,0,42],rf=[.27,-.27,.105,0,72],toe_l=[42],toe_r=[72],froll=[76,72]).key(2.3,knee=[0,-1,0]).key(S,knee=[.1,-1,0]); lay(A,c,4.1,hp,"seat")
+    for t, z in ((S,0),(S+.10,.010),(S+.25,0),(4.1,0),(4.4,0)): c.key(t,hip=hp+[0,0,z])
+    return limp_tail(mirror(c) if A.name == "Scout" else c,2.2,S+.3,-20,0)          # the Scout has her map tubes on the left
+def die_slump(A):
+    import floor_poses as fp; E = {k:np.array(v,float) for k, v in fp.POSES["kneel"].items() if k != "down"}; b = stand(A); c = Clip(A,"Die_Slump",4.4,[(0,"Shout"),(.4,"Surprised"),(1.3,"Worried"),(2.5,"Out")],tip="her strength runs out: onto her knees, back onto her heels, and her head sinks",near=1.,cat="death"); c.floor = c.stay = True; c.sway = .5
+    c.key(.14,spine=[-10,0,4],head=[-12,0,4],hip=b["hip"]+[0,-.02,-.01]).key(.45,**HIT(b,.7)).hand("l",.06,.42,WOUND(.0,1.14),0,(.06,-.10,0)).key(.80,spine=b["spine"]+[10,0,-5],head=b["head"]+[10,0,-6],hip=b["hip"]+[-.03,.01,-.045]); fy = to_knees(c,.88,b,0,.46); o = -.300; eh = E["hip"]+[0,o+.0,0]; T = 1.34
+    c.key(T,spine=[14,0,0],head=[8,0,0]).key(T+.14,spine=[21,0,0],head=[18,0,0],hip=[0,-.385,-.430]).key(1.85,spine=[6,0,4],head=[-10,0,6],hip=[0,-.390,-.418],turn=[4,0,2]).key(1.9,l=WOUND(.0,1.14),lw=[0]); S = 2.35; rest_ = lambda x: side(x,-.47,.085,(1,.7,.1),(.15,-.8,-.45),(-.2,.1,-1),34)
+    lf, rf = E["lf"]+[0,o,0,0,0], E["rf"]+[0,o,0,0,0]; c.key(1.95,lf=[.092,fy,.118,3,74],rf=[.092,fy,.118,3,74],toe_l=[10],toe_r=[10]).key(2.15,lf=[.08,(fy+lf[1])/2,.088,0,120],rf=[.08,(fy+rf[1])/2,.088,0,120],toe_l=[80],toe_r=[80],hip=[0,-.335,-.530],turn=[12,0,0]).key(S,lf=lf,rf=rf,toe_l=[BACK],toe_r=[BACK],knee=E["knee"])
+    P = dict(turn=[7,0,-3],spine=[30,0,-4],head=[34,8,-8]); c.key(S,hip=eh,turn=[2,0,0],spine=[12,0,0],head=[10,0,0]).key(3.1,hip=eh,**P).key(3.3,hip=eh,turn=[7,0,-3],spine=[28,0,-4],head=[30,8,-8]).key(3.6,hip=eh,**P).key(4.1,hip=eh,**P); c.key(1.9,r=b["r"],rw=[0]).key(2.5,l=rest_(.235),r=rest_(.255),lw=[1],rw=[1]).key(4.1,l=rest_(.235),r=rest_(.255)); drop(A,c,4.1,eh,down="knee")
+    for t in (S,3.1,3.3,3.6,4.1,4.4): c.key(t,hip=eh)
+    return limp_tail(c,1.6,S,-8,24)
+EVERY = [idle,walk,strut,yawn,look,wave,scratch,cross,chat,laugh,shift,warm,sit_cross,sit_knee,kneel,crawl,stool,die_knees,die_back,die_side,die_slump]; OWN = {"Brawler":[boxing],"Smith":[brow],"Scout":[shade]}
+NOT = {"Scout":("sit_cross","sit_knee","die_back")}                    # her cape has no bones yet and would sink into the floor
 # how often she picks what, 1 is normal. Her own habit, and what fits her temper, comes more often
 LIKES = {"Brawler":dict(ShadowBox=2.2,Laugh=1.5,CrossArms=1.3,SitKnee=1.2,Yawn=1,Kneel=.4,CheckFloor=.3,Wave=1.2),"Smith":dict(WipeBrow=2.,CrossArms=1.8,Laugh=.5,Chat=.7,WarmHands=1.5,Yawn=1.1,CheckFloor=.5,Wave=.5),"Scout":dict(ShadeEyes=2.,LookAround=1.8,CheckFloor=1.,Kneel=1.,Chat=1.2,ScratchHead=1.2,CrossArms=.6)}
 def clips(A, only=None): L = [f(A) for f in EVERY+OWN.get(A.name,[]) if (not only or f.__name__ in only) and f.__name__ not in NOT.get(A.name,())]; return {c.name:c for c in L}

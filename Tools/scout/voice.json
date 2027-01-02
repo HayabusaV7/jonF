@@ -114,6 +114,66 @@
   {
    "id": "answer_Smith",
    "say": "[amused] They've walked further than your hammer ever has. But thank you."
+  },
+  {
+   "id": "hit_1",
+   "say": "[gasps in pain] Ah! Jaysus, that stings!"
+  },
+  {
+   "id": "hit_2",
+   "say": "[hisses in pain] Lucky. That was pure luck!"
+  },
+  {
+   "id": "hit_3",
+   "say": "[pained laugh] Ow... I'll remember where you stood."
+  },
+  {
+   "id": "fight_1",
+   "say": "[sly] Right so. Catch me first."
+  },
+  {
+   "id": "fight_2",
+   "say": "[confident] I've outrun worse than you. Uphill."
+  },
+  {
+   "id": "fight_3",
+   "say": "[sharply] Blades out, is it? Bad road to take."
+  },
+  {
+   "id": "scream_1",
+   "say": "[screams in shock] AAAH!"
+  },
+  {
+   "id": "scream_2",
+   "say": "[sharp gasp] No! Not like this!"
+  },
+  {
+   "id": "dying_1",
+   "say": "[weakly] I didn't... see that one... coming..."
+  },
+  {
+   "id": "dying_2",
+   "say": "[gasping] The map... take the map... don't let it burn..."
+  },
+  {
+   "id": "dying_3",
+   "say": "[breathless] Oh... this road... I don't know this one..."
+  },
+  {
+   "id": "last_1",
+   "say": "[whispers weakly] So that's... the way out..."
+  },
+  {
+   "id": "last_2",
+   "say": "[fading] Two moons... lovely..."
+  },
+  {
+   "id": "fallen_1",
+   "say": "[screams] NO! I'll hunt you to the end of every road!"
+  },
+  {
+   "id": "fallen_2",
+   "say": "[crying] No, no... stay with me. Look at me!"
   }
  ]
 }

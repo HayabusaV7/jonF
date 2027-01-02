@@ -17,6 +17,16 @@ struct FJfGait
 	float Step = -1, Pause = .1f;
 	int32 Leg = 0;
 	float Phase = 0;
+	enum class EEnd : uint8
+	{
+		Knees,	 // both knees give out
+		OneKnee, // first one, then the other
+		Plank,	 // stiff, all at once
+		Back	 // staggers back and falls over
+	} End = EEnd::Knees;
+	float Fall2 = 0, Hold = .5f, Twist = 0; // the second knee, and how long she stays on the first. Twist of her trunk, in degrees
+	FVector2D Tip = FVector2D(0, 1);		// where she falls in the end
+	bool OnKnees() const { return End == EEnd::Knees || End == EEnd::OneKnee; }
 	void Begin(const FVector2D& Push, bool bDeadly);
 	/** Returns true when it is time to drop. */
 	bool Go(float Dt);
@@ -45,7 +55,7 @@ private:
 	TArray<FJfBone> Rested;
 	FJfFollow Skin, Soft;
 	TArray<FVector3f> N0, Off;
-	TArray<uint8> Role;	 // by bone
+	TArray<uint8> Role;		 // by bone
 	TArray<FTransform> Turn; // by role
 	FJfCloud Cloud_;
 	uint64 CloudAt = 0;

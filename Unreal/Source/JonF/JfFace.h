@@ -42,6 +42,9 @@ struct FJfFace
 	/** A face that goes with what she is doing. Anything that happens to her comes first. */
 	void Calmly(const FString& Mood, float Seconds);
 	void Reset();
+	/** She is dying: pain, then fear, then nothing. Seconds: until her eyes close. Nothing else reaches her face from now on. */
+	void Fade(float Seconds);
+	bool bDying = false, bKeep = false; // bKeep: the next cut leaves her head on her shoulders, so face and voice go on
 	/** Moves her mouth to a sentence. Seconds: how long the voice line is, or 0 to guess it from the text. */
 	void Say(const FString& Text, float Seconds = 0);
 	/** The same with the timing of a recorded voice: each mouth, and for how many seconds. Empty closes her mouth. */

@@ -110,6 +110,66 @@
   {
    "id": "answer_Scout",
    "say": "[quietly] Show me. But softly. The loud one is listening."
+  },
+  {
+   "id": "hit_1",
+   "say": "[grunts in pain] Hnn. That... was skin. Not armor."
+  },
+  {
+   "id": "hit_2",
+   "say": "[through gritted teeth] I have burned myself worse. Before breakfast."
+  },
+  {
+   "id": "hit_3",
+   "say": "[pained] Ach! Sharp. Good edge. Annoying."
+  },
+  {
+   "id": "fight_1",
+   "say": "[coldly] So. We do this the loud way."
+  },
+  {
+   "id": "fight_2",
+   "say": "[menacing] I make weapons. Guess who tests them."
+  },
+  {
+   "id": "fight_3",
+   "say": "[calm] Your stance is wrong. It will cost you."
+  },
+  {
+   "id": "scream_1",
+   "say": "[cries out in pain] AAH!"
+  },
+  {
+   "id": "scream_2",
+   "say": "[deep groan of pain] Nngh! Nein!"
+  },
+  {
+   "id": "dying_1",
+   "say": "[weakly] A clean cut... I respect that..."
+  },
+  {
+   "id": "dying_2",
+   "say": "[gasping] The fire... someone must... watch the fire..."
+  },
+  {
+   "id": "dying_3",
+   "say": "[breathless] This... I cannot... mend..."
+  },
+  {
+   "id": "last_1",
+   "say": "[whispers weakly] Let it... cool..."
+  },
+  {
+   "id": "last_2",
+   "say": "[fading] Good... steel..."
+  },
+  {
+   "id": "fallen_1",
+   "say": "[low and furious] You broke my friend. Now I break you."
+  },
+  {
+   "id": "fallen_2",
+   "say": "[shaken] No. No... this was not in the plan."
   }
  ]
 }

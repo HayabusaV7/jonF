@@ -24,6 +24,7 @@ static constexpr float JfRestMin = .8f, JfRestMax = 4.5f; // seconds of plain id
 static constexpr float JfWander = .55f;					  // how often she goes somewhere instead of doing something right here
 
 bool FJfMind::bOn = true;
+int32 FJfMind::Gait = 0;
 
 /** The player, unless he is only a camera for a film. */
 static const APawn* JfVisitor(const AActor* Me)
@@ -93,7 +94,9 @@ TSharedPtr<FJfMind> FJfMind::Make(AJfFighter& Me)
 	for (const TCHAR* K : {TEXT("JfTest"), TEXT("JfFace"), TEXT("JfStress")}) // tests need her to stand still
 		if (FParse::Param(Line, K)) return nullptr;
 	if (FParse::Value(Line, TEXT("JfFilm="), S)) return nullptr;
-	if (FParse::Value(Line, TEXT("JfTour="), S) && S != TEXT("life") && S != TEXT("mind") && S != TEXT("walk")) return nullptr;
+	if (FParse::Value(Line, TEXT("JfTour="), S) && S != TEXT("life") && S != TEXT("mind") && S != TEXT("walk") && S != TEXT("fight") &&
+		S != TEXT("gaits"))
+		return nullptr;
 	TSharedPtr<FJfMind> O = MakeShared<FJfMind>();
 	O->Me = &Me;
 	JfReadMoves(Me.Who, TEXT("_Drop.txt"), TEXT("Drop/"), O->Moves, Me); // first, so a dropped clip called Walk or Yawn replaces ours
@@ -109,6 +112,13 @@ TSharedPtr<FJfMind> FJfMind::Make(AJfFighter& Me)
 const FJfMove* FJfMind::Find(const FString& Name) const
 {
 	return Moves.FindByPredicate([&](const FJfMove& M) { return M.Name == Name; });
+}
+/** Each of them has her own taste for showing off. A clip of the owner called Walk or Strut comes first, see Make. */
+void FJfMind::PickStride()
+{
+	const FJfMove *W = Find(TEXT("Walk")), *R = Find(TEXT("Strut"));
+	const float Show = Me->Who == TEXT("Brawler") ? .55f : Me->Who == TEXT("Smith") ? .25f : .40f;
+	Stride = !R || !W ? (W ? W : R) : Gait == 1 ? W : Gait == 2 ? R : Dice.FRand() < Show ? R : W;
 }
 const FString& FJfMind::Doing() const
 {
@@ -349,6 +359,7 @@ void FJfMind::Choose()
 			Next = What;
 			FaceYaw = Yaw;
 			State = EState::Walk;
+			PickStride();
 			Stuck = 0;
 			bSteps = true;
 			Me->Blend(.25f);

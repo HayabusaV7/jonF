@@ -96,7 +96,7 @@ static float JfNow(const AJfFighter* Me)
 		JfQuietWorld = Me->GetWorld();
 		JfQuietUntil = 0;
 	}
-	return (float)Me->GetWorld()->GetTimeSeconds();
+	return (float)Me->GetWorld()->GetRealTimeSeconds(); // voices do not slow down with the world
 }
 bool FJfVoice::Speak(const FString& Kind, bool bMust, float InWait)
 {
@@ -130,7 +130,8 @@ void FJfVoice::Start()
 	if (const AJfPlayer* J = Cast<AJfPlayer>(P); J && !J->bFilm && FVector::Dist(P->GetActorLocation(), Me->GetActorLocation()) < JfHear)
 		const_cast<AJfPlayer*>(J)->Hear(Me->Who, Next->Text, Next->Seconds);
 	const APlayerCameraManager* Cam = UGameplayStatics::GetPlayerCameraManager(Me, 0);
-	UE_LOG(LogTemp, Display, TEXT("JonF says %.3f %s %s %.0f"), JfNow(Me), *Me->Who, *Next->Id, Cam ? FVector::Dist(Cam->GetCameraLocation(), Me->EyesAt()) : 0.);
+	UE_LOG(LogTemp, Display, TEXT("JonF says %.3f %s %s %.0f"), JfNow(Me), *Me->Who, *Next->Id,
+		   Cam ? FVector::Dist(Cam->GetCameraLocation(), Me->EyesAt()) : 0.);
 	Next = nullptr;
 }
 void FJfVoice::Stop()
@@ -153,6 +154,18 @@ void FJfVoice::Tick(float Real)
 		if (Talking()) Stop(); // no head, no words
 		return;
 	}
+	if (!Talking())
+	{
+		if (Chain.Num())
+		{
+			const FString K = Chain[0];
+			Chain.RemoveAt(0);
+			Rest.Remove(K);
+			Speak(K, true, .22f);
+		}
+		else if (Me->Face.bDying)
+			Me->Face.bOut = true; // that was the last of it
+	}
 	if (Wait_ > 0 && (Wait_ -= Real) <= 0)
 	{
 		Wait_ = 0;
@@ -166,11 +179,34 @@ void FJfVoice::Tick(float Real)
 		Answer = nullptr;
 	}
 }
+void FJfVoice::Forget()
+{
+	Chain.Reset();
+	Stop();
+}
+void FJfVoice::Die(float Seconds)
+{
+	Forget();
+	Chain = {TEXT("scream")};
+	if (Seconds > 1.6f) Chain.Add(TEXT("dying"));
+	if (Seconds > 3.4f || (Seconds <= 1.6f && FMath::FRand() < .6f)) Chain.Add(TEXT("last"));
+}
+void FJfVoice::Maimed()
+{
+	Forget();
+	Chain = {TEXT("scream"), TEXT("hit")};
+}
 void FJfVoice::React(const FString& Act)
 {
+	if (bMute || Me->Face.bDying) return;
 	if (Act == TEXT("cut"))
 	{
-		Stop();
+		Forget();
+		return;
+	}
+	if (Act == TEXT("swing") && Has(TEXT("fight")) && FMath::FRand() < .45f)
+	{
+		Speak(TEXT("fight"), false, .15f);
 		return;
 	}
 	// things done to her always get an answer, the rest only sometimes

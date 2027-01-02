@@ -60,7 +60,8 @@ AJfPlayer::AJfPlayer()
 	P.LocalExposureShadowContrastScale = 1;
 	Hand = CreateDefaultSubobject<USceneComponent>(TEXT("Hand"));
 	Hand->SetupAttachment(Eye);
-	for (const TCHAR* N : {TEXT("Blade"), TEXT("Ore"), TEXT("Guard"), TEXT("Collar"), TEXT("Panels"), TEXT("Inlay"), TEXT("Bands"), TEXT("Moons"), TEXT("Guard_Gem"), TEXT("Grip"), TEXT("Cord"), TEXT("Rings"), TEXT("Pommel"), TEXT("Pommel_Gem")})
+	for (const TCHAR* N : {TEXT("Blade"), TEXT("Ore"), TEXT("Guard"), TEXT("Collar"), TEXT("Panels"), TEXT("Inlay"), TEXT("Bands"), TEXT("Moons"),
+						   TEXT("Guard_Gem"), TEXT("Grip"), TEXT("Cord"), TEXT("Rings"), TEXT("Pommel"), TEXT("Pommel_Gem")})
 	{
 		UStaticMeshComponent* M = CreateDefaultSubobject<UStaticMeshComponent>(N);
 		M->SetupAttachment(Hand);
@@ -102,7 +103,9 @@ void AJfPlayer::BeginPlay()
 		UE_LOG(LogTemp, Warning, TEXT("JonF: the arms are not imported yet, see Tools/unreal/import_weapons.py"));
 		Arms->SetVisibility(false);
 	}
-	if (UMaterialInterface* S = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/JonF/Weapons/Materials/M_JF_Slash"), nullptr, LOAD_Quiet | LOAD_NoWarn)) Trail->SetMaterial(0, S);
+	if (UMaterialInterface* S =
+			LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/JonF/Weapons/Materials/M_JF_Slash"), nullptr, LOAD_Quiet | LOAD_NoWarn))
+		Trail->SetMaterial(0, S);
 	if (APlayerController* C = Cast<APlayerController>(GetController()))
 	{
 		C->SetInputMode(FInputModeGameOnly());
@@ -140,6 +143,7 @@ void AJfPlayer::SetupPlayerInputComponent(UInputComponent* In)
 	In->BindKey(EKeys::L, IE_Pressed, this, &AJfPlayer::NextLevel);
 	In->BindKey(EKeys::M, IE_Pressed, this, &AJfPlayer::ToggleMinds);
 	In->BindKey(EKeys::K, IE_Pressed, this, &AJfPlayer::ToggleRays);
+	In->BindKey(EKeys::J, IE_Pressed, this, &AJfPlayer::NextGait);
 }
 void AJfPlayer::NextLevel()
 {
@@ -275,6 +279,12 @@ void AJfPlayer::ToggleSlow()
 void AJfPlayer::HopAll()
 {
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) It->DoHop();
+}
+void AJfPlayer::NextGait()
+{
+	FJfMind::Gait = (FJfMind::Gait + 1) % 3;
+	Note = FJfMind::Gait == 0 ? TEXT("Walk: both") : FJfMind::Gait == 1 ? TEXT("Walk: everyday") : TEXT("Walk: runway");
+	NoteLeft = 1.5f;
 }
 void AJfPlayer::ToggleMinds()
 {
@@ -466,12 +476,16 @@ void AJfHud::DrawHUD()
 		for (const FVector2D& D : {FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1)})
 			DrawLine(C.X + D.X * 7 * S, C.Y + D.Y * 7 * S, C.X + D.X * 14 * S, C.Y + D.Y * 14 * S, Ink, 2 * S);
 	}
-	const TCHAR* L[] = {P->Tool == ETool::Hand ? TEXT("Move the mouse: move the hand. Wheel: closer or further away") : TEXT("Left click: light attack, cuts clothes and armor. Move the mouse as you click to choose the direction"),
-						P->Tool == ETool::Hand ? TEXT("Hold left click on fabric: take hold, pull it and tear it. Let go to drop it") : TEXT("Hold left click, then let go: heavy attack, cuts through everything.   V or mouse wheel click: stab"),
-						P->Tool == ETool::Hand ? TEXT("") : TEXT("Hold right click: slow down and aim a heavy cut, then left click"),
-						TEXT("1 sword   2 foam ball   3 hand   T plain or textured   F slow motion   B blood on or off"),
-						TEXT("H hop   G stretch   E next face   Q talk   N tear   X bones   M move around   L next level   K ray tracing   R put them back together  "
-							 " WASD move   Space jump")};
+	const TCHAR* L[] = {
+		P->Tool == ETool::Hand ? TEXT("Move the mouse: move the hand. Wheel: closer or further away")
+							   : TEXT("Left click: light attack, cuts clothes and armor. Move the mouse as you click to choose the direction"),
+		P->Tool == ETool::Hand ? TEXT("Hold left click on fabric: take hold, pull it and tear it. Let go to drop it")
+							   : TEXT("Hold left click, then let go: heavy attack, cuts through everything.   V or mouse wheel click: stab"),
+		P->Tool == ETool::Hand ? TEXT("") : TEXT("Hold right click: slow down and aim a heavy cut, then left click"),
+		TEXT("1 sword   2 foam ball   3 hand   T plain or textured   F slow motion   B blood on or off"),
+		TEXT("H hop   G stretch   E next face   Q talk   N tear   X bones   M move around   L next level   J walk   K ray tracing   R put them back "
+			 "together  "
+			 " WASD move   Space jump")};
 	float Y = H - 150 * S;
 	for (const TCHAR* X : L)
 	{
@@ -520,6 +534,8 @@ void AJfGameMode::Tick(float Dt)
 	static const bool bTour = FParse::Value(FCommandLine::Get(), TEXT("JfTour="), Trip);
 	if (bTour && (Trip == TEXT("sword") || Trip == TEXT("hand")))
 		Arena(Trip);
+	else if (bTour && (Trip == TEXT("fight") || Trip == TEXT("gaits")))
+		Show(Trip);
 	else if (bTour)
 		Tour(Trip);
 	else if (bFilm)

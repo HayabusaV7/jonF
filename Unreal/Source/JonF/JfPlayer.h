@@ -53,6 +53,8 @@ public:
 	void ToggleBlood();
 	/** Ray traced light on or off (GFX-1). Kept between games. */
 	void ToggleRays();
+	/** Both walks, only the everyday one, or only the runway one. */
+	void NextGait();
 	void ThrowBall();
 	void UseSword();
 	void UseBall();
@@ -199,5 +201,7 @@ private:
 	void Tour(const FString& Kind);
 	/** Sword and hand by themselves, in JfArena.cpp: -JfTour=sword or -JfTour=hand */
 	void Arena(const FString& Kind);
+	/** Deaths and walks, in JfShow.cpp: -JfTour=fight or -JfTour=gaits */
+	void Show(const FString& Kind);
 	int32 Frame = -1;
 };

@@ -26,10 +26,13 @@ namespace
 		ForeR,
 		Roles
 	};
-	const TCHAR* RoleBone[] = {TEXT("Hips"),	   TEXT("LeftUpLeg"),  TEXT("LeftLeg"),	 TEXT("LeftFoot"),	TEXT("LeftArm"),	TEXT("LeftForeArm"),
-							   TEXT("RightUpLeg"), TEXT("RightLeg"), TEXT("RightFoot"), TEXT("RightArm"), TEXT("RightForeArm")};
+	const TCHAR* RoleBone[] = {TEXT("Hips"),	   TEXT("LeftUpLeg"), TEXT("LeftLeg"),	 TEXT("LeftFoot"), TEXT("LeftArm"),		TEXT("LeftForeArm"),
+							   TEXT("RightUpLeg"), TEXT("RightLeg"),  TEXT("RightFoot"), TEXT("RightArm"), TEXT("RightForeArm")};
 	/** A turn around From that also carries From to To. */
-	FTransform Carry(const FQuat& Q, const FVector& From, const FVector& To) { return FTransform(Q, To - Q.RotateVector(From)); }
+	FTransform Carry(const FQuat& Q, const FVector& From, const FVector& To)
+	{
+		return FTransform(Q, To - Q.RotateVector(From));
+	}
 } // namespace
 
 void FJfGait::Begin(const FVector2D& Push, bool bDeadly)
@@ -43,6 +46,23 @@ void FJfGait::Begin(const FVector2D& Push, bool bDeadly)
 	const FVector2D Any(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-.4f, 1.f));
 	Way = (Push.GetSafeNormal() * .8f + Any).GetSafeNormal();
 	if (Way.IsNearlyZero()) Way = FVector2D(0, 1);
+	const float Die = FMath::FRand();
+	End = Die < .34f ? EEnd::Knees : Die < .60f ? EEnd::OneKnee : Die < .76f ? EEnd::Plank : EEnd::Back;
+	Twist = FMath::FRandRange(-22.f, 22.f);
+	Hold = FMath::FRandRange(.35f, 1.1f);
+	Tip = FVector2D(Way.X * .6f, FMath::Abs(Way.Y) + .5f);						  // off her knees she goes forward
+	if (FMath::FRand() < .35f) Tip = FVector2D(FMath::RandBool() ? 1 : -1, .25f); // or to the side
+	if (End == EEnd::Plank)
+	{
+		Span = FMath::FRandRange(.5f, 1.6f);
+		Tip = Way;
+	}
+	if (End == EEnd::Back)
+	{
+		Span = FMath::FRandRange(1.3f, 2.6f);
+		Way = FVector2D(FMath::FRandRange(-.35f, .35f), -1).GetSafeNormal();
+		Tip = Way;
+	}
 }
 float FJfGait::Speed() const
 {
@@ -53,13 +73,15 @@ bool FJfGait::Go(float Dt)
 	Age += Dt;
 	if (bEndless) return false;
 	const float a = Age / Span;
-	if (a > .38f && Fall <= 0) // small steps to catch her balance, each a bit wilder than the last
+	if (a > (End == EEnd::Back ? .12f : .38f) && Fall <= 0) // small steps to catch her balance, each a bit wilder than the last
 	{
 		if (Step < 0 && (Pause -= Dt) <= 0 && Span - Age > .20f)
 		{
 			Step = 0;
 			From = Foot[Leg];
-			const float Turn = FMath::FRandRange(-50.f, 50.f), Long = FMath::Lerp(10.f, 23.f, a);
+			const bool bBack = End == EEnd::Back;
+			const float Turn = bBack ? FMath::FRandRange(-16.f, 16.f) : FMath::FRandRange(-50.f, 50.f),
+						Long = FMath::Lerp(bBack ? 16.f : 10.f, bBack ? 30.f : 23.f, a);
 			Way = Way.GetRotated(Turn);
 			To = Foot[1 - Leg] + Way * Long;
 		}
@@ -77,8 +99,10 @@ bool FJfGait::Go(float Dt)
 	}
 	// her weight follows her feet a moment late
 	Hip += ((Foot[0] + Foot[1]) * .5f - Hip) * FMath::Min(1.f, Dt * 7);
+	if (!OnKnees()) return a >= 1 && Step < 0;
 	if (a >= 1 && Step < 0) Fall = FMath::Min(1.f, Fall + Dt / .52f);
-	if (Fall >= 1) Rest_ += Dt;
+	if (End == EEnd::OneKnee && Fall >= 1 && (Hold -= Dt) <= 0) Fall2 = FMath::Min(1.f, Fall2 + Dt / .30f);
+	if (Fall >= 1 && (End == EEnd::Knees || Fall2 >= 1)) Rest_ += Dt;
 	return Rest_ > .10f;
 }
 
@@ -127,7 +151,8 @@ bool FJfLife::Begin(USkeletalMeshComponent* Body, const TSharedPtr<FJfShape>& In
 	{
 		FEdge& E = Edge.AddDefaulted_GetRef();
 		FBox B(C.Pos);
-		const FVector Mid = B.GetCenter(), U = FVector::CrossProduct(C.Normal, FMath::Abs(C.Normal.Z) < .9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal(),
+		const FVector Mid = B.GetCenter(),
+					  U = FVector::CrossProduct(C.Normal, FMath::Abs(C.Normal.Z) < .9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal(),
 					  V = C.Normal ^ U;
 		B = B.ExpandBy(.4);
 		auto Flat = [&](const FVector& Q) { return FVector2D((Q - Mid) | U, (Q - Mid) | V); };
@@ -150,7 +175,8 @@ bool FJfLife::Begin(USkeletalMeshComponent* Body, const TSharedPtr<FJfShape>& In
 			S[5] += Q.Y * Q.Y;
 		}
 		FMatrix A = FMatrix::Identity;
-		A.M[0][0] = S[0], A.M[0][1] = A.M[1][0] = S[1], A.M[0][2] = A.M[2][0] = S[2], A.M[1][1] = S[3], A.M[1][2] = A.M[2][1] = S[4], A.M[2][2] = S[5];
+		A.M[0][0] = S[0], A.M[0][1] = A.M[1][0] = S[1], A.M[0][2] = A.M[2][0] = S[2], A.M[1][1] = S[3], A.M[1][2] = A.M[2][1] = S[4],
+		A.M[2][2] = S[5];
 		if (E.Rim.Num() < 6 || FMath::Abs(A.Determinant()) < 1e-3)
 			E.Rim.Reset();
 		else
@@ -187,10 +213,13 @@ void FJfLife::Pose(USkeletalMeshComponent* Body, const TArray<FMatrix44f>& In)
 	const float a = G.bEndless ? 0.f : FMath::Min(1.f, G.Age / G.Span), Wild = Soft_(.25f, 1.f, a), F = Soft_(0, 1, G.Fall), t = G.Age;
 	// everything above the legs sways, sinks and leans
 	const FVector Hips = At(Upper);
-	const float Roll = Wild * (1 - F * .6f) * 9.f * FMath::Sin(t * 3.1f + G.Phase), Nod = Wild * 5.f * FMath::Sin(t * 2.3f + G.Phase * 1.7f) + F * 13;
+	const float Roll = Wild * (1 - F * .6f) * 9.f * FMath::Sin(t * 3.1f + G.Phase),
+				Nod = Wild * 5.f * FMath::Sin(t * 2.3f + G.Phase * 1.7f) + F * 13 - (G.End == FJfGait::EEnd::Back ? Wild * 11 : 0);
 	const float L1 = (float)FVector::Dist(At(ThighL), At(ShinL)), Kneel = L1 * .98f + 9;
-	const FVector Down(G.Hip.X + 1.6f * Wild * FMath::Sin(t * 3.1f + G.Phase), G.Hip.Y + F * 9, F * FMath::Min(0.f, Kneel - (float)Hips.Z) - Wild * (1 - F) * 2.2f);
-	const FQuat Up = FQuat(FVector::ForwardVector, -FMath::DegreesToRadians(Nod)) * FQuat(FVector::RightVector, FMath::DegreesToRadians(Roll));
+	const FVector Down(G.Hip.X + 1.6f * Wild * FMath::Sin(t * 3.1f + G.Phase), G.Hip.Y + F * 9,
+					   F * FMath::Min(0.f, Kneel - (float)Hips.Z) - Wild * (1 - F) * 2.2f);
+	const FQuat Up = FQuat(FVector::UpVector, FMath::DegreesToRadians(Wild * (1 - F) * G.Twist)) *
+					 FQuat(FVector::ForwardVector, -FMath::DegreesToRadians(Nod)) * FQuat(FVector::RightVector, FMath::DegreesToRadians(Roll));
 	Turn[Upper] = Carry(Up, Hips, Hips + Down);
 	for (int32 k = 0; k < 2; ++k)
 	{
@@ -199,8 +228,10 @@ void FJfLife::Pose(USkeletalMeshComponent* Body, const TArray<FMatrix44f>& In)
 		const FVector h = At(ThighL + o), n = At(ShinL + o), f = At(FootL + o), h1 = Turn[Upper].TransformPosition(h);
 		FVector f1 = f + FVector(G.Foot[k].X, G.Foot[k].Y, 0);
 		if (G.Step >= 0 && G.Leg == k) f1.Z += 5.5f * FMath::Sin(PI * FMath::Clamp(G.Step, 0.f, 1.f));
-		f1 += FVector(Out * F * 2, -F * 26, 0);
-		f1.Z = FMath::Lerp(f1.Z, 13., F);
+		const float Fk =
+			G.End == FJfGait::EEnd::OneKnee && k != G.Leg ? F * Soft_(0, 1, G.Fall2) : F; // this knee may come later: then its foot stands in front
+		f1 += FVector(Out * F * 2, -Fk * 26 + (F - Fk) * 25, 0);
+		f1.Z = FMath::Lerp(f1.Z, 13., Fk);
 		const double A = FVector::Dist(h, n), B = FVector::Dist(n, f);
 		FVector D = f1 - h1;
 		double L = D.Size();
@@ -211,20 +242,23 @@ void FJfLife::Pose(USkeletalMeshComponent* Body, const TArray<FMatrix44f>& In)
 			f1 = h1 + D;
 		}
 		const FVector d = D / FMath::Max(L, 1e-3);
-		FVector Pole = (n - h) - (f - h) * (((n - h) | (f - h)) / FMath::Max(1e-3, (f - h).SizeSquared())) + FVector(Out * (.6 + 2 * F), 4, 0); // knees point ahead
+		FVector Pole = (n - h) - (f - h) * (((n - h) | (f - h)) / FMath::Max(1e-3, (f - h).SizeSquared())) +
+					   FVector(Out * (.6 + 2 * F), 4, 0); // knees point ahead
 		Pole = (Pole - d * (Pole | d)).GetSafeNormal();
 		const double c = FMath::Clamp((A * A + L * L - B * B) / (2 * A * L), -1., 1.);
 		const FVector n1 = h1 + d * A * c + Pole * A * FMath::Sqrt(1 - c * c);
 		Turn[ThighL + o] = Carry(FQuat::FindBetweenVectors(n - h, n1 - h1), h, h1);
 		Turn[ShinL + o] = Carry(FQuat::FindBetweenVectors(f - n, f1 - n1), n, n1);
-		Turn[FootL + o] = Carry(FQuat(FVector::ForwardVector, -FMath::DegreesToRadians(F * 52)), f, f1);
+		Turn[FootL + o] = Carry(FQuat(FVector::ForwardVector, -FMath::DegreesToRadians(Fk * 52)), f, f1);
 		// arms lose their strength and hang down
 		const FVector s = At(ArmL + o), e = At(ForeL + o), w = Bone(k ? TEXT("RightHand") : TEXT("LeftHand"));
 		const float Limp = Wild * .45f + F * .45f;
-		const FVector Hang = FVector(Out * .28, .05, -1).GetSafeNormal(), u = Up.RotateVector(e - s).GetSafeNormal(), u1 = FMath::Lerp(u, Hang, Limp).GetSafeNormal();
+		const FVector Hang = FVector(Out * .28, .05, -1).GetSafeNormal(), u = Up.RotateVector(e - s).GetSafeNormal(),
+					  u1 = FMath::Lerp(u, Hang, Limp).GetSafeNormal();
 		const FQuat Q = FQuat::FindBetweenNormals(u, u1) * Up;
 		Turn[ArmL + o] = Carry(Q, s, Turn[Upper].TransformPosition(s));
-		const FVector v = Q.RotateVector(w - e).GetSafeNormal(), v1 = FMath::Lerp(v, FVector(Out * .10, .22, -1).GetSafeNormal(), Limp).GetSafeNormal();
+		const FVector v = Q.RotateVector(w - e).GetSafeNormal(),
+					  v1 = FMath::Lerp(v, FVector(Out * .10, .22, -1).GetSafeNormal(), Limp).GetSafeNormal();
 		Turn[ForeL + o] = Carry(FQuat::FindBetweenNormals(v, v1) * Q, e, Turn[ArmL + o].TransformPosition(e));
 	}
 	Mats = In;
@@ -293,7 +327,8 @@ TArray<FJfBone> FJfLife::Bones(USkeletalMeshComponent* Body) const
 		for (int32 c = I + 1; c < Body->GetNumBones() && Kid == INDEX_NONE; ++c)
 			if (Body->GetParentBone(Body->GetBoneName(c)) == B.Name && !JfCutter::Helper(Body->GetBoneName(c))) Kid = c;
 		const FVector D = B.B - B.A;
-		B.B = Kid == INDEX_NONE ? A1 + D : Turn[Role[I]].TransformPosition(Body->GetSocketTransform(Body->GetBoneName(Kid), RTS_Component).GetLocation());
+		B.B = Kid == INDEX_NONE ? A1 + D
+								: Turn[Role[I]].TransformPosition(Body->GetSocketTransform(Body->GetBoneName(Kid), RTS_Component).GetLocation());
 		if (B.Name == FName(TEXT("Hips")) || B.Name == FName(TEXT("Spine2"))) B.B = A1 + Turn[Upper].TransformVector(D);
 		B.A = A1;
 	}

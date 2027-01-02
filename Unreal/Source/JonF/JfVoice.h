@@ -34,6 +34,12 @@ public:
 	bool Ask(AJfFighter& Friend);
 	void Tick(float Real);
 	void Stop();
+	/** Her last words: a scream, then what comes after it, as far as the time allows. Seconds: how long she has. */
+	void Die(float Seconds);
+	/** She lost something, but she lives. */
+	void Maimed();
+	void Forget();
+	bool bMute = false; // somebody else speaks about this one
 	bool Talking() const { return Left > 0 || Wait_ > 0; }
 	bool Has(const FString& Kind) const;
 
@@ -46,5 +52,6 @@ private:
 	TMap<FString, float> Rest;			 // by kind: seconds until she may say that again
 	TWeakObjectPtr<AJfFighter> Answer;	 // who answers when she is done
 	FString AnswerKind;
+	TArray<FString> Chain; // said one after the other, whatever happens
 	void Start();
 };

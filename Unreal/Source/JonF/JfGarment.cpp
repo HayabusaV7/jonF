@@ -12,6 +12,7 @@ AJfGarment::AJfGarment()
 	PrimaryActorTick.TickGroup = TG_PostPhysics; // after the pieces have moved
 	Cloth = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Cloth"));
 	RootComponent = Cloth;
+	Cloth->SetReceivesDecals(false);
 	Cloth->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Ink = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("Ink"));
 	Ink->SetupAttachment(Cloth);
@@ -43,7 +44,7 @@ void AJfGarment::Touching(TArray<FJfTouch>& Out) const
 {
 	if (!Owner_) return;
 	if (IsValid(Piece)) Out.Add({&Piece->CloudNow(), Piece->GetActorTransform()});
-	if (Owner_->IsWhole())
+	if (Owner_->InOne())
 		Out.Add({&Owner_->BodyCloud(), Owner_->Body->GetComponentTransform()});
 	else if (!Hang->Isle.bHeld)
 		for (const TObjectPtr<AJfPiece>& P : Owner_->Pieces)
@@ -178,10 +179,12 @@ void AJfGarment::Tick(float Dt)
 		const FVector C = Net.Middle();
 		FCollisionQueryParams How(SCENE_QUERY_STAT(JfClothFloor), false, Owner_);
 		How.bFindInitialOverlaps = false; // something she stands in is not a floor
-		if (GetWorld()->LineTraceSingleByObjectType(Hit, C + FVector(0, 0, 60), C - FVector(0, 0, 400), FCollisionObjectQueryParams(ECC_WorldStatic), How))
+		if (GetWorld()->LineTraceSingleByObjectType(Hit, C + FVector(0, 0, 60), C - FVector(0, 0, 400), FCollisionObjectQueryParams(ECC_WorldStatic),
+													How))
 		{
 			if (Hit.ImpactPoint.Z > C.Z + 30 && !bLogged)
-				UE_LOG(LogTemp, Warning, TEXT("JonF cloth: %s takes %s for a floor, %.0f cm over it"), *Title(), *GetNameSafe(Hit.GetActor()), Hit.ImpactPoint.Z - C.Z);
+				UE_LOG(LogTemp, Warning, TEXT("JonF cloth: %s takes %s for a floor, %.0f cm over it"), *Title(), *GetNameSafe(Hit.GetActor()),
+					   Hit.ImpactPoint.Z - C.Z);
 			FloorZ = (float)Hit.ImpactPoint.Z;
 		}
 	}
@@ -205,8 +208,8 @@ void AJfGarment::Tick(float Dt)
 		if (!bLogged)
 			UE_LOG(LogTemp, Display,
 				   TEXT("JonF cloth %s %s: %s, %d points, %d of them free, last step %.2f ms, longest %.2f ms, asleep after %.1f s, stretch %.2f"),
-				   Owner_ ? *Owner_->Who : TEXT("-"), *Title(), Hang->Isle.bHeld ? TEXT("held") : TEXT("loose"), Hang->Isle.Net.Num(), Net.Free, Net.Ms, Net.Worst,
-				   Net.Age, Net.Stretch());
+				   Owner_ ? *Owner_->Who : TEXT("-"), *Title(), Hang->Isle.bHeld ? TEXT("held") : TEXT("loose"), Hang->Isle.Net.Num(), Net.Free,
+				   Net.Ms, Net.Worst, Net.Age, Net.Stretch());
 		bLogged = true;
 	}
 }
@@ -239,7 +242,8 @@ void AJfGarment::Dress()
 	Ink->CreateMeshSection_LinearColor(0, F.V, F.T, F.N, F.A, F.B, F.C, F.D, {}, {}, false);
 	if (Owner_->InkLook) Ink->SetMaterial(0, Owner_->InkLook);
 }
-void AJfGarment::BuildAlone(const TSharedPtr<FJfInfo>& InInfo, const TSharedPtr<FJfHang>& In, UMaterialInterface* Look, const FTransform& Space, const TArray<uint8>& Nailed)
+void AJfGarment::BuildAlone(const TSharedPtr<FJfInfo>& InInfo, const TSharedPtr<FJfHang>& In, UMaterialInterface* Look, const FTransform& Space,
+							const TArray<uint8>& Nailed)
 {
 	Info = InInfo;
 	Hang = In;

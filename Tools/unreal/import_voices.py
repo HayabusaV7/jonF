@@ -10,6 +10,7 @@ try:
         with open(p,encoding="utf-8") as f: J = json.load(f)
         w = J["name"]; n = 0
         for l in J["lines"]:
+            if not os.path.exists(os.path.join(SRC,l["sound"]+".wav")) and EA.does_asset_exist(f"/Game/JonF/Characters/{w}/Voice/{l['sound']}"): n += 1; continue          # only the new ones need to be in the folder
             t = unreal.AssetImportTask(); t.filename = os.path.join(SRC,l["sound"]+".wav"); t.destination_path = f"/Game/JonF/Characters/{w}/Voice"; t.automated = True; t.replace_existing = True; t.save = True; AT.import_asset_tasks([t]); a = EA.load_asset(f"{t.destination_path}/{l['sound']}")
             if not isinstance(a,unreal.SoundWave): say("NOT IMPORTED",l["sound"]); continue
             a.set_editor_property("looping",False)

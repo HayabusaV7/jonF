@@ -16,3 +16,7 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2027-01-01: Turn angles always with UnwindDegrees: -155 minus 180 is a full turn the wrong way.
 - 2027-01-01: Cloth tears in a line if a tear runs on at 58 percent of the strength and a second one needs 170 percent.
 - 2027-01-01: Test: `go.arena("sword")` and `go.arena("hand")`, or -JfTour=sword and -JfTour=hand in Slash_Test.
+- 2027-01-01: World speed can change in the middle of a picture. Never divide the frame time by it. Use DeltaRealTimeSeconds, or a hit stop jumps voices ahead by more than a second.
+- 2027-01-01: Thin floors with a room below let cut pieces through. Check the way of the middle of the piece, not only its collision.
+- 2027-01-01: Half a body can stand on two flat feet. AJfPiece pushes until it falls.
+- 2027-01-01: Floor boards have gaps. Look for the floor in a few places and take the highest.

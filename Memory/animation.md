@@ -21,3 +21,7 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2027-01-01: The Scout's cape has no bones and sinks into the floor when she sits down, so she kneels instead.
 - 2027-01-01: Turning the camera and swinging in the same frame uses the old view direction. Tests must turn first and swing a few frames later.
 - 2027-01-01: A film needs `-benchmark -UseFixedTimeStep -FPS=30`. Setting the fixed step from game code alone did not hold.
+- 2027-01-01: A walk from a reference video: `Tools/anim/trace_walk.py` reads the joints, `gaits.json` keeps the curves, `walk()` in acts.py plays them. The bend of the knee at touchdown is what makes it look right.
+- 2027-01-01: A clip that ends on the floor needs the tail limp, and nothing stiff on the back: the Scout falls on her side because of her map tubes.
+- 2027-01-01: Files over 4 MB do not come back from the video tool. Order clips of 3 to 4 seconds.
+- 2027-01-01: `go.show("fight")` and `go.show("gaits")`, or -JfTour=fight and -JfTour=gaits in L00_Tavern, film deaths and walks. -JfScene= picks one, -JfNoBlood compares the cost.

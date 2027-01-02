@@ -66,7 +66,8 @@ public:
 	bool Slash(const FVector& Eye, const FVector& RayA, const FVector& RayB, const FVector& Swipe, float Reach, bool bHeavy);
 	/** Call when a swing starts: works out the cut in the background, so there is no hitch when it lands. Slash with the same numbers uses it. */
 	void Ready(const FVector& Eye, const FVector& RayA, const FVector& RayB, float Reach, bool bHeavy);
-	/** A hand takes hold of what she wears here. Works it out in the background. Tugged is the cloth once it is ready. Underwear cannot be taken (SAFE-2). */
+	/** A hand takes hold of what she wears here. Works it out in the background. Tugged is the cloth once it is ready. Underwear cannot be taken
+	 * (SAFE-2). */
 	bool Pull(const FVector& At, int32 Layer);
 	TWeakObjectPtr<AJfGarment> Tugged;
 	bool Tugging() const { return Tug.IsValid(); }
@@ -85,7 +86,19 @@ public:
 	/** Dents and ripples the skin around a point, and sets the soft parts near it moving. Push in cm. */
 	void Ripple(const FVector& At, const FVector& Push, float Radius);
 	void Shove(const FVector& Dir) { LeanV += FVector2D(Dir.X, Dir.Y) * 40; }
-	bool IsWhole() const { return bWhole; }
+	/** In one piece and alive. */
+	bool IsWhole() const { return bWhole && !bDead; }
+	bool IsDead() const { return bDead; }
+	/** In one piece, alive or not. */
+	bool InOne() const { return bWhole; }
+	/** Nothing solid on the floor that way, so she can fall there. */
+	bool Room(const FVector& Way) const;
+	/** A blade went into her, without taking anything off. Three in the body kill, one in the head or the neck. Way: of the blade. */
+	void Wound(const FVector& At, const FVector& Way, float Times = 1);
+	/** Falls with one of her Die_ clips, picked by where she was hit. Clip: a certain one, for tests. */
+	void Die(const FVector& At, const FVector& Way, const FString& Clip = TEXT(""));
+	UPROPERTY() TArray<TObjectPtr<UAnimSequence>> Deaths;
+	static FString WantDeath; // for tests: everybody dies with this clip
 	/** Her recorded lines, and where they come from: her head. */
 	UPROPERTY() TArray<TObjectPtr<USoundWave>> VoiceSounds;
 	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UAudioComponent> VoiceOut;
@@ -121,6 +134,23 @@ public:
 	int32 Welds = 0, FullSize = 1;
 
 private:
+	/** Blood on her skin and clothes. It sticks to a bone, or to a piece of her. */
+	struct FJfWet
+	{
+		FName Bone;
+		TWeakObjectPtr<AJfPiece> Piece;
+		int32 Cap = INDEX_NONE; // stays at this cut face
+		FVector At;				// in the space of the bone or the piece
+		FQuat Turn;
+		float Size = 4, Age = 0;
+	};
+	TArray<FJfWet> Wets;
+	void Stain(FName Bone, AJfPiece* Piece, int32 Cap, const FVector& At, const FVector& Out, float Size);
+	void LiveBlood(float Dt);
+	bool bBloody = false, bDead = false;
+	float Health = 100;
+	/** The others saw it. Deadly: one of them has something to say about that. */
+	void Seen(bool bDeadly);
 	void BeginFace();
 	void LiveFace(float Dt);
 	void ShowFace();
@@ -191,6 +221,11 @@ public:
 	bool Live(bool bDeadly, const FVector& Push, const TSharedPtr<FJfLife>& Old);
 	const FJfCloud& CloudNow() const;
 	float Wait = 0, Low = 0;
+	FVector Was = FVector::ZeroVector; // her middle in the last picture
+	FVector Topple = FVector::ZeroVector;
+	int32 Nudges = 0;
+	float NudgeIn = .5f;
+	int32 Caught = 0;		   // how often the floor had to be made firmer
 	float Fresh = 0, Lift = 0; // seconds since it was cut off, and how fast it may go up in that time
 	FVector Tip = FVector::ZeroVector;
 

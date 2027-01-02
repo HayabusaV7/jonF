@@ -9,7 +9,7 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 
 | Key | What it does |
 |---|---|
-| Left click | Light slash: cuts clothes and armor, never the body. Move the mouse as you click to choose the direction |
+| Left click | Light slash: cuts clothes and armor, never through the body. On bare skin it bleeds. Move the mouse as you click to choose the direction |
 | Hold left click 0.35 s, let go | Heavy slash: through everything |
 | Hold right click | Slow down and turn the cutting line, then left click for a heavy cut |
 | 1 / 2 | Sword / foam ball |
@@ -19,7 +19,8 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | Q | They talk |
 | N | Tears the clothes one step further |
 | X | Shows only the bones, press again to go back |
-| B | Blood on or off. Off at first, and remembered |
+| B | Blood on or off. On at first, and remembered |
+| J | Which walk they use: both, everyday, runway |
 | H / G | Hop / stretch the arms |
 | R | Put everyone back together |
 | M | They move around and do things, or stand still |
@@ -38,7 +39,7 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | `JfShape` | Everything a slash needs, worked out in the background: the cut, the clothes and the finished shapes |
 | `JfFace` | Eyes that follow things, blinking, head turns and moods. Moods and reactions come from her parts list, so new ones need no code |
 | `JfRoom` | One per level with its own light: lights the painted characters with the lamps around them, flickers fire, puts a soft shadow under feet |
-| `JfLife` | A cut body that has not noticed yet: it goes on with its clip for 1 to 4 seconds, slows down, stumbles, and its knees give out |
+| `JfLife` | A cut body that has not noticed yet: it goes on with its clip for 1 to 4 seconds, slows down and stumbles, and then goes down in one of four ways |
 | `JfMind` | What people do by themselves: walk to places, pick something to do, greet the player. `AJfSpot` marks a place, such as a stool. The list of things comes from `<Name>_Moves.txt` and `<Name>_Drop.txt` |
 | `JfVoice` | Recorded lines: who says what and when, conversations, lips, distance and walls. The list comes from `<Name>_Voice.txt`, the sounds are not in this repo |
 | `JfSword` | The attacks: paths from `Moonfall_Moves.txt`, step, weight, sparks, the streak of light |
@@ -46,7 +47,8 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | `JfHand` | The free hand: takes fabric, pulls it, tears it |
 | `JfRack` | A frame with test cloth. `JfArena` films sword and hand by themselves |
 | `JfTour`, `JfFilm` | Cameras that take pictures and films by themselves |
-| `JfBlood` | The blood setting and a small cartoon splash |
+| `JfBlood` | The blood setting, drops that fly (`AJfSplash`), and stains, runs and pools (`AJfGore`) |
+| `JfShow` | Films deaths (`-JfTour=fight`) and walks (`-JfTour=gaits`) |
 | `JfPlayer` | First-person sword and foam ball, on-screen help, and the self-test |
 
 Tuning numbers sit at the top of `JfPlayer.cpp`: reach, swing time and field of view.

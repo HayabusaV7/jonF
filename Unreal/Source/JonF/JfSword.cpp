@@ -25,11 +25,11 @@
 #include "Sound/SoundBase.h"
 
 // how it feels. Seconds and cm
-static constexpr float JfReach = 200.f;								// from the eye to the end of a cut
-static constexpr float JfHoldFor = .35f, JfHoldStart = .11f;		// how long a click is held for a heavy attack, and when he starts to raise the sword
-static constexpr float JfFadeIn = .06f, JfChain = .09f;				// into an attack, and how soon after the hit the next one may start
-static constexpr float JfStopLight = .035f, JfStopHeavy = .085f;	// the moment everything stands still when a blade bites
-static constexpr float JfTip = 91.5f, JfStart = 7.f;				// the blade, from the hand
+static constexpr float JfReach = 200.f;							 // from the eye to the end of a cut
+static constexpr float JfHoldFor = .35f, JfHoldStart = .11f;	 // how long a click is held for a heavy attack, and when he starts to raise the sword
+static constexpr float JfFadeIn = .06f, JfChain = .09f;			 // into an attack, and how soon after the hit the next one may start
+static constexpr float JfStopLight = .035f, JfStopHeavy = .085f; // the moment everything stands still when a blade bites
+static constexpr float JfTip = 91.5f, JfStart = 7.f;			 // the blade, from the hand
 
 // ------------------------------------------------------------------------------------------------ paths
 FJfPose FJfPose::Mix(const FJfPose& A, const FJfPose& B, float K)
@@ -70,7 +70,8 @@ const FJfClip* JfMoves::Find(const FString& Name)
 				C.Hit = O->GetNumberField(TEXT("hit"));
 				C.Stick = O->GetNumberField(TEXT("stick"));
 				C.Fps = O->GetNumberField(TEXT("fps"));
-				const auto &P = O->GetArrayField(TEXT("p")), &Q = O->GetArrayField(TEXT("q")), &L = O->GetArrayField(TEXT("left")), &N = O->GetArrayField(TEXT("cam")), &W = O->GetArrayField(TEXT("two"));
+				const auto &P = O->GetArrayField(TEXT("p")), &Q = O->GetArrayField(TEXT("q")), &L = O->GetArrayField(TEXT("left")),
+						   &N = O->GetArrayField(TEXT("cam")), &W = O->GetArrayField(TEXT("two"));
 				auto Num = [](const TSharedPtr<FJsonValue>& V, int32 i) { return V->AsArray()[i]->AsNumber(); };
 				for (int32 i = 0; i < P.Num(); ++i)
 				{
@@ -106,7 +107,7 @@ void AJfPlayer::Sound(const TCHAR* Name, float Volume, float Spread)
 {
 	USoundBase* S = LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/JonF/Sounds/%s.%s"), Name, Name), nullptr, LOAD_Quiet | LOAD_NoWarn);
 	if (S) UGameplayStatics::PlaySound2D(this, S, Volume, FMath::FRandRange(1 - Spread, 1 + Spread));
-	UE_LOG(LogTemp, Display, TEXT("JonF sound %.3f %s %.2f"), GetWorld()->GetTimeSeconds(), Name, Volume);
+	UE_LOG(LogTemp, Display, TEXT("JonF sound %.3f %s %.2f"), GetWorld()->GetRealTimeSeconds(), Name, Volume);
 }
 void AJfPlayer::Start(const TCHAR* Name, float Roll)
 {
@@ -138,7 +139,8 @@ AJfFighter* AJfPlayer::Ahead(float Far, float Wide, float& Dist) const
 	{
 		if (!It->IsWhole()) continue;
 		const FVector D = (It->GetActorLocation() - O) * FVector(1, 1, 0);
-		const float L = D.Size(), A = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((D / FMath::Max(L, 1.f)) | F, -1., 1.))) - FMath::RadiansToDegrees(FMath::Atan2(18.f, L));
+		const float L = D.Size(), A = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((D / FMath::Max(L, 1.f)) | F, -1., 1.))) -
+									  FMath::RadiansToDegrees(FMath::Atan2(18.f, L));
 		if (L > Far || A > Least) continue;
 		FHitResult H;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(JfLunge), false, this);
@@ -157,7 +159,8 @@ FVector AJfPlayer::Lunge(float Far, float Stop, float Most, float Seconds)
 	AJfFighter* T = Ahead(Far, bAim ? 4.f : 16.f, L);
 	if (!T || L <= Stop || bFilm || !GetCharacterMovement()->IsMovingOnGround()) return FVector::ZeroVector;
 	const FVector D = ((T->GetActorLocation() - Eye->GetComponentLocation()) * FVector(1, 1, 0)).GetSafeNormal() * FMath::Min(L - Stop, Most);
-	const float Slow = GetWorldSettings()->GetEffectiveTimeDilation() * (bSlow && !bAim ? 1 / JfSlowSword : 1.f), T_ = FMath::Max(.01f, Seconds * Slow);
+	const float Slow = GetWorldSettings()->GetEffectiveTimeDilation() * (bSlow && !bAim ? 1 / JfSlowSword : 1.f),
+				T_ = FMath::Max(.01f, Seconds * Slow);
 	TSharedPtr<FRootMotionSource_ConstantForce> R = MakeShared<FRootMotionSource_ConstantForce>();
 	R->InstanceName = TEXT("Lunge");
 	R->AccumulateMode = ERootMotionAccumulateMode::Override;
@@ -179,7 +182,10 @@ void AJfPlayer::SwingAt(float Angle, bool bHeavy)
 	Held = -1;
 	bQueued = false;
 	const float Steep = FMath::Abs(FMath::FindDeltaAngleDegrees(SwingAngle, -90.f));
-	const TCHAR* Name = bHeavy ? TEXT("Heavy") : Steep < 36 ? TEXT("Light_Down") : FMath::Abs(SwingAngle) > 90 ? TEXT("Light_Fore") : TEXT("Light_Back");
+	const TCHAR* Name = bHeavy						  ? TEXT("Heavy")
+						: Steep < 36				  ? TEXT("Light_Down")
+						: FMath::Abs(SwingAngle) > 90 ? TEXT("Light_Fore")
+													  : TEXT("Light_Back");
 	const FJfClip* C = JfMoves::Find(Name);
 	Start(Name, C ? SwingAngle - C->Angle : 0);
 	const float Hit = C ? C->Hit : .2f;
@@ -228,21 +234,22 @@ void AJfPlayer::Land()
 		for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It)
 		{
 			FJfHit H;
-			if (FVector::Dist(It->GetActorLocation(), CutEye) < JfReach + 60 && It->Trace(CutEye, CutWay, H) && H.Distance < JfReach - 20 && (!Poor || H.Distance < Skin.Distance))
+			if (FVector::Dist(It->GetActorLocation(), CutEye) < JfReach + 60 && It->Trace(CutEye, CutWay, H) && H.Distance < JfReach - 20 &&
+				(!Poor || H.Distance < Skin.Distance))
 			{
 				Skin = H;
 				Poor = *It;
 			}
 		}
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It)
-		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), CutEye) < JfReach + 250) bCut |= It->Slash(CutEye, CutA, CutB, CutWay, JfReach, Blow == EBlow::Heavy);
+		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), CutEye) < JfReach + 250)
+			bCut |= It->Slash(CutEye, CutA, CutB, CutWay, JfReach, Blow == EBlow::Heavy);
 	if (Poor)
 	{
 		// the skin goes in first, then it gives way, and the body is pushed back
 		Poor->Ripple(Skin.At, CutWay * (1.6f + 1.6f * Skin.Soft), 7);
 		Poor->Shove(CutWay * 1.3);
-		Poor->Struck(Skin.At);
-		AJfSplash::At(Poor, Skin.At, -CutWay * 90 + FVector(0, 0, 40));
+		Poor->Wound(Skin.At, CutWay);
 		StickLeft = Clip ? Clip->Stick : 0;
 		Stuck = Poor;
 		StuckAt = Skin.At;
@@ -252,7 +259,8 @@ void AJfPlayer::Land()
 		for (TActorIterator<AJfFighter> It(GetWorld()); It && !bTouched; ++It)
 		{
 			FJfHit H;
-			bTouched = FVector::Dist(It->GetActorLocation(), CutEye) < JfReach && It->Trace(CutEye, (CutA + CutB).GetSafeNormal(), H) && H.Distance < JfReach;
+			bTouched = FVector::Dist(It->GetActorLocation(), CutEye) < JfReach && It->Trace(CutEye, (CutA + CutB).GetSafeNormal(), H) &&
+					   H.Distance < JfReach;
 		}
 	int32 Threads = 0;
 	for (TActorIterator<AJfRack> It(GetWorld()); It; ++It) Threads += It->Slash(CutEye, CutA, CutB, Blow == EBlow::Stab ? JfReach - 20 : JfReach);
@@ -263,7 +271,10 @@ void AJfPlayer::Land()
 		Drag = Blow == EBlow::Heavy ? .09f : .05f; // the blade works its way through
 		Kick += FVector(-.8f, FMath::FRandRange(-.5f, .5f), FMath::FRandRange(-.8f, .8f)) * (Blow == EBlow::Heavy ? 2.4f : 1.f);
 		Speed();
-		Sound(Blow == EBlow::Heavy ? TEXT("S_Sword_Hit_Heavy") : Blow == EBlow::Stab ? TEXT("S_Sword_Hit_Stab") : TEXT("S_Sword_Hit_Light"), .85f, .06f);
+		Sound(Blow == EBlow::Heavy	? TEXT("S_Sword_Hit_Heavy")
+			  : Blow == EBlow::Stab ? TEXT("S_Sword_Hit_Stab")
+									: TEXT("S_Sword_Hit_Light"),
+			  .85f, .06f);
 		return;
 	}
 	if (Threads) return;
@@ -275,7 +286,9 @@ void AJfPlayer::Land()
 	{
 		const FVector D = FMath::Lerp(CutA, CutB, i / 6.f).GetSafeNormal();
 		FHitResult H;
-		if (GetWorld()->LineTraceSingleByChannel(H, CutEye, CutEye + D * 138, ECC_Visibility, Q) && (!Near.bBlockingHit || H.Distance < Near.Distance)) Near = H;
+		if (GetWorld()->LineTraceSingleByChannel(H, CutEye, CutEye + D * 138, ECC_Visibility, Q) &&
+			(!Near.bBlockingHit || H.Distance < Near.Distance))
+			Near = H;
 	}
 	if (!Near.bBlockingHit) return;
 	AJfSplash::Sparks(this, Near.ImpactPoint + Near.ImpactNormal * 1.5, Near.ImpactNormal);
@@ -289,14 +302,16 @@ void AJfPlayer::MoveSword(float Real)
 {
 	const bool bOut = Tool == ETool::Sword || (Clip && Clip->Name == TEXT("Away"));
 	float Step = Real * (bSlow && !bAim ? GetWorldSettings()->GetEffectiveTimeDilation() * JfSlowSword : 1.f);
-	if (Freeze > 0) Step = Real * .06f;
+	if (Freeze > 0)
+		Step = Real * .06f;
 	else if (Drag > 0)
 	{
 		Drag -= Real;
 		Step *= .45f;
 	}
 	// a held click raises the sword
-	if (Held >= JfHoldStart && Tool == ETool::Sword && (!Clip || (bLanded && Clip->Name != TEXT("Charge") && ClipT > Clip->Hit + JfChain))) Start(TEXT("Charge"), 0);
+	if (Held >= JfHoldStart && Tool == ETool::Sword && (!Clip || (bLanded && Clip->Name != TEXT("Charge") && ClipT > Clip->Hit + JfChain)))
+		Start(TEXT("Charge"), 0);
 	FJfPose P = JfMoves::Find(TEXT("Idle")) ? JfMoves::Find(TEXT("Idle"))->Sample(0) : FJfPose();
 	if (Clip)
 	{
@@ -373,21 +388,30 @@ void AJfPlayer::MoveSword(float Real)
 	}
 	PoseNow = P;
 	// breath, steps, and the weight of the blade when he looks around
-	const float Busy = Clip ? .25f : 1.f, T = GetWorld()->GetTimeSeconds(), Walk = FMath::Clamp(GetVelocity().Size2D() / 420, 0., 1.) * (GetCharacterMovement()->IsMovingOnGround() ? 1 : .2f);
+	const float Busy = Clip ? .25f : 1.f, T = GetWorld()->GetTimeSeconds(),
+				Walk = FMath::Clamp(GetVelocity().Size2D() / 420, 0., 1.) * (GetCharacterMovement()->IsMovingOnGround() ? 1 : .2f);
 	StepT += Real * 2 * PI * 1.9f * FMath::Max(.0f, Walk);
 	Sway = FMath::Lerp(Sway, FVector2D(FMath::Clamp(Drift.X, -9., 9.), FMath::Clamp(Drift.Y, -9., 9.)), 1 - FMath::Exp(-Real * 11));
 	Fall = FMath::Lerp(Fall, FMath::Clamp((float)GetVelocity().Z / 420, -1.2f, 1.f), 1 - FMath::Exp(-Real * 9));
-	P.At += FVector(0, -Sway.X * .38, -Sway.Y * .30) + FVector(0, FMath::Sin(StepT * .5f) * 1.5f * Walk, -FMath::Abs(FMath::Cos(StepT * .5f)) * 1.3f * Walk + FMath::Sin(T * 1.7f) * .35f - Fall * 2.2f) * Busy;
-	P.Turn = FQuat(FVector(1, 0, 0), FMath::DegreesToRadians(-Sway.X * .9f + FMath::Sin(StepT * .5f) * 1.6f * Walk)) * FQuat(FVector(0, 1, 0), FMath::DegreesToRadians(Sway.Y * .7f + FMath::Sin(T * 1.7f + .6f) * .5f)) * P.Turn;
-	if (Clip && Clip->Name == TEXT("Charge") && ClipT > JfHoldFor) P.At += FVector(0, FMath::Sin(T * 47) * .16, FMath::Sin(T * 53 + 1) * .16); // ready to go
+	P.At += FVector(0, -Sway.X * .38, -Sway.Y * .30) +
+			FVector(0, FMath::Sin(StepT * .5f) * 1.5f * Walk,
+					-FMath::Abs(FMath::Cos(StepT * .5f)) * 1.3f * Walk + FMath::Sin(T * 1.7f) * .35f - Fall * 2.2f) *
+				Busy;
+	P.Turn = FQuat(FVector(1, 0, 0), FMath::DegreesToRadians(-Sway.X * .9f + FMath::Sin(StepT * .5f) * 1.6f * Walk)) *
+			 FQuat(FVector(0, 1, 0), FMath::DegreesToRadians(Sway.Y * .7f + FMath::Sin(T * 1.7f + .6f) * .5f)) * P.Turn;
+	if (Clip && Clip->Name == TEXT("Charge") && ClipT > JfHoldFor)
+		P.At += FVector(0, FMath::Sin(T * 47) * .16, FMath::Sin(T * 53 + 1) * .16); // ready to go
 	// close to a wall he pulls it in, so it never sticks in the stone
 	{
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(JfRoomForSword), false, this);
 		for (TActorIterator<AJfFighter> K(GetWorld()); K; ++K) Q.AddIgnoredActor(*K);
 		FHitResult H;
 		const FVector O = Eye->GetComponentLocation(), F = Eye->GetForwardVector();
-		const float Room = GetWorld()->SweepSingleByChannel(H, O, O + F * 100, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(9), Q) ? H.Distance : 100.f;
-		Tuck = FMath::Lerp(Tuck, bFilm || (Clip && Clip->Hit > 0 && !bLanded) ? 0.f : FMath::Clamp((88 - Room) / 50, 0.f, 1.f), 1 - FMath::Exp(-Real * 12));
+		const float Room = GetWorld()->SweepSingleByChannel(H, O, O + F * 100, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(9), Q)
+							   ? H.Distance
+							   : 100.f;
+		Tuck = FMath::Lerp(Tuck, bFilm || (Clip && Clip->Hit > 0 && !bLanded) ? 0.f : FMath::Clamp((88 - Room) / 50, 0.f, 1.f),
+						   1 - FMath::Exp(-Real * 12));
 		P.At += FVector(-15, 5, -5) * Tuck;
 		P.Turn = FQuat(FVector(0, 1, 0), FMath::DegreesToRadians(-34 * Tuck)) * P.Turn;
 	}
@@ -415,7 +439,8 @@ void AJfPlayer::MoveSword(float Real)
 	if (LockLeft > 0 && Lock.IsValid() && Controller && !bFilm)
 	{
 		LockLeft -= Real;
-		const float Off = FMath::FindDeltaAngleDegrees(GetControlRotation().Yaw, (Lock->GetActorLocation() - Eye->GetComponentLocation()).Rotation().Yaw);
+		const float Off =
+			FMath::FindDeltaAngleDegrees(GetControlRotation().Yaw, (Lock->GetActorLocation() - Eye->GetComponentLocation()).Rotation().Yaw);
 		if (FMath::Abs(Off) < 20) Controller->SetControlRotation(GetControlRotation() + FRotator(0, Off * FMath::Min(1.f, Real * 7), 0));
 	}
 	MoveTrail(Real, P);

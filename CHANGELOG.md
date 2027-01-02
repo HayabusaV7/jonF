@@ -2,6 +2,39 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.35: Combat, blood and deaths
+_2027-01-01_
+
+**Added**
+
+- 45 new lines for the Brawler, the Smith and the Scout: in a fight, when they are hurt, screams, dying, last words, and what they say when a friend falls.
+- They can be killed without being cut apart. A stab hurts: three in the body are deadly, one in the head or neck is enough.
+- Four acted deaths: to the knees and forward, onto the back, to the side, and sinking down where she stands. Where she was hit and how much room there is decides which one.
+- Bodies that were cut go down in four ways instead of one: both knees, one knee first, stiff like a plank, or staggering backward.
+- Blood splatters on floors, walls and furniture, runs down walls, spreads in pools under the fallen, and soaks clothes and skin around a wound.
+- Two new walks for everyone: an everyday walk and a runway walk. They pick one for every trip. Key J: both, only everyday, only runway.
+
+**Changed**
+
+- Blood is on from the start. Key B still turns it off, and the game remembers that.
+
+**Fixed**
+
+- Cut pieces no longer fall through the floor into the cellar.
+- Lines are no longer cut off by the short stop when the sword lands.
+
+**Notes for AI models**
+
+- Kinds fight, hit, scream, dying, last and fallen in Tools/<who>/voice.json. FJfVoice::Die says scream, dying and last one after the other, as far as the time allows.
+- AJfFighter::Wound and Die, 100 life. A light slash on bare skin costs about 16. R puts everybody back.
+- Clips Die_Knees, Die_Back, Die_Side, Die_Slump from Tools/anim/acts.py. The Scout has no Die_Back, because of the map tubes on her back.
+- FJfGait::EEnd in JfLife. Room() looks for a free way first, so nobody falls through a table.
+- AJfGore paints decals with M_JF_Blood_Stain, at most about 260, the oldest goes first. Blood on her is part of her own materials (WET in import_unreal.py), six wounds each. No measurable cost: 11.5 ms with it, 11.6 without.
+- Tools/anim/trace_walk.py measured both in reference videos and wrote gaits.json. FJfMind::PickStride. The old walks are gone.
+- UJfSettings::Made, so older saved settings switch over once.
+- Came with the cellar in 0.1.34. AJfPiece::Tick checks the way of her middle against the floor.
+- The voice clock uses real time now, not world time divided by its speed.
+
 ## 0.1.34: The whole house
 _2027-01-01_
 

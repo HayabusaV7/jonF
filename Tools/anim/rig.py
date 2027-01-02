@@ -14,10 +14,10 @@ def ik(a, tgt, l1, l2, pole): v = tgt-a; d = min(max(np.linalg.norm(v),abs(l1-l2
 # ---------------------------------------------------------------- a pose
 #   hip: shift x, y, z.  turn: body pitch (+ leans forward), yaw (+ to her left), tilt.  spine, head: the same on top.  breath: 0 to 1
 #   l/r: wrist, elbow direction, hand direction, palm direction (x counted outward), finger curl in degrees, in the chest's frame. lw/rw 1: in the room instead, -1: in the head's frame (a hand on her face)
-#   lf/rf: ankle x, y, z (x outward), toe-out, foot pitch. toe: pitch of the toes, left, right. knee: where knees point, lk/rk added per leg
+#   lf/rf: ankle x, y, z (x outward), toe-out, foot pitch. toe: pitch of the toes, left, right. froll: both feet tipped to her left, in degrees. knee: where knees point, lk/rk added per leg
 side = lambda x, y, z, e, h, p, c: [x,y,z,*e,*h,*p,c]
 HANG = lambda f=0., o=.300, c=22, b=.25: side(o-max(f,0)*.25,-.050-f,.905+abs(f)*.10+max(f,0)*b,(.6,.9,-.1),(.03-max(f,0)*.5,-.20-f*.9,-1),(-1,.25,0),c)          # an arm at her side, swung f meters to the front
-BASE = dict(hip=[0,0,-.006],turn=[0,0,0],spine=[0,0,0],head=[0,0,0],l=HANG(),r=HANG(),lw=[0],rw=[0],lf=[.105,.012,.0785,7,0],rf=[.105,.012,.0785,7,0],toe=[0,0],knee=[0,-1,0],lk=[0,0,0],rk=[0,0,0],tail=[0,0],wag=[.10],breath=[0])
+BASE = dict(hip=[0,0,-.006],turn=[0,0,0],spine=[0,0,0],head=[0,0,0],l=HANG(),r=HANG(),lw=[0],rw=[0],lf=[.105,.012,.0785,7,0],rf=[.105,.012,.0785,7,0],toe=[0,0],knee=[0,-1,0],lk=[0,0,0],rk=[0,0,0],froll=[0,0],tail=[0,0],wag=[.10],breath=[0])
 def make(base=None, **k): b = {a:np.array(v,float) for a, v in (base or BASE).items()}; b.update({a:np.array(v,float).ravel() for a, v in k.items()}); return b
 def mix(a, b, t): return {k:a[k]*(1-t)+b[k]*t for k in a}
 CALM = {"Pony":(1.9,.42,.30),"Back":(1.9,.42,.35),"Side":(2.2,.42,.34),"Tail":(1.5,.42,.42),"Hang":(1.7,.40,.40)}
@@ -40,7 +40,7 @@ class Actor:
                 m = np.array([sg,1,1.])
                 if bn == S+"UpLeg":                       # the knee is a true hinge: thigh and shin bend in one plane
                     l, f = ix[S+"Leg"], ix[S+"Foot"]; F = p[h+"f"]; yaw = R(Z,sg*rad(F[3])); pole = R(Z,.8*sg*rad(F[3])+.6*b)@(p["knee"]+p[h+"k"]*m); tg = F[:3]*m*az; l1, l2 = np.linalg.norm(H[l]-H[i]), np.linalg.norm(H[f]-H[l]); s.reach[h] = np.linalg.norm(tg-P[i])/(l1+l2); Kn, An = ik(P[i],tg,l1,l2,pole); N = unit(np.cross(unit(An-P[i]),pole)); n0 = lambda d: unit(np.cross(unit(d),-Y)); A_, E_ = H[l]-H[i], H[f]-H[l]
-                    D[i] = fr(Kn-P[i],N)@fr(A_,n0(A_)).T; st[S+"Leg"] = fr(An-Kn,N)@fr(E_,n0(E_)).T; st[S+"Foot"] = yaw@R(X,rad(F[4])); st[S+"ToeBase"] = yaw@R(X,rad(p["toe"][k]))
+                    D[i] = fr(Kn-P[i],N)@fr(A_,n0(A_)).T; st[S+"Leg"] = fr(An-Kn,N)@fr(E_,n0(E_)).T; roll = R(Y,rad(p["froll"][k])); st[S+"Foot"] = roll@yaw@R(X,rad(F[4])); st[S+"ToeBase"] = roll@yaw@R(X,rad(p["toe"][k]))
                 elif bn == S+"Shoulder":
                     c_ = ix["Spine2"]; A, E, W = ix[S+"Arm"], ix[S+"ForeArm"], ix[S+"Hand"]; q_ = p[h]; w = float(p[h+"w"][0]); hd_ = w < 0; w = abs(w); hh = ix["Head"]; C2 = s.look_at(D,P,loc,c_) if hd_ else None; l1, l2 = np.linalg.norm(H[E]-H[A]), np.linalg.norm(H[W]-H[E]); C = D[c_]; way = lambda v: (C@(v*m))*(1-w)+((C2[0]@(v*m)) if hd_ else v*m)*w; pole = C@(unit(q_[3:6])*m); tg = (P[c_]+C@(q_[:3]*m*K-H[c_]))*(1-w)+((C2[1]+C2[0]@(q_[:3]*m*K-H[hh])) if hd_ else q_[:3]*m*K)*w; tg = tg+(p["nudge"][k] if "nudge" in p else 0); A0 = P[c_]+C@(H[A]-H[c_]); el, wr = ik(A0,tg,l1,l2,pole); D[i] = C@SH.collar(C.T@unit(el-A0)*m,sg,True); A1 = P[i]+D[i]@(H[A]-H[i]); el, wr = ik(A1,tg,l1,l2,pole); up = H[E]-H[A]; fm = lambda d, u: HN.frame(d,u)
                     u_ = unit(wr-A1); d_ = unit(el-A1); p_ = unit(pole-u_*(pole@u_)); pl = p_*(d_@u_)-u_*(d_@p_); Da = fm(el-A1,pl)@fm(up,np.array([sg*.3,1.,0.])).T; Df = arc(Da@(H[W]-H[E]),wr-el)@Da; Dw, tw, ask = s.hand[S].aim(Df,way(unit(q_[6:9])),way(unit(q_[9:12]))); st.update({S+"Arm":Da,S+"ForeArm":Df,S+"Hand":Dw,S+"ForeArmTwist1":s.hand[S].twist(Df,tw,1),S+"ForeArmTwist2":s.hand[S].twist(Df,tw,2)}); s.reach[h+"a"] = np.linalg.norm(tg-A1)/(l1+l2); s.ask = dict(getattr(s,"ask",{}),**{h:ask})

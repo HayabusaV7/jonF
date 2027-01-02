@@ -9,3 +9,5 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2027-01-01: Every character keeps her voice: the id is in `Tools/<who>/voice.json`. New line: add it there, record, cut, run `Tools/unreal/import_voices.py`. No code needed unless it is a new kind.
 - 2027-01-01: Films run without sound. `Tools/audio/mix.py` puts the voices under them from the log lines `JonF says`.
 - 2027-01-01: Recordings made on the free plan may not be sold. Record again, or check the terms, on a paid plan before Steam.
+- 2027-01-01: Cries are written as sounds with a hint in brackets, such as [screams]. voices.py gives them an open mouth.
+- 2027-01-01: import_voices.py only needs the new recordings in the folder. Lines that are already in the project stay.

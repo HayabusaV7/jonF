@@ -60,7 +60,10 @@ public:
 	bool Acting() const { return Now != nullptr; }
 	/** On or off for everyone. Key M. */
 	static bool bOn;
+	/** Which walk they use: 0 both, 1 the everyday walk, 2 the runway walk. Key J. */
+	static int32 Gait;
 	const FString& Doing() const;
+	const FJfMove* Find(const FString& Name) const;
 
 private:
 	enum class EState : uint8
@@ -86,7 +89,7 @@ private:
 	FVector Home = FVector::ZeroVector;
 	FRandomStream Dice;
 
-	const FJfMove* Find(const FString& Name) const;
+	void PickStride();
 	void Begin(const FJfMove& M, float InStay);
 	void End();
 	void Choose();

@@ -17,7 +17,7 @@ def mouths(word):
         elif o and o[-1][0] == m[0]: o[-1][1] += m[1]*.6
         else: o.append([m[0],m[1]])
     return o or [["E",1.]]
-LOUD = {"laugh":"Open","yawn":"Open","gasp":"O","sigh":"O","giggle":"E","chuckle":"E","groan":"O","exhale":"U","grunt":"A"}
+LOUD = {"laugh":"Open","yawn":"Open","gasp":"O","sigh":"O","giggle":"E","chuckle":"E","groan":"O","exhale":"U","grunt":"A","scream":"Open","cries out":"Open","cry of":"Open"}
 def track(words, t0, end):
     """[second from the start of the line, mouth]"""
     o = []; put = lambda t, m: o.append([round(max(t,0),3),m]) if not o or o[-1][1] != m else None; last = 0.

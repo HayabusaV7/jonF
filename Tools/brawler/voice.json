@@ -114,6 +114,66 @@
   {
    "id": "answer_Scout",
    "say": "[laughs] Worse than me? Right. Take me there."
+  },
+  {
+   "id": "hit_1",
+   "say": "[grunts in pain] Agh! [laughs] Okay. Okay, that one counted."
+  },
+  {
+   "id": "hit_2",
+   "say": "[pained] Ow! Right in the good side!"
+  },
+  {
+   "id": "hit_3",
+   "say": "[growls] Is that it? My nan hits harder."
+  },
+  {
+   "id": "fight_1",
+   "say": "[fired up] Come on then! Best of three!"
+  },
+  {
+   "id": "fight_2",
+   "say": "[laughs] Oh, NOW it's a party!"
+  },
+  {
+   "id": "fight_3",
+   "say": "[shouting] Put it up! I want a proper go!"
+  },
+  {
+   "id": "scream_1",
+   "say": "[screams in shock] AAAGH!"
+  },
+  {
+   "id": "scream_2",
+   "say": "[sharp cry of pain] Gah! No!"
+  },
+  {
+   "id": "dying_1",
+   "say": "[weakly] No... no, wait... I never lose..."
+  },
+  {
+   "id": "dying_2",
+   "say": "[gasping] Ha... you actually... got me..."
+  },
+  {
+   "id": "dying_3",
+   "say": "[breathless] Ref... that's... time out, yeah?"
+  },
+  {
+   "id": "last_1",
+   "say": "[whispers weakly] Tell 'em... I won..."
+  },
+  {
+   "id": "last_2",
+   "say": "[fading] Worth it..."
+  },
+  {
+   "id": "fallen_1",
+   "say": "[screams in rage] NO! You are DEAD, you hear me?"
+  },
+  {
+   "id": "fallen_2",
+   "say": "[voice breaking] Get up. Come on, get UP!"
   }
  ]
 }
