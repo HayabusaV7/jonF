@@ -1,0 +1,15 @@
+{
+ "notice": [["Smile", 1.6], ["Calm", 0.8]],
+ "close": [["Wink", 1.1], ["Smile", 1.4]],
+ "swing": [["Surprised", 0.4], ["Wary", 1.0]],
+ "clothes": [["Surprised", 0.6], ["Wary", 1.2], ["Angry", 2.0]],
+ "touch": [["Surprised", 0.5], ["Wary", 0.8], ["Smile", 1.4]],
+ "ball": [["Surprised", 0.4], ["Happy", 1.4]],
+ "ball_face": [["Pain", 0.7], ["Angry", 2.2]],
+ "friend": [["Surprised", 0.7], ["Sad", 1.2], ["Angry", 2.2]],
+ "hop": [["Happy", 6.0]],
+ "stretch": [["Relaxed", 2.0], ["Smile", 2.4]],
+ "bored": [["Bored", 1.8], ["Wink", 1.2]],
+ "back": [["Wink", 1.1], ["Smile", 1.2]],
+ "lines": ["I saw you coming. Three days ago.", "The stars say you owe me a drink.", "Your future? It costs extra to change it.", "Careful. These horns are not for show."]
+}

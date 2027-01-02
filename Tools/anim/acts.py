@@ -247,8 +247,9 @@ def rest(A, c, t, hands="lr", gap=.004, parts=("Pants",)):
     return {h:p[h].copy() for h in hands}
 def drop(A, c, t, hip, n=6, down="seat", z=0.):
     """How high the hips are when knee, seat or belly rests on z at second t."""
-    i = A.parts.index("Pants_D0") if "Pants_D0" in A.parts else next(i for i, q in enumerate(A.parts) if q.startswith("Pants")); v0 = A.D0[f"{i}_v"]; knee = A.H[A.ix["LeftLeg"]][2]; K = A.K; m = {"knee":np.abs(v0[:,2]-knee) < .10*K,"seat":v0[:,2] > knee+.18*K,"belly":v0[:,2] > knee+.10*K}[down]; off = {"knee":.001,"seat":-.018,"belly":-.008}[down]
-    for _ in range(n): p = c.at(t); c.done = False; p["hip"] = np.array(hip,float); A.solve(p); hip[2] += (off+z-A.points(i)[m][:,2].min())/K
+    knee = A.H[A.ix["LeftLeg"]][2]; K = A.K; inside = {"knee":lambda v: np.abs(v[:,2]-knee) < .10*K,"seat":lambda v: v[:,2] > knee+.18*K,"belly":lambda v: v[:,2] > knee+.10*K}[down]; off = {"knee":.001,"seat":-.018,"belly":-.008}[down]
+    legs = [(i,inside(A.D0[f"{i}_v"])) for i, q in enumerate(A.parts) if (q.startswith(("Pants","Skirt")) and "Strap" not in q) or (down == "knee" and q.startswith("Boot_"))]; legs = [q for q in legs if q[1].any()]           # what is around her knees: trousers, or the tops of long boots
+    for _ in range(n): p = c.at(t); c.done = False; p["hip"] = np.array(hip,float); A.solve(p); hip[2] += (off+z-min(A.points(i)[m][:,2].min() for i, m in legs))/K
     return hip
 def sit(A, name, e, faces, tip, long=5.0):
     """Down onto the floor behind her: a hand on the knee, a hand on the floor, then she settles. And up again the same way."""
@@ -361,7 +362,7 @@ def die_slump(A):
     for t in (S,3.1,3.3,3.6,4.1,4.4): c.key(t,hip=eh)
     return limp_tail(c,1.6,S,-8,24)
 EVERY = [idle,walk,strut,hobble,hurt,floor_hurt,yawn,look,wave,scratch,cross,chat,laugh,shift,warm,sit_cross,sit_knee,kneel,crawl,stool,die_knees,die_back,die_side,die_slump]; OWN = {"Brawler":[boxing],"Smith":[brow],"Scout":[shade]}
-NOT = {"Seer":("sit_cross","sit_knee","die_back"),"Scout":("sit_cross","sit_knee","die_back")}                    # her cape has no bones yet and would sink into the floor
+NOT = {"Singer":("sit_cross","sit_knee"),"Seer":("sit_cross","sit_knee","die_back"),"Scout":("sit_cross","sit_knee","die_back")}                    # her cape has no bones yet and would sink into the floor
 # how often she picks what, 1 is normal. Her own habit, and what fits her temper, comes more often
 LIKES = {"Singer":dict(Strut=1.8,Laugh=1.5,Chat=1.6,Wave=1.4,Yawn=1.,CrossArms=.5,CheckFloor=.3),"Seer":dict(Strut=1.6,Chat=1.6,Laugh=1.3,LookAround=1.3,Wave=1.2,CrossArms=.9,Yawn=.6,CheckFloor=.3),"Brawler":dict(ShadowBox=2.2,Laugh=1.5,CrossArms=1.3,SitKnee=1.2,Yawn=1,Kneel=.4,CheckFloor=.3,Wave=1.2),"Smith":dict(WipeBrow=2.,CrossArms=1.8,Laugh=.5,Chat=.7,WarmHands=1.5,Yawn=1.1,CheckFloor=.5,Wave=.5),"Scout":dict(ShadeEyes=2.,LookAround=1.8,CheckFloor=1.,Kneel=1.,Chat=1.2,ScratchHead=1.2,CrossArms=.6)}
 def clips(A, only=None): L = [f(A) for f in EVERY+OWN.get(A.name,[]) if (not only or f.__name__ in only) and f.__name__ not in NOT.get(A.name,())]; return {c.name:c for c in L}

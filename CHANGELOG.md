@@ -2,6 +2,30 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.37: Two visitors from far away
+_2027-01-02_
+
+**Added**
+
+- The Singer: a deep-sea alien with violet skin, fin ears and jelly tendrils for hair. She sings in the tavern.
+- The Seer: a star-born alien with indigo skin full of stars, four horns, a tail and hair that ends in fire. She tells fortunes and sells stolen goods.
+- Both have their own voices: 75 lines. They greet you, joke, argue with the others, and answer the Brawler, the Smith and the Scout.
+- Both live in the tavern: they walk, sit, wave, laugh, yawn, get hurt and die like the rest. The Singer loves her runway walk.
+- The Smith's new lines for being hurt and being touched.
+
+**Changed**
+
+- Blue and violet skin keeps its color under warm lamps.
+
+**Notes for AI models**
+
+- Tools/singer. 115 parts, 112,677 triangles drawn. Glow in the fins.
+- Tools/seer. Her feet are sculpted in heels, see step in Tools/anim/rig.py.
+- Tools/singer/voice.json and Tools/seer/voice.json. New answers answer_Seer and answer_Singer for the others.
+- 20 or 21 clips each from Tools/anim/acts.py. FJfMind::PickStride. Start places in import_tavern.py.
+- Kinds hurt, pat, shy, pull, tickle, answer_Singer.
+- TONE and the parameter Tone in import_unreal.py. Only changes what is more blue than red and green.
+
 ## 0.1.36: A hand that can touch, wounds that stay open
 _2027-01-02_
 

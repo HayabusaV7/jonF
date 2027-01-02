@@ -5,6 +5,7 @@
 #include "JfFighter.h"
 #include "JfGarment.h"
 #include "JfMind.h"
+#include "JfVoice.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "JfRack.h"
 #include "Camera/CameraComponent.h"
@@ -26,7 +27,7 @@ void AJfGameMode::Arena(const FString& Kind)
 	APlayerController* C = UGameplayStatics::GetPlayerController(this, 0);
 	if (!P || !C) return;
 	static constexpr int32 Warm = 120;
-	const bool bNew = Kind == TEXT("touch") || Kind == TEXT("wound");
+	const bool bNew = Kind == TEXT("touch") || Kind == TEXT("wound") || Kind == TEXT("meet");
 	const int32 Rate = bNew ? 30 : 60;
 	struct FStep
 	{
@@ -46,6 +47,13 @@ void AJfGameMode::Arena(const FString& Kind)
 		FVector Oa, Ob;
 		float Rubs;
 	};
+	struct FTurn // the camera goes round somebody
+	{
+		float From, To;
+		AJfFighter* On;
+		float A, B, Far0, Far1, Up0, Up1;
+	};
+	static TArray<FTurn> R;
 	static TArray<FAim> G;
 	static AJfFighter* Watch = nullptr;
 	static float Ground = 0, Low = 0;
@@ -128,7 +136,59 @@ void AJfGameMode::Arena(const FString& Kind)
 				t += Seconds;
 			};
 			const FVector Off(40, 16, -16);
-			if (Kind == TEXT("touch"))
+			if (Kind == TEXT("meet")) // the new ones: once round her, her face, a word, and her walk
+			{
+				FString Only;
+				FParse::Value(FCommandLine::Get(), TEXT("JfWho="), Only);
+				for (const TCHAR* N : {TEXT("Singer"), TEXT("Seer")})
+				{
+					AJfFighter* F = Who.FindRef(N);
+					if (!F || (!Only.IsEmpty() && Only != N)) continue;
+					auto Round = [&](float Seconds, float A, float B, float Far0, float Far1, float Up0, float Up1)
+					{
+						R.Add({t, t + Seconds, F, A, B, Far0, Far1, Up0, Up1});
+						t += Seconds;
+					};
+					Add(0,
+						[=]
+						{
+							Bring(N);
+							Face(N, 200, 0, 0);
+							P->UseBall();
+							P->bFilm = true;
+							P->SetActorEnableCollision(false);
+						});
+					Round(1.2f, -20, -20, 205, 205, -2, -2);
+					Round(7, -20, 340, 205, 205, -2, -2);
+					Add(0,
+						[=]
+						{
+							if (F->Voice) F->Voice->Speak(TEXT("talk"), true, .6f);
+						});
+					Round(3.2f, 20, -14, 86, 80, 60, 62);
+					Add(0,
+						[=]
+						{
+							if (F->Voice) F->Voice->Speak(TEXT("notice"), true, .5f);
+						});
+					Round(3.2f, -14, 24, 80, 92, 62, 50);
+					Add(0,
+						[=]
+						{
+							if (!F->Mind) return; // she has no clips yet
+							FJfMind::bOn = true;
+							F->Mind->Gait = 2;
+							for (int32 a = 0; a < 24; ++a)
+								if (F->Mind->GoTo(F->GetActorLocation() +
+												  FRotator(0, F->GetActorRotation().Yaw + (a % 2 ? -1 : 1) * (60 + (a % 12) * 9), 0).Vector() *
+													  (a < 12 ? 330 : 220)))
+									break;
+							Watch = F;
+						});
+					t += 6.5f;
+				}
+			}
+			else if (Kind == TEXT("touch"))
 			{
 				Add(0,
 					[=]
@@ -363,6 +423,19 @@ void AJfGameMode::Arena(const FString& Kind)
 			auto Spot = [&](FName Bone, const FVector& O) { return M.On->Body->GetBoneLocation(Bone) + T_.TransformVector(FVector(O.X, -O.Y, O.Z)); };
 			const FVector Q = Eyes.InverseTransformPosition(FMath::Lerp(Spot(M.A, M.Oa), Spot(M.B, M.Ob), a));
 			P->HandAt = FMath::Lerp(P->HandAt, Q, M.Rubs > 0 ? .5 : .22);
+		}
+	for (const FTurn& M : R)
+		if (Now >= M.From && Now < M.To)
+		{
+			const float u = FMath::SmoothStep(0.f, 1.f, (Now - M.From) / (M.To - M.From));
+			const FVector Mid = M.On->GetActorLocation() + FVector(0, 0, FMath::Lerp(M.Up0, M.Up1, u)),
+						  W = Mid +
+							  M.On->GetActorForwardVector().RotateAngleAxis(FMath::Lerp(M.A, M.B, u), FVector::UpVector) *
+								  FMath::Lerp(M.Far0, M.Far1, u) +
+							  FVector(0, 0, 8);
+			P->GetMovementComponent()->StopMovementImmediately();
+			P->SetActorLocation(W - (Eyes.GetLocation() - P->GetActorLocation()));
+			C->SetControlRotation((Mid - W).Rotation());
 		}
 	if (Watch)
 	{

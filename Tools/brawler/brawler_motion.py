@@ -21,7 +21,7 @@ def track(f, keys):
     for (a, x), (b, y) in zip(keys,keys[1:]):
         if f <= b: t = ease((f-a)/(b-a)); return np.array(x,float)*(1-t)+np.array(y,float)*t
     return np.array(keys[-1][1],float)
-OWN_SPRING = {"Scout":{"Bust":(3.6,.30,.015),"Glute":(4.4,.38,.008)},"Brawler":{"Side":(2.6,.40,.34),"Pony":(2.0,.38,.27),"Ear":(4.2,.28,.30)}}          # a character whose soft parts move less, or more, than the usual
+OWN_SPRING = {"Scout":{"Bust":(3.6,.30,.015),"Glute":(4.4,.38,.008)},"Brawler":{"Side":(2.6,.40,.34),"Pony":(2.0,.38,.27),"Ear":(4.2,.28,.30)},"Singer":{"Side":(2.4,.40,.26),"Pony":(1.9,.36,.28),"Ear":(4.4,.30,.22)}}          # a character whose soft parts move less, or more, than the usual
 HOPS = (66, 108); END = 240
 def body_state(f):   # hips up/down, sideways, turn, lean, spine turn, height off the ground
     z = .006*math.sin(f/30*2*math.pi*.5)-.012; x = .022*math.sin(f/60*2*math.pi*.5+.6); yaw = .06*math.sin(f/60*2*math.pi*.5); lean = .02; tw = 0.; air = 0.; arms = 0.
@@ -38,6 +38,8 @@ POSE = {      # wrist target, elbow direction, hand direction, palm direction, f
  "Tester":(((.335,-.020,.905),(.7,.9,0),(.06,-.15,-1.),(-1.,.15,0),.30),((.335,-.020,.905),(.7,.9,0),(.06,-.15,-1.),(-1.,.15,0),.30)),
  "Smith":(((.247,-.020,1.033),(1,.70,.15),(-.35,-.87,-.30),(-1.02,.10,.20),.40),((.345,-.040,.930),(.7,1.,-.1),(.09,-.17,-1.),(-1.,.30,0),.42)),
  "Scout":(((.268,-.055,.880),(.7,1.,0),(.04,-.18,-1.),(-1.,.28,0),.32),((.249,-.017,.975),(1,.70,.1),(-.49,-1.06,-.47),(-1.21,.23,-.14),.36)),
+ "Seer":(((.252,-.020,.985),(1,.70,.1),(-.49,-1.06,-.47),(-1.21,.23,-.14),.36),((.335,-.050,.900),(.7,1.,0),(.04,-.18,-1.),(-1.,.28,0),.30)),
+ "Singer":(((.252,-.014,.985),(1,.70,.1),(-.49,-1.06,-.47),(-1.21,.23,-.14),.36),((.292,-.060,.872),(.7,1.,0),(.04,-.18,-1.),(-1.,.28,0),.30)),
  "Ranger":(((.300,-.045,.915),(.5,1.,0),(.04,-.18,-1.),(-1.,.28,0),.35),((.215,-.010,.955),(1,.70,.1),(-.30,-.85,-.42),(-.93,.30,.05),.40))}
 class Stretch:
     """Arms out to the side, up overhead, hold, down in front, back to idle. 150 frames, and it ends exactly where it starts. Put one in MOVE before calling simulate.
@@ -54,6 +56,9 @@ class Stretch:
 STRETCH = {"Brawler":dict(top=(136,134),turn=((6,6),(-6,-6),(84,84))),                                                    # her big ears and side hair stop the arms here
            "Smith":dict(top=(120,140),turn=((12,6),(60,6),(84,84)),rise=.75,lean=(14,0,0),block=(("LeftArm",(.17,.02,1.44),.125),))}       # the left shoulder armor would push into her hair, so that arm goes up more in front and her head tips away
 STRETCH["Scout"] = dict(top=(138,138),turn=((6,6),(0,0),(84,84)))                                                            # side locks and hood edge stop the arms here
+STRETCH["Seer"] = dict(top=(128,128),turn=((6,6),(0,0),(84,84)))                                                             # horns and ears stop the arms here
+OWN_SPRING["Seer"] = {"Bust":(2.6,.28,.030),"Back":(1.7,.42,.30),"Side":(2.2,.42,.28),"Tail":(1.5,.40,.40)}              # a full chest moves slower, and long hair needs more damping
+STRETCH["Singer"] = dict(top=(138,126),turn=((6,6),(0,14),(84,84)),lean=(4,0,0))                                         # long fin ears and the shell plate on her right shoulder stop the arms here
 MOVE = None                                                # a Stretch, or None for the hops
 def mix(A, B, k):
     """Part of the way from one turn to another."""

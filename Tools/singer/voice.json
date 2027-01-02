@@ -1,0 +1,155 @@
+{
+ "name": "Jackie - Sultry, sassy,& Soulful",
+ "voice_id": "PhMfR7GeFidQPO3z2YAq",
+ "about": "The voice of the tavern. She came up from the deep sea with nothing but songs and a very good dress. Warm, teasing and impossible to embarrass, until somebody manages it. Calls people darling and sugar.",
+ "lines": [
+  {
+   "id": "talk_1",
+   "say": "[warm] Sit, darling. The next one's about you."
+  },
+  {
+   "id": "talk_2",
+   "say": "[teasing] I sang a storm to sleep once. You should be easy."
+  },
+  {
+   "id": "talk_3",
+   "say": "[amused] They come for the ale. They stay for me."
+  },
+  {
+   "id": "notice_1",
+   "say": "[delighted] Well, hello, handsome trouble."
+  },
+  {
+   "id": "notice_2",
+   "say": "[playful] You missed my best number. I'll forgive you."
+  },
+  {
+   "id": "close_1",
+   "say": "[amused] Any closer and I charge for the seat."
+  },
+  {
+   "id": "swing_1",
+   "say": "[unimpressed] Wrong rhythm, sugar."
+  },
+  {
+   "id": "clothes_1",
+   "say": "[gasps] This was SILK!"
+  },
+  {
+   "id": "touch_1",
+   "say": "[warning] Look, listen, hands down."
+  },
+  {
+   "id": "ball_1",
+   "say": "[laughs] They usually throw flowers."
+  },
+  {
+   "id": "friend_1",
+   "say": "[angry] Not in my house!"
+  },
+  {
+   "id": "hop_1",
+   "say": "[excited] Whoo! Two, three, four!"
+  },
+  {
+   "id": "bored_1",
+   "say": "[hums softly] Mmm... quiet crowd tonight."
+  },
+  {
+   "id": "back_1",
+   "say": "[proud] And that, darlings, is an encore."
+  },
+  {
+   "id": "Yawn_1",
+   "say": "[yawns] Mmm. Nobody sees me before noon."
+  },
+  {
+   "id": "Laugh_1",
+   "say": "[laughs warmly] Oh, you're terrible!"
+  },
+  {
+   "id": "SitStool_1",
+   "say": "[sighs happily] My feet thank you."
+  },
+  {
+   "id": "WarmHands_1",
+   "say": "[content] Mmm. You don't get this at the bottom of the sea."
+  },
+  {
+   "id": "ask_Smith",
+   "say": "[teasing] Smith, honey, which of my songs do you like best?"
+  },
+  {
+   "id": "ask_Seer",
+   "say": "[playful] Seer! Will I be famous?"
+  },
+  {
+   "id": "hit_1",
+   "say": "[cries out in pain] Ah! Not the ribs, I need those!"
+  },
+  {
+   "id": "hit_2",
+   "say": "[pained] Ow! Everyone's a critic."
+  },
+  {
+   "id": "fight_1",
+   "say": "[confident] Fine. Let's dance."
+  },
+  {
+   "id": "fight_2",
+   "say": "[angry] Show's over, sugar."
+  },
+  {
+   "id": "scream_1",
+   "say": "[screams] AAAH!"
+  },
+  {
+   "id": "dying_1",
+   "say": "[weakly] The lights... who dimmed... the lights..."
+  },
+  {
+   "id": "dying_2",
+   "say": "[gasping] No... I had... one more song..."
+  },
+  {
+   "id": "last_1",
+   "say": "[whispers] Take it... from the top..."
+  },
+  {
+   "id": "fallen_1",
+   "say": "[horrified] No! No, no, darling, get up!"
+  },
+  {
+   "id": "hurt_1",
+   "say": "[breathing hard] The show... goes on."
+  },
+  {
+   "id": "hurt_2",
+   "say": "[pained] I've bled for art before."
+  },
+  {
+   "id": "pat_1",
+   "say": "[purrs happily] Mmm. Well, aren't you sweet."
+  },
+  {
+   "id": "pat_2",
+   "say": "[flustered laugh] Careful, I'll start glowing."
+  },
+  {
+   "id": "shy_1",
+   "say": "[gasps] Oh! [flustered] Buy a ticket first!"
+  },
+  {
+   "id": "shy_2",
+   "say": "[angry] That's enough! Out of my front row!"
+  },
+  {
+   "id": "pull_1",
+   "say": "[yelps] Ow! Those are NOT ribbons!"
+  },
+  {
+   "id": "tickle_1",
+   "say": "[giggles] Stop! I'll lose my breath!"
+  }
+ ]
+}

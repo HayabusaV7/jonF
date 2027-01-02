@@ -10,7 +10,7 @@ for o in bpy.context.scene.objects:
     i = ((p[:,1]-Y0)/S).astype(int); j = ((p[:,0]-X0)/S).astype(int); ok = (i >= 0)&(i < N[0])&(j >= 0)&(j < N[1]); G[i[ok],j[ok]] = True
 yy, xx = np.nonzero(G); from scipy.ndimage import distance_transform_edt as edt; D = edt(~G)*S; far = lambda x, y: D[min(max(int((y-Y0)/S),0),N[0]-1),min(max(int((x-X0)/S),0),N[1]-1)]
 clear = lambda a, b, r: all(far(*(np.array(a)+(np.array(b)-a)*u)) > r for u in np.linspace(0,1,max(2,int(math.dist(a,b)/.03))))
-START = [(2.15,.35),(.98,2.45),(1.02,-2.72)]; pts = []; r = np.random.default_rng(7); known = np.array([(s[0],s[1]) for s in J["spots"]]+START); lo, hi = known.min(0)-.6, known.max(0)+.6
+START = [(2.15,.35),(.98,2.45),(1.02,-2.72),(-1.20,.72),(-2.00,-3.10)]; pts = []; r = np.random.default_rng(7); known = np.array([(s[0],s[1]) for s in J["spots"]]+START); lo, hi = known.min(0)-.6, known.max(0)+.6
 for _ in range(400):
     p = lo+(hi-lo)*r.random(2)
     if len(pts) < 40 and far(*p) > .30 and all(math.dist(p,q) > .7 for q in pts): pts.append(tuple(p))

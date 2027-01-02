@@ -15,7 +15,7 @@ npz, out = sys.argv[1:3]; os.makedirs(out,exist_ok=True); bpy.ops.wm.read_factor
 rig, col = mb.build(npz,sc,0,False); D, M = C.load(npz); WHO = M["name"]; mm.ATT = 1. if WHO == "Brawler" else -1.; act = mm.apply(rig,WHO); FIG = AK.Figure(npz); NAMES = [b[0] for b in M["bones"]]
 for o in list(col.objects):
     if o.type == "MESH": bpy.data.objects.remove(o)
-SLOT = ["Skin","Face","Cloth","Hair","Metal","Glow","Mask","Hidden"]; KIND = lambda k: "Face" if k == "Face" else "Hair" if k.startswith("Hair") else "Skin" if k in ("Skin","EarIn") else "Glow" if k == "Glow" else "Metal" if k in ("Brass","Steel","Plate","Iron") else "Cloth"
+SLOT = ["Skin","Face","Cloth","Hair","Metal","Glow","Mask","Hidden"]; KIND = lambda k: "Face" if k == "Face" else "Hair" if k.startswith("Hair") else "Skin" if k in ("Skin","EarIn") or k.startswith("Skin") else "Glow" if k == "Glow" else "Metal" if k in ("Brass","Steel","Plate","Iron") else "Cloth"
 sc.frame_set(20); bpy.context.view_layer.update(); P, SK, _ = C.posed(D,M,rig); NM = [p["name"] for p in P]; body = [i for i in range(len(P)) if S.surf(P[i]) == "Body"]
 # ---------------------------------------------------------------- one texture sheet
 EXTRA = extras.load(D,M); tex = {k:D["T_"+k] for k in M["tex"]+[k for k in ("Fray","Bone") if EXTRA and "T_"+k in D]}; up = lambda q: -(-q//8)*8

@@ -95,7 +95,7 @@ TSharedPtr<FJfMind> FJfMind::Make(AJfFighter& Me)
 		if (FParse::Param(Line, K)) return nullptr;
 	if (FParse::Value(Line, TEXT("JfFilm="), S)) return nullptr;
 	if (FParse::Value(Line, TEXT("JfTour="), S) && S != TEXT("life") && S != TEXT("mind") && S != TEXT("walk") && S != TEXT("fight") &&
-		S != TEXT("gaits") && S != TEXT("touch") && S != TEXT("wound"))
+		S != TEXT("gaits") && S != TEXT("touch") && S != TEXT("wound") && S != TEXT("meet"))
 		return nullptr;
 	TSharedPtr<FJfMind> O = MakeShared<FJfMind>();
 	O->Me = &Me;
@@ -117,7 +117,7 @@ const FJfMove* FJfMind::Find(const FString& Name) const
 void FJfMind::PickStride()
 {
 	const FJfMove *W = Find(TEXT("Walk")), *R = Find(TEXT("Strut"));
-	const float Show = Me->Who == TEXT("Brawler") ? .55f : Me->Who == TEXT("Smith") ? .25f : .40f;
+	const float Show = Me->Who == TEXT("Brawler") ? .55f : Me->Who == TEXT("Smith") ? .25f : Me->Who == TEXT("Singer") ? .75f : .40f;
 	if (const FJfMove* L = Find(TEXT("Limp")); L && Me->Hurt())
 	{
 		Stride = L;

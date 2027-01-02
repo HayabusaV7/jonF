@@ -2,6 +2,43 @@
   "game": "Jon F",
   "entries": [
     {
+      "version": "0.1.37",
+      "date": "2027-01-02",
+      "title": "Two visitors from far away",
+      "changes": [
+        {
+          "type": "added",
+          "text": "The Singer: a deep-sea alien with violet skin, fin ears and jelly tendrils for hair. She sings in the tavern.",
+          "for_ai": "Tools/singer. 115 parts, 112,677 triangles drawn. Glow in the fins."
+        },
+        {
+          "type": "added",
+          "text": "The Seer: a star-born alien with indigo skin full of stars, four horns, a tail and hair that ends in fire. She tells fortunes and sells stolen goods.",
+          "for_ai": "Tools/seer. Her feet are sculpted in heels, see step in Tools/anim/rig.py."
+        },
+        {
+          "type": "added",
+          "text": "Both have their own voices: 75 lines. They greet you, joke, argue with the others, and answer the Brawler, the Smith and the Scout.",
+          "for_ai": "Tools/singer/voice.json and Tools/seer/voice.json. New answers answer_Seer and answer_Singer for the others."
+        },
+        {
+          "type": "added",
+          "text": "Both live in the tavern: they walk, sit, wave, laugh, yawn, get hurt and die like the rest. The Singer loves her runway walk.",
+          "for_ai": "20 or 21 clips each from Tools/anim/acts.py. FJfMind::PickStride. Start places in import_tavern.py."
+        },
+        {
+          "type": "added",
+          "text": "The Smith's new lines for being hurt and being touched.",
+          "for_ai": "Kinds hurt, pat, shy, pull, tickle, answer_Singer."
+        },
+        {
+          "type": "changed",
+          "text": "Blue and violet skin keeps its color under warm lamps.",
+          "for_ai": "TONE and the parameter Tone in import_unreal.py. Only changes what is more blue than red and green."
+        }
+      ]
+    },
+    {
       "version": "0.1.36",
       "date": "2027-01-02",
       "title": "A hand that can touch, wounds that stay open",

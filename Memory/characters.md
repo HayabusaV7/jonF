@@ -93,3 +93,5 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-31: After a rebuild, compare every part with the approved file. Only the parts of the edit may differ.
 - 2027-01-02: A lost tail or ear must not count as a body that came apart, or trousers open all the way round and underwear goes with it.
 - 2027-01-02: Check that underwear is in the mesh before any cut test: the log line "underwear of" counts it. A mesh without it means another version of the character is switched on. Use -JfClean.
+- 2027-01-02: Violet skin turns grey-white under the tavern's warm lamps. Give such a character a TONE in import_unreal.py.
+- 2027-01-02: Long boots and short trousers: whatever carries a kneeling woman is looked for in trousers, skirt and boots (drop in Tools/anim/acts.py).

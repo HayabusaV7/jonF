@@ -7,7 +7,7 @@ import os, sys, re, json, math, time, hashlib, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE,os.path.join(HERE,"..","unreal"),os.path.join(HERE,"..","mouse")]
 import bpy, rig, acts, export_clips as EX
 from rig import Actor, unit, arc, R, Z
-ROOT = os.environ.get("JONF_ANIM") or os.path.join(HERE,"..","..","Animations"); DROP, READY = os.path.join(ROOT,"Drop"), os.path.join(ROOT,"Ready"); NPCS = ("brawler","smith","scout"); KINDS = (".fbx",".bvh",".glb",".gltf")
+ROOT = os.environ.get("JONF_ANIM") or os.path.join(HERE,"..","..","Animations"); DROP, READY = os.path.join(ROOT,"Drop"), os.path.join(ROOT,"Ready"); NPCS = ("brawler","smith","scout","singer","seer"); KINDS = (".fbx",".bvh",".glb",".gltf")
 PLAYER = "brawler"                                        # Jon F has no body of his own yet, so the player's clips are made on this skeleton. Change it once he has one, then run with "again"
 # ------------------------------------------------------------------ whose bone is this
 NAMES = {  # our bone: other names for it, without left and right, in small letters, no signs

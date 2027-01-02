@@ -1,0 +1,159 @@
+{
+ "name": "Iris - Natural, Seductive & Engaging",
+ "voice_id": "rsCVCASkcJ6wDNekWF5H",
+ "about": "Born under a falling star, or so she tells customers. Reads fortunes at the front of her wagon and sells stolen goods at the back. Quick, smug and dramatic. About half of her prophecies come true.",
+ "lines": [
+  {
+   "id": "talk_1",
+   "say": "[mysterious] The stars say you're broke. [cheerfully] I take trade."
+  },
+  {
+   "id": "talk_2",
+   "say": "[smug] I never lie. I predict creatively."
+  },
+  {
+   "id": "talk_3",
+   "say": "[whispers] Need a crown? Don't ask whose."
+  },
+  {
+   "id": "notice_1",
+   "say": "[smug] You're late. I foresaw it."
+  },
+  {
+   "id": "notice_2",
+   "say": "[mysterious] Ah, the one from my dream. You were taller."
+  },
+  {
+   "id": "close_1",
+   "say": "[teasing] Personal space is in your future."
+  },
+  {
+   "id": "swing_1",
+   "say": "[bored] Saw that coming. Last Tuesday."
+  },
+  {
+   "id": "clothes_1",
+   "say": "[outraged] Do you know who I STOLE that from?"
+  },
+  {
+   "id": "touch_1",
+   "say": "[sharp] Palms cost five. Yours go over there."
+  },
+  {
+   "id": "ball_1",
+   "say": "[dramatically] The prophecy! The round one!"
+  },
+  {
+   "id": "friend_1",
+   "say": "[angry] I did NOT foresee that!"
+  },
+  {
+   "id": "hop_1",
+   "say": "[excited] Ha! Zero gravity!"
+  },
+  {
+   "id": "bored_1",
+   "say": "[sighs] Even the stars are yawning."
+  },
+  {
+   "id": "back_1",
+   "say": "[smug] Death? We have an arrangement."
+  },
+  {
+   "id": "Yawn_1",
+   "say": "[yawns] I see... a pillow."
+  },
+  {
+   "id": "Laugh_1",
+   "say": "[laughs wickedly] Oh, that's going in the book!"
+  },
+  {
+   "id": "SitStool_1",
+   "say": "[sighs] The stars wanted me to sit."
+  },
+  {
+   "id": "WarmHands_1",
+   "say": "[softly] A tiny star, in a box. Lovely."
+  },
+  {
+   "id": "ask_Brawler",
+   "say": "[mysterious] Brawler. I see your future. Want it cheap?"
+  },
+  {
+   "id": "ask_Scout",
+   "say": "[slyly] Scout! Good map you've got. I sold you that, didn't I?"
+  },
+  {
+   "id": "answer_Singer",
+   "say": "[smug] Famous? You already owe me for that."
+  },
+  {
+   "id": "hit_1",
+   "say": "[cries out in pain] Ow! That was NOT in the cards!"
+  },
+  {
+   "id": "hit_2",
+   "say": "[hisses in pain] You'll regret that. I've seen it."
+  },
+  {
+   "id": "fight_1",
+   "say": "[excited] Oh good, the exciting chapter."
+  },
+  {
+   "id": "fight_2",
+   "say": "[cold] I know how this ends. You don't."
+  },
+  {
+   "id": "scream_1",
+   "say": "[screams] NOOO!"
+  },
+  {
+   "id": "dying_1",
+   "say": "[weakly] Oh... so it was... today..."
+  },
+  {
+   "id": "dying_2",
+   "say": "[gasping] Wait... let me... check the stars..."
+  },
+  {
+   "id": "last_1",
+   "say": "[whispers] Ha... I was right..."
+  },
+  {
+   "id": "fallen_1",
+   "say": "[shaken] No. No, that's wrong. That's not how it goes!"
+  },
+  {
+   "id": "hurt_1",
+   "say": "[strained] I foresee... a bandage."
+  },
+  {
+   "id": "hurt_2",
+   "say": "[breathing hard] Not dead. Checked twice."
+  },
+  {
+   "id": "pat_1",
+   "say": "[flustered] Hey! I'm mysterious! [softly] ...A bit to the left."
+  },
+  {
+   "id": "pat_2",
+   "say": "[purring] Mind the horns. Carry on."
+  },
+  {
+   "id": "shy_1",
+   "say": "[gasps] Wha- [flustered] I did NOT see that coming!"
+  },
+  {
+   "id": "shy_2",
+   "say": "[furious] I see pain in your future. Now!"
+  },
+  {
+   "id": "pull_1",
+   "say": "[yelps] Ow! The tail is NOT a bell rope!"
+  },
+  {
+   "id": "tickle_1",
+   "say": "[giggling] Stop! Very undignified!"
+  }
+ ]
+}

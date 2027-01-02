@@ -595,7 +595,7 @@ void AJfGameMode::Tick(float Dt)
 	static const bool bFilm = FParse::Value(FCommandLine::Get(), TEXT("JfFilm="), Star);
 	static FString Trip;
 	static const bool bTour = FParse::Value(FCommandLine::Get(), TEXT("JfTour="), Trip);
-	if (bTour && (Trip == TEXT("sword") || Trip == TEXT("hand") || Trip == TEXT("touch") || Trip == TEXT("wound")))
+	if (bTour && (Trip == TEXT("sword") || Trip == TEXT("hand") || Trip == TEXT("touch") || Trip == TEXT("wound") || Trip == TEXT("meet")))
 		Arena(Trip);
 	else if (bTour && (Trip == TEXT("fight") || Trip == TEXT("gaits")))
 		Show(Trip);

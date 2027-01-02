@@ -24,7 +24,7 @@ def run(A, c, step=3):
     lo, h0 = F[0]; s = A.world(*A.local(*F[0])); b = acts.stand(A); A.solve(b); e = max(np.degrees(np.arccos(np.clip((np.trace(A.D[i].T@F[j][0][i])-1)/2,-1,1))) for j in (0,-1) for i in range(A.n) if "Jiggle" not in A.names[i]) if not c.walk else 0; out["idle"] = round(float(e),1); out["slide"] = round(out["slide"],1); return out
 if __name__ == "__main__":
     want = sys.argv[2].split(",") if len(sys.argv) > 2 else None
-    for w in (sys.argv[1] if len(sys.argv) > 1 else "brawler,smith,scout").split(","):
+    for w in (sys.argv[1] if len(sys.argv) > 1 else "brawler,smith,scout,singer,seer").split(","):
         A = rig.Actor(w)
         for n, c in acts.clips(A).items():
             if not want or n in want: print(f"{w:8s}{n:13s}",run(A,c),flush=True)

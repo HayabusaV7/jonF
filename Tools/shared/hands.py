@@ -86,4 +86,4 @@ def check(npz):
 if __name__ == "__main__":
     if sys.argv[1] != "check": add(sys.argv[1])
     else:
-        T_ = os.path.join(os.path.dirname(os.path.abspath(__file__)),".."); play_ = sys.argv[2:] or [os.path.join(T_,w,w+".npz") for w in ("brawler","smith","scout")]; sys.path[:0] = [os.path.join(T_,"brawler")]; import types; sys.modules.setdefault("bpy",types.ModuleType("bpy")); n = sum(check(p) for p in play_); print("hands: all good" if not n else f"hands: {n} problems"); sys.exit(bool(n))
+        T_ = os.path.join(os.path.dirname(os.path.abspath(__file__)),".."); play_ = sys.argv[2:] or [os.path.join(T_,w,w+".npz") for w in ("brawler","smith","scout","singer","seer") if os.path.exists(os.path.join(T_,w,w+".npz"))]; sys.path[:0] = [os.path.join(T_,"brawler")]; import types; sys.modules.setdefault("bpy",types.ModuleType("bpy")); n = sum(check(p) for p in play_); print("hands: all good" if not n else f"hands: {n} problems"); sys.exit(bool(n))

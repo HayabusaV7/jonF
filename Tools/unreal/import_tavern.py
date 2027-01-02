@@ -127,8 +127,10 @@ def level(MAT, ink):
     w = unreal.WeightedBlendable(); w.set_editor_property("weight",1.); w.set_editor_property("object",ink); wb = unreal.WeightedBlendables(); wb.set_editor_property("array",[w]); q.set_editor_property("weighted_blendables",wb); v.set_editor_property("settings",q)
     r = AS.spawn_actor_from_class(unreal.load_class(None,"/Script/JonF.JfRoom"),V(0,0,250)); r.set_actor_label("Room_Tavern"); r.set_folder_path("Tavern"); r.set_editor_property("title","Level 0: The Two Moons"); r.set_editor_property("zones",["%s;%d,%d,%d,%d,%d,%d;%s" % (n_,a*100,-e*100,c_*100,d_*100,-b*100,f_*100,see) for n_, a, b, c_, d_, e, f_, see in ZONES])
     ps = AS.spawn_actor_from_class(unreal.PlayerStart,V(-425,0,100),R(0)); ps.set_actor_label("Player_Start")
-    for who, x, y, yaw in (("Brawler",2.15,.35,176),("Smith",.98,2.45,-140),("Scout",1.02,-2.72,100)):
-        d = f"{G}/Characters/{who}"; a = AS.spawn_actor_from_class(unreal.load_class(None,"/Script/JonF.JfFighter"),V(x*100,-y*100,85),R(-yaw)); a.set_actor_label("SK_"+who); a.set_folder_path("Characters"); a.set_editor_property("who",who)
+    for who, x, y, yaw in (("Brawler",2.15,.35,176),("Smith",.98,2.45,-140),("Scout",1.02,-2.72,100),("Singer",-1.20,.72,178),("Seer",-2.00,-3.10,70)):
+        d = f"{G}/Characters/{who}"
+        if not EA.does_asset_exist(f"{d}/SK_{who}"): say(who,"is not here yet"); continue
+        a = AS.spawn_actor_from_class(unreal.load_class(None,"/Script/JonF.JfFighter"),V(x*100,-y*100,85),R(-yaw)); a.set_actor_label("SK_"+who); a.set_folder_path("Characters"); a.set_editor_property("who",who)
         for n_ in ("Idle","Hop","Stretch"): a.set_editor_property(n_.lower(),EA.load_asset(f"{d}/AN_{who}_{n_}"))
         a.set_editor_property("ink_material",EA.load_asset(G+"/Materials/M_JF_Ink")); a.set_editor_property("cut_material",EA.load_asset(G+"/Materials/M_JF_Cut")); b = a.get_editor_property("body"); b.set_skeletal_mesh_asset(EA.load_asset(f"{d}/SK_{who}")); b.set_relative_rotation(R(-90.),False,False)
     for i, (x, y, yaw, do) in enumerate(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"tavern_spots.json"),encoding="utf-8"))["spots"]):          # where people do things: see JfMind.h

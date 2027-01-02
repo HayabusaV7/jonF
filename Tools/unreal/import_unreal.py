@@ -112,6 +112,7 @@ def toon(slot, s0, s1, a, b, plain, masked=False, two=False):
     if slot in ("Face","Mask"):
         t1, t2, fv = face_cells(m,uv(0),masked); on = scalar(m,"FaceOn",0,-700,300); mix = custom(m,-560,-300,"return On>.5?F:T;",{"T":(tex,"RGB"),"F":(t1,"RGB"),"On":(on,"")},desc="Her usual face, or the one of the moment"); rgb = (mix,"")
     pos = X(m,unreal.MaterialExpressionWorldPosition,-900,100); nor = X(m,unreal.MaterialExpressionVertexNormalWS,-900,0); cam = X(m,unreal.MaterialExpressionCameraVectorWS,-900,200); h = hits(m,-900,500); h["P"] = (pos,"")
+    if slot in ("Skin","Face","Mask"): rgb = (custom(m,-420,-860,"return lerp(T,T*Tone.rgb,saturate((T.b-max(T.r,T.g))*9));",{"T":rgb,"Tone":(vector(m,"Tone",(1,1,1,0),-700,-860),"RGBA")},desc="Violet and blue skin keeps its color under warm lamps"),"")
     bl = wet(m,pos,-1500,1500) if slot != "Glow" else None
     if bl: red = custom(m,-420,-520,f"return B>1.5?{f3('3f0812')}:B>.5?{f3('9a1020')}:T;",{"T":rgb,"B":(bl,"")},desc="Her colors, or blood on them"); rgb = (red,"")
     gs = gash(m,-1500,2800) if slot == "Skin" else None
@@ -157,9 +158,11 @@ def sized(i, name, T, who):
     ME.set_material_instance_vector_parameter_value(i,name,unreal.LinearColor(T.blueprint_get_size_x(),T.blueprint_get_size_y(),.5 if fine(who) else .02,0))
 FINE = {"Hair":("9088aa","c8bfd6"),"Skin":("c79b8e","ecc9b9"),"Cloth":("8a809c","c4bace")}               # quieter shadows for smooth characters. "shade" in her parts list can change them: slot: [deep, soft]
 WARM = {"Brawler":{"Hair":("b48066","e6c2a2")}}                                                              # golden hair turns olive under a cool shadow
+TONE = {"Singer":(.70,.61,1.04),"Seer":(.92,.86,1.10)}                                                                    # only changes what is more blue than anything else
 def shaded(i, slot, who):
     with open(os.path.join(SRC,f"{who}_Parts.json"),encoding="utf-8") as q: P = json.load(q)
     c = {**(FINE if P.get("fine") else {}),**WARM.get(who,{}),**P.get("shade",{})}.get("Skin" if slot == "Hidden" else slot)
+    if who in TONE: ME.set_material_instance_vector_parameter_value(i,"Tone",unreal.LinearColor(*TONE[who],0))
     if c: [ME.set_material_instance_vector_parameter_value(i,n,unreal.LinearColor(*lin(h),0)) for n, h in zip(("ShadeDeep","ShadeSoft"),c)]
 def picture(who, kind, d):
     f = os.path.join(SRC,f"T_{who}_{kind}.png")
@@ -171,6 +174,8 @@ def faces(who):
     for k in ("Face","Mask"):
         i = EA.load_asset(f"{d}/MI_{who}_{k}")
         if i and T: ME.set_material_instance_texture_parameter_value(i,"Faces",T); sized(i,"FaceSheet",T,who); ME.update_material_instance(i); EA.save_loaded_asset(i)
+    for k in ("Skin","Face","Mask","Hidden") if who in TONE else ():
+        i = EA.load_asset(f"{d}/MI_{who}_{k}"); i and (ME.set_material_instance_vector_parameter_value(i,"Tone",unreal.LinearColor(*TONE[who],0)),ME.update_material_instance(i),EA.save_loaded_asset(i))
 def fighter(who, base):
     if ONLY and who not in ONLY: d = f"{G}/Characters/{who}"; return EA.load_asset(f"{d}/SK_{who}"), {a: EA.load_asset(f"{d}/AN_{who}_{a}") for a in ("Idle","Hop","Stretch")}
     d = f"{G}/Characters/{who}"; T = picture(who,"Sheet",d)

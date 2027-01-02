@@ -1,0 +1,169 @@
+{
+ "name": "Singer",
+ "line": "Tavern singer from a deep-sea people: fin ears and jelly tendrils. An adult woman of 30 and an original design.",
+ "pose": "Singer",
+ "hip": -1,
+ "accent": "#8a4f74",
+ "dark": "#2c2340",
+ "tint": "#e0dced",
+ "normal_face": "Normal (half smile)",
+ "reference_note": "Measured from her own drawings.",
+ "versions_note": "Her first version. Later ones use the same camera and pose.",
+ "fixes_note": "There is no older version yet, so this is the model against her drawings.",
+ "fixes": [
+  {
+   "title": "Head from the front",
+   "line": "She follows her own drawing, not the shared guide. Red is only the drawing, blue is only the model. The blue at the bottom is her neck.",
+   "pictures": [
+    [
+     "versions/v1_outline_front.png",
+     "v1"
+    ]
+   ],
+   "numbers": "Overlap {v1.overlap_front}"
+  },
+  {
+   "title": "Face from the side",
+   "line": "Fitted to her profile, with nose, lips and chin. The worst spot is where jaw and neck meet.",
+   "pictures": [
+    [
+     "versions/v1_outline_side.png",
+     "v1"
+    ]
+   ],
+   "numbers": "Overlap {v1.overlap_side}"
+  },
+  {
+   "title": "Tendrils",
+   "line": "Each of the 24 is its own closed piece with a round tip, and follows one line from the design drawing.",
+   "pictures": [
+    [
+     "versions/v1_head.png",
+     "v1"
+    ]
+   ],
+   "numbers": "Off the drawing: side {v1.off_hair_side}, back {v1.off_hair_back}, front {v1.off_hair_front} cm. Goal 0.8"
+  }
+ ],
+ "faces_note": "Same head, new face pictures.",
+ "faces_missing": "The eyes and the mouth are picked separately, so she also has 15 moods, blinking and nine mouths for speech.",
+ "worked": [
+  [
+   "Few big tendrils",
+   "Thick round tubes with one slow twist each read as jelly. Each keeps its own bend, so no two hang side by side like sticks."
+  ],
+  [
+   "The design sheet decides",
+   "The body sheet drew heavier hips and thighs. Dressed, her waist is {v1.off_waist} cm and her legs {v1.off_legs} cm off the full width on the design sheet, seen from the back."
+  ],
+  [
+   "Size measured, not guessed",
+   "Her bust has {v1.bust_times} times the volume of the Smith's. The owner asked for about one and a half times."
+  ],
+  [
+   "Seal the edges",
+   "The top touches her skin along armholes and opening, so no angle looks in under the cloth."
+  ]
+ ],
+ "wrong": [
+  [
+   "Underwear cut too small",
+   "It was made smaller to pass the cover check. That was wrong: it is full again, and the top was changed instead."
+  ],
+  [
+   "A flat plate on her head",
+   "The head table ends at the crown. Measuring above it made the hair cap shoot out sideways."
+  ],
+  [
+   "Needles along the armholes",
+   "A hard cut through thin cloth left teeth. Rounded edges on a finer grid fixed it."
+  ],
+  [
+   "Tears at the inner leg",
+   "Nicks in the shorts opened over the underwear. They now stay on the outer side."
+  ]
+ ],
+ "left": [
+  "Hair: {v1.off_hair} cm off the drawing on average over side, back and front, goal 0.8. The front misses by {v1.off_hair_front} cm, partly because her head is turned in that drawing. The worst spot is {v1.off_hair_worst} cm off.",
+  "Scalp lobes: chunkier than drawn.",
+  "Shell plate: rounder and simpler than the winged one in the drawing.",
+  "Boots: the toes are longer and flatter than drawn.",
+  "Glass floats: greener and less see-through than drawn.",
+  "Legs from the side: {v1.off_legs_side} cm slimmer than drawn, full width.",
+  "Head: where jaw and neck meet in profile, one spot is {v1.off_face_worst} cm off, goal 0.7.",
+  "Body: about 3 cm per side slimmer than the body sheet at hips and legs, on purpose. Part of that is her wider stance there.",
+  "Sash, rope, floats, collar and clasp have no damage states."
+ ],
+ "foot": "Drawings made for this character with an image tool. The sheets themselves are not shown here. Jaw off: average miss of the front outline from chin to eyes, in percent of head height (limit 1), measured on the finished mesh with a little neck in it. Overlap: shared area divided by total area, 1 is perfect. The triangle count leaves out the ink-line copy. Made with Tools/shared/model_sheet.py.",
+ "versions": [
+  {
+   "id": "v1",
+   "patch": "0.1.37",
+   "date": "2027-01-02",
+   "change": "First full build: body, face, tendrils and outfit from her drawings, with moods, speech mouths, damage states and bones.",
+   "measured": {
+    "triangles": 112678,
+    "parts": 115,
+    "bones": 70,
+    "height": 1.74,
+    "heads": 7.6,
+    "jaw_miss": 0.71,
+    "overlap_front": 0.982,
+    "overlap_side": 0.989,
+    "soft_bust": 0.8,
+    "soft_glute": 0.56,
+    "off_hair": 0.86,
+    "off_hair_worst": 5.69,
+    "off_hair_side": 0.67,
+    "off_hair_back": 0.54,
+    "off_hair_front": 1.36,
+    "off_hair_views": {
+     "side": [
+      0.67,
+      5.69
+     ],
+     "back": [
+      0.54,
+      3.35
+     ],
+     "front": [
+      1.36,
+      5.69
+     ]
+    },
+    "off_face": 0.07,
+    "off_face_worst": 1.1,
+    "off_face_views": {
+     "front": [
+      0.07,
+      0.23
+     ],
+     "t25": [
+      0.06,
+      0.16
+     ],
+     "t45": [
+      0.06,
+      0.19
+     ],
+     "t65": [
+      0.12,
+      0.78
+     ],
+     "side": [
+      0.04,
+      1.1
+     ],
+     "b135": [
+      0.07,
+      0.28
+     ]
+    },
+    "off_waist": 0.63,
+    "off_legs": 0.68,
+    "off_legs_side": 1.31,
+    "bust_times": 1.63
+   }
+  }
+ ]
+}

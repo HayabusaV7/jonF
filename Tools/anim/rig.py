@@ -23,7 +23,7 @@ def mix(a, b, t): return {k:a[k]*(1-t)+b[k]*t for k in a}
 CALM = {"Pony":(1.9,.42,.30),"Back":(1.9,.42,.35),"Side":(2.2,.42,.34),"Tail":(1.5,.42,.42),"Hang":(1.7,.40,.40)}
 class Actor:
     def __init__(s, who):
-        s.path = who if who.endswith(".npz") else next((p for p in (os.path.join(d,who+".npz") for d in (os.environ.get("JONF_MODELS",""),os.path.join(TOOLS,who),os.path.join(TOOLS,"..","Animations","Models"),os.path.join(os.environ.get("JONF_ANIM",""),"Models")) if d) if os.path.exists(p)),os.path.join(TOOLS,who,who+".npz")); D = s.D0 = dict(np.load(s.path)); s.M = json.loads(bytes(D["meta"]).decode()); s.name = s.M["name"]; B = s.M["bones"]; s.names = [b[0] for b in B]; s.ix = {n:i for i, n in enumerate(s.names)}; s.par = [s.ix[b[1]] if b[1] else -1 for b in B]; s.H, s.T = (np.array([b[k] for b in B],float) for k in (2,3)); s.n = len(B); H, ix = s.H, s.ix; s.K = H[ix["Neck"]][2]/1.2905; s.hand = {S:HN.Hand(ix,H,s.T,S) for S in ("Left","Right")}; s.ankle = H[ix["LeftFoot"]][2]/.0785
+        s.path = who if who.endswith(".npz") else next((p for p in (os.path.join(d,who+".npz") for d in (os.environ.get("JONF_MODELS",""),os.path.join(TOOLS,who),os.path.join(TOOLS,"..","Animations","Models"),os.path.join(os.environ.get("JONF_ANIM",""),"Models")) if d) if os.path.exists(p)),os.path.join(TOOLS,who,who+".npz")); D = s.D0 = dict(np.load(s.path)); s.M = json.loads(bytes(D["meta"]).decode()); s.name = s.M["name"]; B = s.M["bones"]; s.names = [b[0] for b in B]; s.ix = {n:i for i, n in enumerate(s.names)}; s.par = [s.ix[b[1]] if b[1] else -1 for b in B]; s.H, s.T = (np.array([b[k] for b in B],float) for k in (2,3)); s.n = len(B); H, ix = s.H, s.ix; s.K = H[ix["Neck"]][2]/1.2905; s.hand = {S:HN.Hand(ix,H,s.T,S) for S in ("Left","Right")}; s.ankle = H[ix["LeftFoot"]][2]/.0785; s.step = s.K/s.ankle if s.ankle > 1.35*s.K else 1.          # step: in heels the ankle starts higher, but a lifted foot does not go up further than in flat shoes
         s.kids = [(i,next(k for k in mm.SPRING if n.startswith("Jiggle_"+k))) for i, n in enumerate(s.names) if n.startswith("Jiggle_") and not any(k in n for k in ("Bust","Glute"))]; K = s.K; zs = H[ix["LeftArm"]][2]; s.block = [("Spine2",(a*K,.010*K,zs-.045*K),.118*K) for a in (-.075,.075)]+[("Spine1",(a*K,.012*K,zs-.17*K),.125*K) for a in (-.04,.04)]+[("Head",(0,.012,1.462*K),.112*K),("Neck",(0,.020,1.300*K),.062*K)]
         for S in ("Left","Right"): a, e = H[ix[S+"Arm"]], H[ix[S+"ForeArm"]]; s.block += [(S+"Shoulder",tuple(a*.72+np.array([0,.012,a[2]*.28-.012])),.074*K)]+[(S+"Arm",tuple(a+(e-a)*q),.064*K) for q in (.05,.35,.7)]
         s.spr = {}; s.time = 0.; s.own = mm.OWN_SPRING.get(s.name,{})
@@ -39,7 +39,7 @@ class Actor:
             for sg, S, h, k in ((1,"Left","l",0),(-1,"Right","r",1)):
                 m = np.array([sg,1,1.])
                 if bn == S+"UpLeg":                       # the knee is a true hinge: thigh and shin bend in one plane
-                    l, f = ix[S+"Leg"], ix[S+"Foot"]; F = p[h+"f"]; yaw = R(Z,sg*rad(F[3])); pole = R(Z,.8*sg*rad(F[3])+.6*b)@(p["knee"]+p[h+"k"]*m); tg = F[:3]*m*az; l1, l2 = np.linalg.norm(H[l]-H[i]), np.linalg.norm(H[f]-H[l]); s.reach[h] = np.linalg.norm(tg-P[i])/(l1+l2); Kn, An = ik(P[i],tg,l1,l2,pole); N = unit(np.cross(unit(An-P[i]),pole)); n0 = lambda d: unit(np.cross(unit(d),-Y)); A_, E_ = H[l]-H[i], H[f]-H[l]
+                    l, f = ix[S+"Leg"], ix[S+"Foot"]; F = p[h+"f"] if s.step == 1 else s.heeled(p[h+"f"]); yaw = R(Z,sg*rad(F[3])); pole = R(Z,.8*sg*rad(F[3])+.6*b)@(p["knee"]+p[h+"k"]*m); tg = F[:3]*m*az; l1, l2 = np.linalg.norm(H[l]-H[i]), np.linalg.norm(H[f]-H[l]); s.reach[h] = np.linalg.norm(tg-P[i])/(l1+l2); Kn, An = ik(P[i],tg,l1,l2,pole); N = unit(np.cross(unit(An-P[i]),pole)); n0 = lambda d: unit(np.cross(unit(d),-Y)); A_, E_ = H[l]-H[i], H[f]-H[l]
                     D[i] = fr(Kn-P[i],N)@fr(A_,n0(A_)).T; st[S+"Leg"] = fr(An-Kn,N)@fr(E_,n0(E_)).T; roll = R(Y,rad(p["froll"][k])); st[S+"Foot"] = roll@yaw@R(X,rad(F[4])); st[S+"ToeBase"] = roll@yaw@R(X,rad(p["toe"][k]))
                 elif bn == S+"Shoulder":
                     c_ = ix["Spine2"]; A, E, W = ix[S+"Arm"], ix[S+"ForeArm"], ix[S+"Hand"]; q_ = p[h]; w = float(p[h+"w"][0]); hd_ = w < 0; w = abs(w); hh = ix["Head"]; C2 = s.look_at(D,P,loc,c_) if hd_ else None; l1, l2 = np.linalg.norm(H[E]-H[A]), np.linalg.norm(H[W]-H[E]); C = D[c_]; way = lambda v: (C@(v*m))*(1-w)+((C2[0]@(v*m)) if hd_ else v*m)*w; pole = C@(unit(q_[3:6])*m); tg = (P[c_]+C@(q_[:3]*m*K-H[c_]))*(1-w)+((C2[1]+C2[0]@(q_[:3]*m*K-H[hh])) if hd_ else q_[:3]*m*K)*w; tg = tg+(p["nudge"][k] if "nudge" in p else 0); A0 = P[c_]+C@(H[A]-H[c_]); el, wr = ik(A0,tg,l1,l2,pole); D[i] = C@SH.collar(C.T@unit(el-A0)*m,sg,True); A1 = P[i]+D[i]@(H[A]-H[i]); el, wr = ik(A1,tg,l1,l2,pole); up = H[E]-H[A]; fm = lambda d, u: HN.frame(d,u)
@@ -47,6 +47,10 @@ class Actor:
                 elif bn in st: D[i] = st[bn]
                 elif bn.startswith(S+"Hand"): D[i] = D[q]@s.hand[S].finger(bn,rad(p[h][12]))
         s.D, s.P = D, P; return D, P
+    def heeled(s, F): F = np.array(F,float); F[2] = .0785+(F[2]-.0785)*s.step; return F
+    def pose_z(s, z):
+        """The number in a pose that puts the ankle z meters over the floor."""
+        return z/s.ankle if s.step == 1 else .0785+(z/s.ankle-.0785)/s.step
     def look_at(s, D, P, loc, c):
         """Where the head will be: the arms come before it in the list of bones."""
         n, h = s.ix["Neck"], s.ix["Head"]; Dn = D[c]@loc["Neck"]; Pn = P[c]+D[c]@(s.H[n]-s.H[c]); return Dn@loc["Head"], Pn+Dn@(s.H[h]-s.H[n])
@@ -113,5 +117,5 @@ class Actor:
         """Lifts a foot that would reach into the floor."""
         for _ in range(2):
             s.solve(p)
-            for c, k in (("l","L"),("r","R")): z = s.low(f"Boot_{k}"); p[c+"f"][2] += max(.0005-z,0)/s.ankle
+            for c, k in (("l","L"),("r","R")): z = s.low(f"Boot_{k}"); p[c+"f"][2] += max(.0005-z,0)/s.ankle/s.step
         return p

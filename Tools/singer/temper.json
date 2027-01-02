@@ -1,0 +1,15 @@
+{
+ "notice": [["Smile", 1.8]],
+ "close": [["Smile", 1.0], ["Wink", 1.2]],
+ "swing": [["Surprised", 0.4], ["Bored", 1.6]],
+ "clothes": [["Surprised", 0.8], ["Angry", 2.8]],
+ "touch": [["Surprised", 0.5], ["Wary", 1.6], ["Smile", 1.0]],
+ "ball": [["Surprised", 0.4], ["Happy", 1.6]],
+ "ball_face": [["Pain", 0.7], ["Angry", 2.2]],
+ "friend": [["Surprised", 0.6], ["Angry", 1.6], ["Worried", 2.4]],
+ "hop": [["Happy", 6.0]],
+ "stretch": [["Relaxed", 2.0], ["Smile", 2.4]],
+ "bored": [["Bored", 1.6], ["Wink", 1.2]],
+ "back": [["Wink", 1.1], ["Smile", 1.6]],
+ "lines": ["Sit, darling. The next one is about you.", "I sang a storm to sleep once.", "They come for the ale. They stay for me.", "Any closer and I charge for the seat."]
+}
