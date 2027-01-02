@@ -95,7 +95,7 @@ TSharedPtr<FJfMind> FJfMind::Make(AJfFighter& Me)
 		if (FParse::Param(Line, K)) return nullptr;
 	if (FParse::Value(Line, TEXT("JfFilm="), S)) return nullptr;
 	if (FParse::Value(Line, TEXT("JfTour="), S) && S != TEXT("life") && S != TEXT("mind") && S != TEXT("walk") && S != TEXT("fight") &&
-		S != TEXT("gaits"))
+		S != TEXT("gaits") && S != TEXT("touch") && S != TEXT("wound"))
 		return nullptr;
 	TSharedPtr<FJfMind> O = MakeShared<FJfMind>();
 	O->Me = &Me;
@@ -118,6 +118,11 @@ void FJfMind::PickStride()
 {
 	const FJfMove *W = Find(TEXT("Walk")), *R = Find(TEXT("Strut"));
 	const float Show = Me->Who == TEXT("Brawler") ? .55f : Me->Who == TEXT("Smith") ? .25f : .40f;
+	if (const FJfMove* L = Find(TEXT("Limp")); L && Me->Hurt())
+	{
+		Stride = L;
+		return;
+	}
 	Stride = !R || !W ? (W ? W : R) : Gait == 1 ? W : Gait == 2 ? R : Dice.FRand() < Show ? R : W;
 }
 const FString& FJfMind::Doing() const
@@ -244,7 +249,7 @@ AJfFighter* FJfMind::Friend(float Cm) const
 	AJfFighter* Best = nullptr;
 	double Far = Cm;
 	for (TActorIterator<AJfFighter> It(Me->GetWorld()); It; ++It)
-		if (const double D = FVector::Dist2D(It->GetActorLocation(), Me->GetActorLocation()); *It != Me && It->IsWhole() && D < Far)
+		if (const double D = FVector::Dist2D(It->GetActorLocation(), Me->GetActorLocation()); *It != Me && It->IsAlive() && D < Far)
 		{
 			Far = D;
 			Best = *It;
@@ -284,7 +289,7 @@ void FJfMind::Leave()
 }
 void FJfMind::Listen(const FVector& To, float Seconds)
 {
-	if (State != EState::Rest || !Me->IsWhole()) return;
+	if (State != EState::Rest || !Me->IsAlive() || Me->OnFloor()) return;
 	FaceYaw = (To - Me->GetActorLocation()).Rotation().Yaw;
 	Next.Reset();
 	Linger = Seconds;
@@ -300,6 +305,25 @@ void FJfMind::Hold(float Seconds)
 	bSteps = false;
 	Left = Seconds + Dice.FRandRange(JfRestMin, JfRestMax);
 }
+void FJfMind::StepBack(const FVector& Way, float Cm)
+{
+	Away = Way.GetSafeNormal2D() * Cm;
+}
+bool FJfMind::GoTo(const FVector& Where)
+{
+	const FVector To(Where.X, Where.Y, Me->GetActorLocation().Z);
+	Hold(0);
+	if (!Clear(To, To + FVector(0, 0, 1), JfBodyRadius) || !Route(To)) return false;
+	FaceYaw = (To - Me->GetActorLocation()).Rotation().Yaw;
+	Next.Reset();
+	State = EState::Walk;
+	PickStride();
+	Stuck = 0;
+	bSteps = true;
+	Me->Blend(.25f);
+	if (Stride) Me->Body->PlayAnimation(Me->MoveClips[Stride->Clip], true);
+	return true;
+}
 void FJfMind::Reset()
 {
 	Hold(0);
@@ -307,7 +331,7 @@ void FJfMind::Reset()
 bool FJfMind::Do(const FString& Name, float InStay)
 {
 	const FJfMove* M = Find(Name);
-	if (!M || State == EState::Act || !Me->IsWhole()) return false;
+	if (!M || State == EState::Act || !Me->IsWhole() || Me->Hurt()) return false;
 	Path.Reset();
 	Begin(*M, InStay);
 	return true;
@@ -321,7 +345,9 @@ bool FJfMind::TurnTo(float Yaw, float Dt)
 void FJfMind::Choose()
 {
 	// somewhere else first, and there something that fits the place
-	if (Stride && Dice.FRand() < JfWander)
+	const bool bHurt = Me->Hurt();
+	if (bHurt && Me->Voice && Dice.FRand() < .6f) Me->Voice->Speak(TEXT("hurt"), false, .3f);
+	if (Stride && Dice.FRand() < (bHurt ? .45f : JfWander))
 	{
 		TArray<AJfSpot*> Free;
 		for (TActorIterator<AJfSpot> It(Me->GetWorld()); It; ++It)
@@ -332,7 +358,7 @@ void FJfMind::Choose()
 			float Yaw = Dice.FRandRange(0, 360);
 			FString What;
 			AJfSpot* S = nullptr;
-			if (Free.Num() && Dice.FRand() < .8f)
+			if (Free.Num() && !bHurt && Dice.FRand() < .8f)
 			{
 				S = Free[Dice.RandRange(0, Free.Num() - 1)];
 				TArray<FString> Names;
@@ -366,6 +392,11 @@ void FJfMind::Choose()
 			Me->Body->PlayAnimation(Me->MoveClips[Stride->Clip], true);
 			return;
 		}
+	}
+	if (bHurt) // she has no mind for anything else
+	{
+		Left = Dice.FRandRange(2.5f, 7.f);
+		return;
 	}
 	// or something right here
 	TArray<const FJfMove*> Can;
@@ -438,7 +469,7 @@ void FJfMind::Step(float Dt)
 		return O.Size() < 75 && (O.GetSafeNormal() | Way) > .5 && O.Size() < Far + 30;
 	};
 	bool bWait = Blocks(JfVisitor(Me));
-	for (TActorIterator<AJfFighter> It(Me->GetWorld()); It && !bWait; ++It) bWait = It->IsWhole() && Blocks(*It);
+	for (TActorIterator<AJfFighter> It(Me->GetWorld()); It && !bWait; ++It) bWait = It->IsAlive() && Blocks(*It);
 	const float Yaw = Way.Rotation().Yaw, Off = FMath::Abs(FMath::FindDeltaAngleDegrees(Me->GetActorRotation().Yaw, Yaw));
 	TurnTo(Yaw, Dt);
 	if (bWait)
@@ -487,7 +518,22 @@ void FJfMind::Act(float Dt)
 }
 void FJfMind::Tick(float Dt)
 {
-	if (!Me || !Me->IsWhole() || Me->Body->bPauseAnims || Dt <= 0) return;
+	if (!Me || !Me->IsAlive() || Me->Body->bPauseAnims || Dt <= 0) return;
+	if (!Away.IsNearlyZero(.3))
+	{
+		const FVector D = Away * FMath::Min(1.f, Dt * 7), At = Me->GetActorLocation();
+		Away -= D;
+		if (Clear(At, At + D, JfBodyRadius - 2)) Me->SetActorLocation(At + D);
+	}
+	if (Me->OnFloor()) // she cannot get up
+	{
+		if ((Left -= Dt) <= 0)
+		{
+			Left = Dice.FRandRange(6, 15);
+			if (Me->Voice) Me->Voice->Speak(TEXT("hurt"), false, .1f);
+		}
+		return;
+	}
 	if (!bOn)
 	{
 		if (State == EState::Walk || State == EState::Turn)
@@ -509,9 +555,9 @@ void FJfMind::Tick(float Dt)
 			Greeted = Dice.FRandRange(45, 90);
 			FaceYaw = (P->GetActorLocation() - Me->GetActorLocation()).Rotation().Yaw;
 			const TCHAR* Hello[] = {TEXT("Wave"), TEXT("CrossArms"), TEXT("Chat"), TEXT("Laugh")};
-			Next = Hello[Dice.RandRange(0, 3)];
+			if (!Me->Hurt()) Next = Hello[Dice.RandRange(0, 3)];
 			State = EState::Turn;
-			bSaid = Me->Voice && Me->Voice->Speak(TEXT("notice"), false, .5f);
+			bSaid = Me->Voice && Me->Voice->Speak(Me->Hurt() ? TEXT("hurt") : TEXT("notice"), false, .5f);
 			return;
 		}
 	switch (State)

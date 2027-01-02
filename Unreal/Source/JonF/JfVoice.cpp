@@ -174,7 +174,7 @@ void FJfVoice::Tick(float Real)
 	else if (Left > 0 && (Left -= Real) <= 0)
 	{
 		Left = 0;
-		if (AJfFighter* F = Answer.Get(); F && F->Voice && F->IsWhole() && F->Voice->Speak(AnswerKind, true, .35f) && F->Mind)
+		if (AJfFighter* F = Answer.Get(); F && F->Voice && F->IsAlive() && F->Voice->Speak(AnswerKind, true, .35f) && F->Mind)
 			F->Mind->Do(TEXT("Chat"));
 		Answer = nullptr;
 	}

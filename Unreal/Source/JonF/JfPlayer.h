@@ -5,6 +5,7 @@
 #include "GameFramework/HUD.h"
 #include "JfSword.h"
 #include "JfPlayer.generated.h"
+class UPointLightComponent;
 class UCameraComponent;
 class UStaticMeshComponent;
 class AJfFighter;
@@ -47,9 +48,12 @@ public:
 	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UJfArms> Arms;
 	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UProceduralMeshComponent> Trail;
 	/** Angle in degrees on the screen, 0 is left to right. A light swing cuts clothes and gear, a heavy one goes through everything. */
-	void SwingAt(float Angle, bool bHeavy);
+	void SwingAt(float Angle, bool bHeavy, float Power = 1e9f);
 	/** How far a held click has charged, 0 to 1. A heavy swing needs 1. */
 	float Charge() const;
+	/** How much flesh a blow held this long gets through, in cm2 of cut face. An arm is about 50, a neck 90, a thigh 200, a waist 350. */
+	static float PowerOf(float Seconds);
+	float Held01() const;
 	void ToggleBlood();
 	/** Ray traced light on or off (GFX-1). Kept between games. */
 	void ToggleRays();
@@ -60,6 +64,16 @@ public:
 	void UseBall();
 	/** The free hand. The mouse moves it, the wheel moves it closer or away, a held click takes hold of fabric. */
 	void UseHand();
+	/** The hand either touches skin or takes hold of fabric. Key 3 again, or Tab. */
+	void SwitchHand();
+	bool bTouch = true;
+	/** Who he touches right now, and where. */
+	TWeakObjectPtr<AJfFighter> Feels;
+	void ToggleCrouch();
+	void HoldCrouch() { bLow = true; }
+	void EndCrouch() { bLow = false; }
+	bool bLow = false;
+	UPROPERTY(VisibleAnywhere, Category = "JonF") TObjectPtr<UPointLightComponent> Glow;
 	void Stab();
 	ETool Tool = ETool::Sword;
 	/** For tests: where the hand should go, seen from the eyes, and its grip. */
@@ -144,12 +158,16 @@ private:
 	FQuat GripTurn = FQuat::Identity;
 	TWeakObjectPtr<AJfGarment> Cloth;
 	TWeakObjectPtr<AJfFighter> Tugging;
-	float Close = 0, RipWait = 0;
+	float Close = 0, RipWait = 0, TouchOff = 0, Palming = 0, Sunk = 0;
+	FVector FeelAt = FVector::ZeroVector, FeelOut = FVector::UpVector; // in the world
+	FVector Local = FVector::ZeroVector;							   // the same place, seen from her
+	bool MoveTouch(float Real, const FTransform& E);
+	void LiveCrouch(float Real);
 	bool bGrip = false;
 	void Speed();
 	int32 FaceNow = 0, LineNow = 0;
 	bool bXray = false;
-	float SwingAngle = 0, Freeze = 0;
+	float SwingAngle = 0, Freeze = 0, SwingPower = 1e9f;
 	FVector CutEye, CutA, CutB, CutWay; // where the blade passes, set when the swing starts
 	float Held = -1;					// how long the click has been held, in real seconds
 	bool bLanded = true;

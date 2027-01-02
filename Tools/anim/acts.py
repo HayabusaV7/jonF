@@ -97,10 +97,10 @@ class Clip:
     def fix(s, A, p):
         """Whatever would reach into the floor is lifted onto it. Legs never stretch."""
         A.solve(p)
-        if s.walk: p["lf"][2] += max(.001-A.low("Boot_L"),0)/A.ankle; p["rf"][2] += max(.001-A.low("Boot_R"),0)/A.ankle; A.solve(p)
+        if s.walk: p["lf"][2] += max(.001-A.low("Boot_L"),0)/A.ankle/A.step; p["rf"][2] += max(.001-A.low("Boot_R"),0)/A.ankle/A.step; A.solve(p)
         if s.floor:
             for _ in range(2):
-                for c, k in (("l","L"),("r","R")): p[c+"f"][2] += max(.001-A.low(f"Boot_{k}"),0)/A.ankle; p[c][2] += max(.001-A.low(f"Hand_{k}",f"Glove_{k}"),0)/A.K if p[c+"w"][0] > .5 else 0
+                for c, k in (("l","L"),("r","R")): p[c+"f"][2] += max(.001-A.low(f"Boot_{k}"),0)/A.ankle/A.step; p[c][2] += max(.001-A.low(f"Hand_{k}",f"Glove_{k}"),0)/A.K if p[c+"w"][0] > .5 else 0
                 p["hip"][2] += max(-.016-A.low("Pants_D0"),0)/A.K; A.solve(p)
         for _ in range(3):
             m = max(A.reach["l"],A.reach["r"])
@@ -111,9 +111,12 @@ class Clip:
 # Both walks follow real footage: trace_walk.py read thigh, knee, arm and elbow out of reference videos into gaits.json. What a video cannot know is here: how big it is played and what makes each woman herself.
 #   T: seconds for two steps. v: meters per second for her size. d: share of the time a foot stands. sway: hips to the side, in meters. roll, yaw: of the hips, in degrees. x: how far each foot lands from the middle line. toe: toes out. land, push: foot pitch at heel strike and toe-off. arm, elbow: times the video. out: wrist from the middle. knee: times the video, in the swing. chest: leans back below 0. turn: how much the shoulders go against the hips
 GAIT = {"Walk":dict(ref="normal",T=1.04,v=1.08,d=.61,sway=.017,roll=4.2,yaw=6.,x=.040,toe=6,land=17,push=48,arm=1.35,elbow=1.,out=.285,curl=26,lean=1.5,chest=-2.,turn=1.8,tilt=1.10,bob=1.2,head=.9,knee=1.10,wag=.14),
-        "Strut":dict(ref="runway",T=1.08,v=1.04,d=.60,sway=.030,roll=8.5,yaw=11.,x=.008,toe=3,land=10,push=54,arm=.95,elbow=.62,out=.290,curl=16,lean=-.5,chest=-5.,turn=1.75,tilt=1.32,bob=.6,head=.75,knee=1.06,wag=.30)}
+        "Strut":dict(ref="runway",T=1.08,v=1.04,d=.60,sway=.030,roll=8.5,yaw=11.,x=.008,toe=3,land=10,push=54,arm=.95,elbow=.62,out=.290,curl=16,lean=-.5,chest=-5.,turn=1.75,tilt=1.32,bob=.6,head=.75,knee=1.06,wag=.30),
+        "Limp":dict(ref="normal",T=1.36,v=.50,d=.66,sway=.030,roll=4.,yaw=4.,x=.058,toe=8,land=8,push=30,arm=.5,elbow=1.,out=.29,curl=34,lean=7.,chest=4.,turn=1.2,tilt=.8,bob=1.5,head=.9,knee=.8,wag=.05)}
 OWN_GAIT = {"Brawler":dict(Walk=dict(T=.98,sway=.020,roll=5.5,yaw=7.5,curl=56,chest=-3.5,elbow=1.5,arm=1.5,x=.050,toe=9,wag=.30),Strut=dict(curl=46,sway=.032,x=.014,out=.318)),           # fists half closed, never quite without a strut
             "Smith":dict(Walk=dict(T=1.14,v=1.04,sway=.022,roll=3.2,yaw=4.5,x=.066,toe=10,lean=2.6,out=.322,arm=1.15),Strut=dict(T=1.16,out=.325,roll=7.5,x=.022,sway=.032)),                  # heavy and steady, wide feet
+            "Seer":dict(Walk=dict(T=1.06,v=1.0,sway=.024,roll=6.5,yaw=8.,x=.022,toe=4,arm=1.15,land=9,push=34,lean=.5,chest=-3.5,wag=.22,out=.300),Strut=dict(T=1.10,sway=.032,x=.008,land=7,push=36,out=.305)),          # heels: short landings, hips that sway, one foot nearly before the other
+            "Singer":dict(Walk=dict(T=1.02,v=1.04,sway=.026,roll=6.,yaw=8.5,x=.022,toe=5,arm=1.2,lean=.6,chest=-3.5,out=.296),Strut=dict(T=1.08,sway=.034,x=.006,out=.304)),          # a stage walk: slow hips, one foot nearly before the other
             "Scout":dict(Walk=dict(T=.94,sway=.014,yaw=6.5,x=.036,toe=4,arm=1.45,lean=2.2),Strut=dict(T=1.02,sway=.027))}                                                                      # light and quick
 def gaits():
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"gaits.json"),encoding="utf-8") as q: return json.load(q)
@@ -144,7 +147,7 @@ def walk(A, name="Walk"):
         return side(*q,(.75,.85,-.1),h,(-1,.30,0),g["curl"])
     def raw(f, low):
         c = lambda ph, n=1: math.cos(TAU*n*(f-ph)); p = {k:v.copy() for k, v in st.items()}; l, r = foot(f%1), foot((f+.5)%1)
-        for h, q in (("l",l),("r",r)): p[h+"f"] = np.array([g["x"],q[0]/K,q[1]/A.ankle,g["toe"],q[2]])
+        for h, q in (("l",l),("r",r)): p[h+"f"] = np.array([g["x"],q[0]/K,A.pose_z(q[1]),g["toe"],q[2]])
         p["toe"] = np.array([l[3],r[3]]); yw, ro = -g["yaw"]*(c(0)+.10*c(.02,3)), -g["roll"]*(c(.19)+.16*c(.17,3)); le = g["lean"]+.8*c(.06,2); p["hip"] = np.array([g["sway"]*(c(.27)+.08*c(.27,3)),.005*c(.1,2),-low+g["bounce"]*c(g["when"],2)]); p["turn"] = np.array([le,yw,ro]); p["spine"] = np.array([g["chest"]+.8*c(.16,2),-g["turn"]*yw,-g["tilt"]*ro]); p["head"] = np.array([-le-g["chest"]*.85+g["bob"]*c(.55,2),g["head"]*(g["turn"]-1)*yw,(g["tilt"]-1)*ro*.9])
         p["l"], p["r"] = arm(f%1), arm((f+.5)%1); p["wag"] = np.array([0.]); p["tail"] = np.array([6.,0]); p["breath"] = np.array([.5]); return p
     g["bounce"] = .02; F = np.arange(60)/60; hj = []; i, j, e = (ix["Left"+n] for n in ("UpLeg","Leg","Foot")); leg = (L1+L2)*.9925
@@ -162,7 +165,28 @@ def walk(A, name="Walk"):
     def at(t): p = raw(t/T,low); p["tail"][1] = g["wag"]*40*math.sin(TAU*t/T+.6); return p
     c = Clip(A,name,T,[(0,"Calm" if name == "Walk" else "Smile")],loop=(0,T),speed=tr/(d*T),cat="locomotion",tip="an everyday walk, the game moves her" if name == "Walk" else "a runway walk with swinging hips, the game moves her",walk=at); c.low = best; return c
 def strut(A): return walk(A,"Strut")
+def hobble(A):
+    """Badly hurt and still going: short steps, she drops onto the bad leg (right) and hurries off it, bent over, one hand on the wound."""
+    c = walk(A,"Limp"); go, T = c.walk, c.sec; w = WOUND(.0,1.02)
+    def at(t):
+        p = go(t); f = t/T; bad = math.exp(-((f-.68)/.13)**2); ease = .5-.5*math.cos(TAU*(f-.45)); p["hip"] += [-.020*bad,.0,-.030*bad-.008]; p["turn"] += [5*bad,0,-3.5*bad]; p["spine"] += [9+7*bad,3,5*bad]; p["head"] += [-9-3*bad+2*ease,0,-4*bad]
+        p["r"] = np.array(w); p["rw"] = np.array([0.]); return p
+    c.walk = at; c.faces = [(0,"Worried")]; c.tip = "badly hurt: short uneven steps, bent over, a hand on the wound. The game moves her"; c.cat = "hurt"; return c
 # ------------------------------------------------------------------------------------------------ standing
+def hurt(A):
+    """What she does instead of her idle pose once she is badly hurt. Goes round as a whole."""
+    b = stand(A); c = Clip(A,"HurtIdle",4.8,[(0,"Worried")],loop=(0,4.8),tip="badly hurt: bent over, knees soft, a hand on the wound, breathing hard",near=.7,cat="hurt"); c.sway = .6
+    c.base = dict(b,hip=b["hip"]+[-.01,.045,-.050],turn=b["turn"]+[9,0,2],spine=b["spine"]+[19,0,-4],head=b["head"]+[-10,0,3],l=side(.230,-.130,.690,(1,.5,.1),(-.2,-.5,-.9),(-.5,.1,-.6),30),r=WOUND(.0,1.02)); c.base.update(rw=np.array([0.]))
+    B = c.base
+    for i in range(3): t = .8+1.6*i; k = (1.,.7,1.2)[i]; c.key(t,spine=B["spine"]+[3.5*k,0,1.5*(-1)**i],hip=B["hip"]+[0,.004,-.012*k],head=B["head"]+[3*k,5*(i-1),0]).key(t+.8,spine=B["spine"],hip=B["hip"],head=B["head"])
+    return c
+def floor_hurt(A):
+    """She has lost a leg and sits where she fell, propped up on one arm, the other hand on the wound. Goes round as a whole."""
+    b = stand(A); c = Clip(A,"FloorHurt",5.4,[(0,"Worried")],loop=(0,5.4),tip="cannot stand any more: sits on the floor propped up on one arm, a hand on the wound",near=1.,cat="hurt"); c.floor = True; c.sway = .6; o = .06
+    hp = np.array([0,.04+o,-.735]); c.base = dict(b,hip=hp,turn=np.array([-16.,-6,0]),spine=np.array([12.,6,-3]),head=np.array([2.,6,0]),lf=np.array([.105,-.610+o,.085,10,-52]),rf=np.array([.085,-.500+o,.075,14,-20]),l=side(.050,-.230+o,.330,(1,.3,.1),(-.7,-.6,-.2),(0,.3,-1),26),r=side(.250,.235+o,.050,(.6,1,.2),(.7,.6,0),(0,0,-1),8))
+    c.base.update(lw=np.array([1.]),rw=np.array([1.]),knee=np.array([0,-.6,1.])); c.base["hip"] = drop(A,c,.01,hp.copy()); B = c.base
+    for i in range(3): t = .9+1.8*i; k = (1.,.6,1.3)[i]; c.key(t,spine=B["spine"]+[4*k,0,1.2*(-1)**i],head=B["head"]+[4*k,7*(i-1),2]).key(t+.9,spine=B["spine"],head=B["head"])
+    return c
 def idle(A): c = Clip(A,"Idle",6.8,[(0,"Calm")],loop=(0,6.8),tip="only for the preview, the game has its own"); return c
 def yawn(A):
     c = Clip(A,"Yawn",4.6,[(0,"Calm"),(.5,"Bored"),(1.15,"Yawn"),(2.95,"Bored"),(3.9,"Calm")],tip="a big yawn behind her hand, then she shakes it off"); m = side(.088,-.128,1.335,(.8,.1,-1.2),(-.72,.02,.70),(-.20,1,.10),12)
@@ -336,10 +360,10 @@ def die_slump(A):
     P = dict(turn=[7,0,-3],spine=[30,0,-4],head=[34,8,-8]); c.key(S,hip=eh,turn=[2,0,0],spine=[12,0,0],head=[10,0,0]).key(3.1,hip=eh,**P).key(3.3,hip=eh,turn=[7,0,-3],spine=[28,0,-4],head=[30,8,-8]).key(3.6,hip=eh,**P).key(4.1,hip=eh,**P); c.key(1.9,r=b["r"],rw=[0]).key(2.5,l=rest_(.235),r=rest_(.255),lw=[1],rw=[1]).key(4.1,l=rest_(.235),r=rest_(.255)); drop(A,c,4.1,eh,down="knee")
     for t in (S,3.1,3.3,3.6,4.1,4.4): c.key(t,hip=eh)
     return limp_tail(c,1.6,S,-8,24)
-EVERY = [idle,walk,strut,yawn,look,wave,scratch,cross,chat,laugh,shift,warm,sit_cross,sit_knee,kneel,crawl,stool,die_knees,die_back,die_side,die_slump]; OWN = {"Brawler":[boxing],"Smith":[brow],"Scout":[shade]}
-NOT = {"Scout":("sit_cross","sit_knee","die_back")}                    # her cape has no bones yet and would sink into the floor
+EVERY = [idle,walk,strut,hobble,hurt,floor_hurt,yawn,look,wave,scratch,cross,chat,laugh,shift,warm,sit_cross,sit_knee,kneel,crawl,stool,die_knees,die_back,die_side,die_slump]; OWN = {"Brawler":[boxing],"Smith":[brow],"Scout":[shade]}
+NOT = {"Seer":("sit_cross","sit_knee","die_back"),"Scout":("sit_cross","sit_knee","die_back")}                    # her cape has no bones yet and would sink into the floor
 # how often she picks what, 1 is normal. Her own habit, and what fits her temper, comes more often
-LIKES = {"Brawler":dict(ShadowBox=2.2,Laugh=1.5,CrossArms=1.3,SitKnee=1.2,Yawn=1,Kneel=.4,CheckFloor=.3,Wave=1.2),"Smith":dict(WipeBrow=2.,CrossArms=1.8,Laugh=.5,Chat=.7,WarmHands=1.5,Yawn=1.1,CheckFloor=.5,Wave=.5),"Scout":dict(ShadeEyes=2.,LookAround=1.8,CheckFloor=1.,Kneel=1.,Chat=1.2,ScratchHead=1.2,CrossArms=.6)}
+LIKES = {"Singer":dict(Strut=1.8,Laugh=1.5,Chat=1.6,Wave=1.4,Yawn=1.,CrossArms=.5,CheckFloor=.3),"Seer":dict(Strut=1.6,Chat=1.6,Laugh=1.3,LookAround=1.3,Wave=1.2,CrossArms=.9,Yawn=.6,CheckFloor=.3),"Brawler":dict(ShadowBox=2.2,Laugh=1.5,CrossArms=1.3,SitKnee=1.2,Yawn=1,Kneel=.4,CheckFloor=.3,Wave=1.2),"Smith":dict(WipeBrow=2.,CrossArms=1.8,Laugh=.5,Chat=.7,WarmHands=1.5,Yawn=1.1,CheckFloor=.5,Wave=.5),"Scout":dict(ShadeEyes=2.,LookAround=1.8,CheckFloor=1.,Kneel=1.,Chat=1.2,ScratchHead=1.2,CrossArms=.6)}
 def clips(A, only=None): L = [f(A) for f in EVERY+OWN.get(A.name,[]) if (not only or f.__name__ in only) and f.__name__ not in NOT.get(A.name,())]; return {c.name:c for c in L}
 if __name__ == "__main__":
-    for w in ("brawler","smith","scout"): print(w,*(f"\n  {n:14s}{c.sec:5.1f} s  {c.tip}" for n, c in clips(Actor(w)).items()))
+    for w in ("brawler","smith","scout","singer","seer"): print(w,*(f"\n  {n:14s}{c.sec:5.1f} s  {c.tip}" for n, c in clips(Actor(w)).items()))

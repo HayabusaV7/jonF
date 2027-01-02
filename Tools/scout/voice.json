@@ -174,6 +174,42 @@
   {
    "id": "fallen_2",
    "say": "[crying] No, no... stay with me. Look at me!"
+  },
+  {
+   "id": "hurt_1",
+   "say": "[wincing] Ah, it's only a wee hole. Don't look."
+  },
+  {
+   "id": "hurt_2",
+   "say": "[breathing hard] I can still walk. Slowly."
+  },
+  {
+   "id": "hurt_3",
+   "say": "[pained] Somebody draw me a map to a healer."
+  },
+  {
+   "id": "pat_1",
+   "say": "[surprised] Oh! [softly] That's... rather nice, so it is."
+  },
+  {
+   "id": "shy_1",
+   "say": "[gasps] Oh! [flustered] You're well off the path there!"
+  },
+  {
+   "id": "shy_2",
+   "say": "[angry] Lost again, are we? I'll break your compass."
+  },
+  {
+   "id": "pull_1",
+   "say": "[yelps] Ow! [annoyed] I need those to hear!"
+  },
+  {
+   "id": "tickle_1",
+   "say": "[giggling] Ah no, stop! Stop it!"
+  },
+  {
+   "id": "answer_Seer",
+   "say": "[laughs] Sold to me? You stole it from me!"
   }
  ]
 }

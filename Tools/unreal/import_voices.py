@@ -17,7 +17,11 @@ try:
             try: a.set_editor_property("sound_class_object",EA.load_asset("/Engine/EngineSounds/Voice") or a.get_editor_property("sound_class_object"))
             except Exception as e: say("no sound class",e)
             EA.save_loaded_asset(a); n += 1
-        shutil.copy2(p,os.path.join(DATA,w+"_Voice.txt")); say(w,n,"of",len(J["lines"]),"lines")
+        out = os.path.join(DATA,w+"_Voice.txt"); new = {l["id"] for l in J["lines"]}                                   # lines that were there before stay
+        if os.path.exists(out):
+            with open(out,encoding="utf-8") as f: J["lines"] = [l for l in json.load(f)["lines"] if l["id"] not in new]+J["lines"]
+        with open(out,"w",encoding="utf-8") as f: json.dump(J,f,indent=1,ensure_ascii=False)
+        say(w,n,"of",len(J["lines"]),"lines")
     say("ALL DONE")
 except Exception: say("FAILED",traceback.format_exc())
 LOG.close(); os.environ.get("JONF_KEEP") or unreal.SystemLibrary.quit_editor()

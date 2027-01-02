@@ -7,6 +7,10 @@ class AJfFighter;
 class AJfPiece;
 class UMaterialInterface;
 class UProceduralMeshComponent;
+class UMaterialInstanceDynamic;
+
+/** What lies on the floor for JfLies seconds melts away, so it costs nothing any more (the owner, 2027-01-01). True once nothing is left of it. Age: seconds on the floor. */
+bool JfMelt(AJfFighter* Who, UProceduralMeshComponent* Skin, UProceduralMeshComponent* Ink, float Age, TArray<TObjectPtr<UMaterialInstanceDynamic>>& Own);
 
 /** A garment, or part of one, that a blade went through (CHR-10). It hangs on her, on a piece of her, or lies on the floor. Its loose parts are soft
  * cloth. It sleeps once it lies still, and stays until the level is left. */
@@ -52,11 +56,13 @@ public:
 	FString Title() const;
 	const FJfIsle& Isle() const { return Hang->Isle; }
 	FJfCloth Net;
+	float Ground = 0; // seconds on the floor
 
 private:
 	void Dress();
 	void Torn();
 	UPROPERTY() TObjectPtr<UMaterialInterface> Plain;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Melting;
 	FTransform Frame() const;
 	void Home(TArray<FVector>& Out, const FTransform& At);
 	void Touching(TArray<FJfTouch>& Out) const;

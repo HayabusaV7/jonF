@@ -63,3 +63,9 @@
 | 2027-01-01 | There is a second version of the models with a filter. Claude works only on the version without it and leaves the other alone | Owner: "You are only working on the version that doesn't have those aspects" |
 | 2027-01-01 | Everybody gets both walks, everyday and runway, and picks one for each trip | Owner: "I want both" |
 | 2027-01-01 | Three stabs in the body kill, one in the head or neck | Claude's choice, easy to change in AJfFighter::Wound |
+| 2027-01-01 | The hand touches or rips, with one key to switch. On skin it holds like a magnet | Owner: "It acts like a magnet when on skin" |
+| 2027-01-01 | On chest, seat and lap the hand does not stay. She blushes and pushes it away, the second time she is angry | Claude's choice, keeps it safe for work. The owner asked for a blush when the chest is touched by accident |
+| 2027-01-01 | A heavy slash goes only as deep as it was charged. Only a blow that kills stops her from talking and moving | Owner: "unless a character is directly killed they shouldn't just close their eyes and stop moving / talking" |
+| 2027-01-01 | Fabric and gear on the ground fade after 10 seconds | Owner: "should fade away after 10 seconds to save rendering space" |
+| 2027-01-01 | Two alien women, the Singer (deep sea) and the Seer (star-born), both clearly bustier than the others, still slim | Owner: "let's do two characters actually" |
+| 2027-01-02 | Tests and films load covered meshes of their own with -JfClean | The project can be switched to other versions of the characters, and Claude works only on the covered one |

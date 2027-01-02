@@ -91,3 +91,5 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2026-12-31: `expressions.py --game` alone writes a wrong eye position. `export_fbx.py` corrects it afterwards. After painting only new faces, keep the old `eye` value in `<Name>_Face.json`.
 - 2026-12-31: Check which way a palm faces before anything else: curl the fingers and look. All hands were mirrored for two days, and the pose code had the same mistake, so neither gave the other away.
 - 2026-12-31: After a rebuild, compare every part with the approved file. Only the parts of the edit may differ.
+- 2027-01-02: A lost tail or ear must not count as a body that came apart, or trousers open all the way round and underwear goes with it.
+- 2027-01-02: Check that underwear is in the mesh before any cut test: the log line "underwear of" counts it. A mesh without it means another version of the character is switched on. Use -JfClean.

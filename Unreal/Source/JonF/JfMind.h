@@ -52,6 +52,10 @@ public:
 	void Listen(const FVector& To, float Seconds);
 	/** Leaves her alone for a while, such as during a hop. */
 	void Hold(float Seconds);
+	/** She moves away a little, still facing the same way. */
+	void StepBack(const FVector& Way, float Cm);
+	/** Sends her somewhere, if there is a way. Used by the films. */
+	bool GoTo(const FVector& To);
 	/** She was put back together: forget everything. */
 	void Reset();
 	/** She is on the floor or on a seat. */
@@ -88,6 +92,7 @@ private:
 	TArray<FString> Last; // what she did lately, so she does not do it again at once
 	FVector Home = FVector::ZeroVector;
 	FRandomStream Dice;
+	FVector Away = FVector::ZeroVector; // what is left of a step back
 
 	void PickStride();
 	void Begin(const FJfMove& M, float InStay);

@@ -170,6 +170,42 @@
   {
    "id": "fallen_2",
    "say": "[shaken] No. No... this was not in the plan."
+  },
+  {
+   "id": "hurt_1",
+   "say": "[strained] Structural damage. I will hold."
+  },
+  {
+   "id": "hurt_2",
+   "say": "[breathing hard] Give me a needle. And a drink."
+  },
+  {
+   "id": "hurt_3",
+   "say": "[pained] This will need... stitches."
+  },
+  {
+   "id": "pat_1",
+   "say": "[quietly] Unusual. [softly] Continue."
+  },
+  {
+   "id": "shy_1",
+   "say": "[startled] Ah! [flustered] That is not the anvil."
+  },
+  {
+   "id": "shy_2",
+   "say": "[cold] Once was an accident. Twice is a broken hand."
+  },
+  {
+   "id": "pull_1",
+   "say": "[sharply] That is attached. Let go."
+  },
+  {
+   "id": "tickle_1",
+   "say": "[stifled laugh] Stop that. I do not laugh."
+  },
+  {
+   "id": "answer_Singer",
+   "say": "[dry] The low note. It shakes my tools."
   }
  ]
 }

@@ -652,28 +652,30 @@ void FJfFollow::Now(USkeletalMeshComponent* Body, const TArray<FMatrix44f>& Bone
 	}
 	Placed.SetNumUninitialized(Rest.Num());
 	const EParallelForFlags Few = Rest.Num() < 4000 ? EParallelForFlags::ForceSingleThread : EParallelForFlags::None;
-	ParallelFor(TEXT("JfFollow"), Rest.Num(), 1500,
-				[&](int32 i)
-				{
-					FVector3f P = FVector3f::ZeroVector;
-					for (int32 k = Hold[i].First, End = k + Hold[i].Num; k < End; ++k) P += FVector3f(Bones[Bone[k]].TransformPosition(Moved[i])) * Weight[k];
-					Placed[i] = P;
-				},
-				Few);
+	ParallelFor(
+		TEXT("JfFollow"), Rest.Num(), 1500,
+		[&](int32 i)
+		{
+			FVector3f P = FVector3f::ZeroVector;
+			for (int32 k = Hold[i].First, End = k + Hold[i].Num; k < End; ++k) P += FVector3f(Bones[Bone[k]].TransformPosition(Moved[i])) * Weight[k];
+			Placed[i] = P;
+		},
+		Few);
 	Out.SetNumUninitialized(Points.Num());
 	const bool bWay = Way && OutWay && Way->Num() == Points.Num();
 	if (bWay) OutWay->SetNumUninitialized(Points.Num());
-	ParallelFor(TEXT("JfFollow"), Points.Num(), 1500,
-				[&](int32 i)
-				{
-					const FJfMix& M = Points[i];
-					FVector3f P = Placed[M.At[0]] * M.Share[0];
-					if (M.At[1] >= 0) P += Placed[M.At[1]] * M.Share[1];
-					if (M.At[2] >= 0) P += Placed[M.At[2]] * M.Share[2];
-					Out[i] = P;
-					if (bWay) (*OutWay)[i] = FVector3f(Blend(Bones, i).TransformVector((*Way)[i])).GetSafeNormal();
-				},
-				Few);
+	ParallelFor(
+		TEXT("JfFollow"), Points.Num(), 1500,
+		[&](int32 i)
+		{
+			const FJfMix& M = Points[i];
+			FVector3f P = Placed[M.At[0]] * M.Share[0];
+			if (M.At[1] >= 0) P += Placed[M.At[1]] * M.Share[1];
+			if (M.At[2] >= 0) P += Placed[M.At[2]] * M.Share[2];
+			Out[i] = P;
+			if (bWay) (*OutWay)[i] = FVector3f(Blend(Bones, i).TransformVector((*Way)[i])).GetSafeNormal();
+		},
+		Few);
 }
 
 namespace
@@ -950,7 +952,8 @@ void FJfCap::Bake()
 	Art.Empty();
 }
 bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJfBone>& Bones, const FJfInfo& Info, const FVector& C,
-				   const FVector& RayA, const FVector& RayB, float Reach, bool bHeavy, int32& Welds, TArray<FJfChunk>& Out, FJfWear& Wear, FVector& N)
+				   const FVector& RayA, const FVector& RayB, float Reach, bool bHeavy, int32& Welds, TArray<FJfChunk>& Out, FJfWear& Wear, FVector& N,
+				   float Power, TArray<FJfSplit>& Splits)
 {
 	const FVector Fan = RayA ^ RayB;
 	if (Fan.Size() < .02) return false;
@@ -1096,7 +1099,97 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 	const double Arc = FMath::Max(1e-3, (double)FMath::Atan2(B | Side0, B | A));
 	auto BinOf = [&](const FVector& V)
 	{ return FMath::Clamp((int32)FMath::FloorToInt((FMath::Atan2(V | Side0, V | A) / Arc * .94 + .03) * Bins), 0, Bins - 1); };
-	if (!bHeavy)
+	// how much flesh lies in the way, lump by lump: an arm, a neck, a trunk. What is too thick for this blow is only split
+	struct FLump
+	{
+		FBox B = FBox(ForceInit);
+		double Area = 0;
+		bool bPass = true, bThin = false; // thin: a tail, an ear, a horn. Clothes do not hang on it
+		TArray<int32> W;
+		TArray<const FLoop*> L;
+		int32 Part = -1, In = 0, All = 0; // how many of its points the blade reached
+	};
+	TArray<FLump> Lump;
+	TMap<const FLoop*, int32> LumpOf;
+	auto Meat_ = [&](uint8 P) { return (Info.Parts[P].bFlesh || Info.Parts[P].bBody) && !Info.Parts[P].bInside; };
+	for (auto& K : Loops)
+	{
+		const FLoop& L = K.Value;
+		if (!Meat_(L.Part) || L.In < 2) continue;
+		FLump M;
+		M.Part = L.Part;
+		M.L.Add(&L);
+		M.In = L.In;
+		M.All = L.Seg.Num();
+		for (const FSeg& S : L.Seg)
+		{
+			const FVector P = At[S.A], Q = At[S.B];
+			M.B += P;
+			M.W.Add(S.A);
+			M.Area += ((P - C) ^ (Q - C)) | N;
+		}
+		M.Area = FMath::Abs(M.Area) * .5;
+		for (int32 i = Lump.Num() - 1; i >= 0; --i) // parts that touch are one lump
+		{
+			if (!Lump[i].B.ExpandBy(1.2).Intersect(M.B)) continue;
+			bool bNear = false;
+			for (int32 a = 0; a < M.W.Num() && !bNear; a += 2)
+				for (int32 b = 0; b < Lump[i].W.Num() && !bNear; b += 2) bNear = FVector::DistSquared(At[M.W[a]], At[Lump[i].W[b]]) < 1.5;
+			if (!bNear) continue;
+			if (Lump[i].Area > M.Area) M.Part = Lump[i].Part;
+			M.B += Lump[i].B;
+			M.Area += Lump[i].Area;
+			M.In += Lump[i].In;
+			M.All += Lump[i].All;
+			M.W.Append(Lump[i].W);
+			M.L.Append(Lump[i].L);
+			Lump.RemoveAt(i);
+		}
+		Lump.Add(MoveTemp(M));
+	}
+	bool bSome = false;
+	for (int32 i = 0; i < Lump.Num(); ++i)
+	{
+		Lump[i].bPass = bHeavy && Lump[i].In * 2 > Lump[i].All &&
+						Lump[i].Area * (Info.Parts[Lump[i].Part].Name.StartsWith(TEXT("Torso")) ? 1.7 : 1.) <
+							Power * FMath::FRandRange(.92f, 1.08f); // a trunk has a spine in it
+		bSome |= !Lump[i].bPass;
+		for (const FLoop* L : Lump[i].L) LumpOf.Add(L, i);
+	}
+	for (FLump& M : Lump)
+		for (const TCHAR* K : {TEXT("Tail"), TEXT("Ear"), TEXT("Horn"), TEXT("Fin"), TEXT("Antenna"), TEXT("Tendril")})
+			M.bThin |= Info.Parts[M.Part].Name.StartsWith(K);
+	if (bHeavy)
+	{
+		FString Say;
+		int32 Meat = 0, MeatIn = 0;
+		for (auto& K : Loops)
+			if (Meat_(K.Value.Part))
+			{
+				++Meat;
+				MeatIn += K.Value.In;
+			}
+		Say = FString::Printf(TEXT(" [%d outlines, %d of flesh, %d points reached]"), Loops.Num(), Meat, MeatIn);
+		for (const FLump& M : Lump)
+			Say += FString::Printf(TEXT(" %s %.0f cm2 %s (%d of %d, %d loops),"), *Info.Parts[M.Part].Name, M.Area,
+								   M.bPass ? TEXT("through") : TEXT("split"), M.In, M.All, M.L.Num());
+		UE_LOG(LogTemp, Display, TEXT("JonF in the way, %.0f cm2 of force:%s"), FMath::Min(Power, 9999.f), *Say);
+	}
+	auto NearLump = [&](const FVector& P, double Most, bool bWide = false) // the lump of flesh this point belongs to, or -1
+	{
+		double Bd = Most * Most;
+		int32 O = -1;
+		for (int32 i = 0; i < Lump.Num(); ++i)
+			if (!(bWide && Lump[i].bThin) && Lump[i].B.ComputeSquaredDistanceToPoint(P) < Bd)
+				for (int32 k = 0; k < Lump[i].W.Num(); k += 2)
+					if (const double d = FVector::DistSquared(At[Lump[i].W[k]], P); d < Bd)
+					{
+						Bd = d;
+						O = i;
+					}
+		return O;
+	};
+	if (!bHeavy || bSome)
 	{
 		Stop.Init(1e9, Bins);
 		for (const FSeg& S : Seg)
@@ -1111,6 +1204,56 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 				}
 			}
 	}
+	// the splits: where the blade first meets each lump that stays in one piece
+	for (const FLump& M : Lump)
+	{
+		if (M.bPass) continue;
+		TArray<FVector> First;
+		TArray<double> Far;
+		First.SetNumZeroed(Bins);
+		Far.Init(1e9, Bins);
+		for (const FLoop* L : M.L)
+			for (const FSeg& S : L->Seg)
+				for (int32 k = 0; k <= 4; ++k)
+				{
+					const FVector V = FMath::Lerp(At[S.A], At[S.B], k / 4.) - C;
+					const int32 b = BinOf(V);
+					const double d = V.Size();
+					if (d < Far[b] && d < Reach && ((A ^ V) | FanN) > 0 && ((V ^ B) | FanN) > 0)
+					{
+						Far[b] = d;
+						First[b] = V + C;
+					}
+				}
+		int32 From = -1, To = -1;
+		for (int32 b = 0, s = -1, Gap = 0; b < Bins; ++b) // the longest stretch that nothing else covers
+		{
+			const bool bOn = Far[b] < 1e8 && Far[b] < Stop[b] + 2.5;
+			Gap = bOn ? 0 : Gap + 1;
+			if (bOn && s < 0) s = b;
+			if (bOn && (From < 0 || b - s > To - From))
+			{
+				From = s;
+				To = b;
+			}
+			if (Gap > 6) s = -1;
+		}
+		if (From < 0) continue;
+		FJfSplit O;
+		int32 Mid_ = (From + To) / 2;
+		while (Mid_ > From && Far[Mid_] > 1e8) --Mid_;
+		O.At = First[Mid_];
+		const FVector D0 = First[To] - First[From];
+		O.Half = (float)FMath::Max(1.2, D0.Size() * .5);
+		O.Along = D0.Size() > .5 ? D0.GetSafeNormal() : ((O.At - C) ^ N).GetSafeNormal();
+		O.Along = (O.Along - N * (O.Along | N)).GetSafeNormal();
+		O.Out = (O.Along ^ N).GetSafeNormal();
+		if ((O.Out | (C - O.At)) < 0) O.Out *= -1;
+		O.Area = (float)M.Area;
+		O.Part = M.Part;
+		Splits.Add(O);
+	}
+	Splits.Sort([&](const FJfSplit& a, const FJfSplit& b) { return FVector::DistSquared(a.At, C) < FVector::DistSquared(b.At, C); });
 	bool bAny = false, bBond = false;
 	for (auto& K : Loops)
 	{
@@ -1119,6 +1262,18 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 		if (!Worn(L.Part))
 		{
 			L.bCut = bHeavy && bMost;
+			if (L.bCut && bSome && !Info.Parts[L.Part].bUnder) // bones, hair and ears go with the flesh around them
+			{
+				const int32* Own = LumpOf.Find(&L);
+				FVector Q = FVector::ZeroVector;
+				for (const FSeg& S : L.Seg) Q += At[S.A] / L.Seg.Num();
+				int32 i = Own ? *Own : -1;
+				if (!Own)
+					for (int32 k = 0; k < Lump.Num() && i < 0; ++k)
+						if (Lump[k].B.ExpandBy(1).IsInside(Q)) i = k;
+				if (!Own && i < 0) i = NearLump(Q, 6);
+				if (i >= 0) L.bCut = Lump[i].bPass;
+			}
 			if (Info.Parts[L.Part].bUnder)
 			{
 				L.bCut = false; // decided below, once it is known how the body comes apart
@@ -1132,7 +1287,10 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 			for (int32 W : {S.A, S.B})
 			{
 				const FVector V = At[W] - C;
-				if (bHeavy ? bMost || Near(At[W]) : Near(At[W]) && V.Size() < Stop[BinOf(V)] + JfLightDepth) Torn[W - Welds] = true;
+				bool bThrough = bHeavy;
+				if (bHeavy && bSome) // over flesh that is only split, clothes open at the front and no further
+					if (const int32 i = NearLump(At[W], 12, true); i >= 0) bThrough = Lump[i].bPass;
+				if (bThrough ? bMost || Near(At[W]) : Near(At[W]) && V.Size() < Stop[BinOf(V)] + JfLightDepth) Torn[W - Welds] = true;
 			}
 	}
 	auto Mend = [&](int32 w) { U.Join((Welds + w) * 2, (Welds + w) * 2 + 1); };
@@ -1175,6 +1333,9 @@ bool JfCutter::Cut(const FJfMesh& G, const TArray<FJfCap>& Caps, const TArray<FJ
 				Apart += Parted(At[L.Seg[i].A]);
 			}
 		L.bCut = Apart * 2 > All;
+		if (L.bCut && (bSome || !bHeavy)) // a lost tail or a trunk that is only split never takes it along
+			for (int32 i = 0; i < L.Seg.Num() && L.bCut; i += FMath::Max(1, L.Seg.Num() / 24))
+				if (const int32 k = NearLump(At[L.Seg[i].A], 8, true); k >= 0) L.bCut = Lump[k].bPass;
 		if (L.bCut)
 			for (const FSeg& S : L.Seg) Torn[S.A - Welds] = Torn[S.B - Welds] = true;
 	}

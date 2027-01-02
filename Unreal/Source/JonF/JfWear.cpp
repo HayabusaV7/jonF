@@ -5,6 +5,43 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "ProceduralMeshComponent.h"
+
+static constexpr float JfLies = 10, JfMelts = 1.4f; // how long things lie on the floor, and how long they take to melt away, in seconds
+bool JfMelt(AJfFighter* Who, UProceduralMeshComponent* Skin, UProceduralMeshComponent* Ink, float Age,
+			TArray<TObjectPtr<UMaterialInstanceDynamic>>& Own)
+{
+	if (Age < JfLies) return false;
+	if (!Own.Num()) // from now on it has materials of its own that can have holes
+	{
+		static const TCHAR* Slots[] = {TEXT("Skin"),  TEXT("Face"), TEXT("Cloth"), TEXT("Hair"),
+									   TEXT("Metal"), TEXT("Glow"), TEXT("Mask"),  TEXT("Hidden")};
+		for (int32 i = 0; Who && i < Skin->GetNumMaterials(); ++i)
+			for (int32 k = 0; k < Who->Looks.Num(); ++k)
+				if (Who->Looks[k] && Skin->GetMaterial(i) == Who->Looks[k])
+					if (UMaterialInterface* F = LoadObject<UMaterialInterface>(
+							nullptr, *FString::Printf(TEXT("/Game/JonF/Characters/%s/MI_%s_%s_Fade"), *Who->Who, *Who->Who, Slots[k]), nullptr,
+							LOAD_Quiet | LOAD_NoWarn))
+					{
+						UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(F, Skin);
+						M->CopyParameterOverrides(Who->Looks[k]);
+						Skin->SetMaterial(i, M);
+						Own.Add(M);
+					}
+		if (Ink && Who && Who->InkMaterial)
+		{
+			UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Who->InkMaterial, Ink);
+			if (Who->InkLook) M->CopyParameterOverrides(Who->InkLook);
+			Ink->SetMaterial(0, M);
+			Own.Add(M);
+		}
+		if (!Own.Num()) Own.Add(nullptr); // cloth nobody wore just goes
+	}
+	const float a = (Age - JfLies) / JfMelts;
+	for (UMaterialInstanceDynamic* M : Own)
+		if (M) M->SetScalarParameterValue(TEXT("Fade"), FMath::Clamp(a, .01f, 1.f));
+	return a >= 1;
+}
 
 static constexpr int32 JfMostSoft = 14; // garments that may move at once. More than that, and the ones that fell first go to sleep
 
@@ -126,7 +163,9 @@ void AJfFighter::HangOn(const TArray<FJfLoose>& Things, const TArray<AJfPiece*>&
 	ON_SCOPE_EXIT
 	{
 		const double Ms = (FPlatformTime::Seconds() - T0) * 1000;
-		if (Ms > 8) UE_LOG(LogTemp, Display, TEXT("JonF hanging %s: %.0f ms for %d soft and %d solid things, the slowest %.0f ms"), *Who, Ms, Soft, Solid, Worst * 1000);
+		if (Ms > 8)
+			UE_LOG(LogTemp, Display, TEXT("JonF hanging %s: %.0f ms for %d soft and %d solid things, the slowest %.0f ms"), *Who, Ms, Soft, Solid,
+				   Worst * 1000);
 	};
 	for (const FJfLoose& I : Things)
 	{
@@ -217,7 +256,8 @@ void AJfFighter::HideParts()
 	for (uint8 h : Harmed) bNeat &= h == 0;
 	auto Covered = [&](int32 p) { return bNeat && Info->Layers.IsValidIndex(Info->Parts[p].Layer) && Info->Layers[Info->Parts[p].Layer].Order == 0; };
 	for (int32 p = 0; p < FMath::Min(Off.Num(), 264); ++p)
-		if (bXray && bWhole ? !Info->Parts[p].bInside : Off[p] || Covered(p) || (Taken.IsValidIndex(p) && Taken[p])) Bits[p / 22] += (float)(1 << (p % 22));
+		if (bXray && bWhole ? !Info->Parts[p].bInside : Off[p] || Covered(p) || (Taken.IsValidIndex(p) && Taken[p]))
+			Bits[p / 22] += (float)(1 << (p % 22));
 	bool bThere = true;
 	auto Tell = [&](UMaterialInstanceDynamic* L)
 	{

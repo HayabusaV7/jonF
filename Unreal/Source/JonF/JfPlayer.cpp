@@ -5,6 +5,7 @@
 #include "JfBlood.h"
 #include "JfSoft.h"
 #include "Camera/CameraComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -69,6 +70,13 @@ AJfPlayer::AJfPlayer()
 		M->SetCastShadow(false);
 		Sword.Add(M);
 	}
+	Glow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glow")); // a faint shine where his hand meets skin
+	Glow->SetupAttachment(Eye);
+	Glow->SetIntensityUnits(ELightUnits::Candelas);
+	Glow->SetIntensity(0);
+	Glow->SetAttenuationRadius(46);
+	Glow->SetLightColor(FLinearColor(.45f, .95f, 1));
+	Glow->SetCastShadows(false);
 	Arms = CreateDefaultSubobject<UJfArms>(TEXT("Arms"));
 	Arms->SetupAttachment(Eye);
 	Arms->SetRelativeRotation(FRotator(0, -90, 0));
@@ -143,7 +151,55 @@ void AJfPlayer::SetupPlayerInputComponent(UInputComponent* In)
 	In->BindKey(EKeys::L, IE_Pressed, this, &AJfPlayer::NextLevel);
 	In->BindKey(EKeys::M, IE_Pressed, this, &AJfPlayer::ToggleMinds);
 	In->BindKey(EKeys::K, IE_Pressed, this, &AJfPlayer::ToggleRays);
+	In->BindKey(EKeys::Tab, IE_Pressed, this, &AJfPlayer::SwitchHand);
+	In->BindKey(EKeys::C, IE_Pressed, this, &AJfPlayer::ToggleCrouch);
+	In->BindKey(EKeys::LeftControl, IE_Pressed, this, &AJfPlayer::HoldCrouch);
+	In->BindKey(EKeys::LeftControl, IE_Released, this, &AJfPlayer::EndCrouch);
 	In->BindKey(EKeys::J, IE_Pressed, this, &AJfPlayer::NextGait);
+}
+void AJfPlayer::ToggleCrouch()
+{
+	bLow = !bLow;
+}
+/** Half as tall. He stays down as long as something is over his head. */
+void AJfPlayer::LiveCrouch(float Real)
+{
+	if (bFilm) return;
+	static constexpr float Tall = 88, Small = 46, EyeUp = 66;
+	UCapsuleComponent* K = GetCapsuleComponent();
+	const bool bIs = K->GetUnscaledCapsuleHalfHeight() < Tall - 1;
+	if (bLow != bIs)
+	{
+		bool bGo = true;
+		if (!bLow) // room to stand up?
+		{
+			FHitResult H;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(JfStandUp), false, this);
+			for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) Q.AddIgnoredActor(*It);
+			const FVector Foot = GetActorLocation() - FVector(0, 0, K->GetUnscaledCapsuleHalfHeight());
+			bGo = !GetWorld()->SweepSingleByObjectType(H, Foot + FVector(0, 0, 40), Foot + FVector(0, 0, Tall * 2 - 32), FQuat::Identity,
+													   FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeSphere(28), Q);
+		}
+		if (bGo)
+		{
+			const float D = (Tall - Small) * (bLow ? -1 : 1);
+			if (bLow)
+			{
+				K->SetCapsuleHalfHeight(Small);
+				SetActorLocation(GetActorLocation() + FVector(0, 0, D));
+			}
+			else
+			{
+				SetActorLocation(GetActorLocation() + FVector(0, 0, D));
+				K->SetCapsuleHalfHeight(Tall);
+			}
+			Sunk -= D; // the eyes stay where they are for now, and follow softly
+			GetCharacterMovement()->MaxWalkSpeed = bLow ? 190 : 420;
+		}
+	}
+	const float Base = K->GetUnscaledCapsuleHalfHeight() < Tall - 1 ? Small - 14 : EyeUp;
+	Sunk *= FMath::Exp(-Real * 11);
+	Eye->SetRelativeLocation(FVector(Eye->GetRelativeLocation().X, Eye->GetRelativeLocation().Y, Base + Sunk));
 }
 void AJfPlayer::NextLevel()
 {
@@ -361,6 +417,7 @@ void AJfPlayer::Tick(float Dt)
 			Side((C->IsInputKeyDown(EKeys::D) ? 1.f : 0) - (C->IsInputKeyDown(EKeys::A) ? 1.f : 0));
 		}
 	}
+	LiveCrouch(Real);
 	MoveSword(Real);
 	MoveHand(Real);
 }
@@ -479,13 +536,14 @@ void AJfHud::DrawHUD()
 	const TCHAR* L[] = {
 		P->Tool == ETool::Hand ? TEXT("Move the mouse: move the hand. Wheel: closer or further away")
 							   : TEXT("Left click: light attack, cuts clothes and armor. Move the mouse as you click to choose the direction"),
-		P->Tool == ETool::Hand ? TEXT("Hold left click on fabric: take hold, pull it and tear it. Let go to drop it")
-							   : TEXT("Hold left click, then let go: heavy attack, cuts through everything.   V or mouse wheel click: stab"),
+		P->Tool == ETool::Hand ? (P->bTouch ? TEXT("TOUCH: the hand rests on skin and follows it. Hold left click: press. Tab or 3: rip fabric instead")
+											 : TEXT("RIP: hold left click on fabric or armor, pull it and tear it. Tab or 3: touch instead"))
+							   : TEXT("Hold left click, then let go: short hold splits the skin or takes off an arm, full bar cuts through everything.   V or mouse wheel click: stab"),
 		P->Tool == ETool::Hand ? TEXT("") : TEXT("Hold right click: slow down and aim a heavy cut, then left click"),
 		TEXT("1 sword   2 foam ball   3 hand   T plain or textured   F slow motion   B blood on or off"),
 		TEXT("H hop   G stretch   E next face   Q talk   N tear   X bones   M move around   L next level   J walk   K ray tracing   R put them back "
 			 "together  "
-			 " WASD move   Space jump")};
+			 " WASD move   Space jump   C crouch")};
 	float Y = H - 150 * S;
 	for (const TCHAR* X : L)
 	{
@@ -497,6 +555,11 @@ void AJfHud::DrawHUD()
 	{
 		DrawRect(FLinearColor(0, 0, 0, .45f), C.X - 31 * S, C.Y + 29 * S, 62 * S, 8 * S);
 		DrawRect(P->Charge() >= 1 ? Hot : Ink, C.X - 30 * S, C.Y + 30 * S, 60 * S * P->Charge(), 6 * S);
+		if (P->Held01() > 0) // a second bar: how deep it will go. Full means through everything
+		{
+			DrawRect(FLinearColor(0, 0, 0, .45f), C.X - 31 * S, C.Y + 39 * S, 62 * S, 8 * S);
+			DrawRect(P->Held01() >= 1 ? FLinearColor(1, .12f, .08f) : Hot, C.X - 30 * S, C.Y + 40 * S, 60 * S * P->Held01(), 6 * S);
+		}
 	}
 	if (P->Holding() && P->Tension > .05f) // how close the fabric is to tearing
 	{
@@ -532,7 +595,7 @@ void AJfGameMode::Tick(float Dt)
 	static const bool bFilm = FParse::Value(FCommandLine::Get(), TEXT("JfFilm="), Star);
 	static FString Trip;
 	static const bool bTour = FParse::Value(FCommandLine::Get(), TEXT("JfTour="), Trip);
-	if (bTour && (Trip == TEXT("sword") || Trip == TEXT("hand")))
+	if (bTour && (Trip == TEXT("sword") || Trip == TEXT("hand") || Trip == TEXT("touch") || Trip == TEXT("wound")))
 		Arena(Trip);
 	else if (bTour && (Trip == TEXT("fight") || Trip == TEXT("gaits")))
 		Show(Trip);
@@ -588,12 +651,12 @@ void AJfGameMode::AutoTest()
 						P->SwingAt((k % 2 ? -155.f : -25.f) + (k * 37) % 50 - 25, false);
 					});
 			Add(1.f, [&, f] { Shot(*FString::Printf(TEXT("60_stress_%d_clothes"), f)); });
-			for (int32 k = 0; k < 5; ++k)
+			for (int32 k = 0; k < 11; ++k) // six that stop on the way, then five that go through
 				Add(.8f,
 					[&, f, k]
 					{
-						Stand(F[f], 170, 10, -10 - k * 9);
-						P->SwingAt(k % 2 ? 40.f : -10.f, true);
+						Stand(F[f], 170, 10 + (k * 23) % 50 - 25, k < 6 ? 30 - k * 17 : -10 - (k - 6) * 9);
+						P->SwingAt(k % 2 ? 40.f : -10.f, true, k < 6 ? 110.f + k * 50 : 1e9f);
 					});
 			Add(1.6f, [&, f] { Shot(*FString::Printf(TEXT("61_stress_%d_cut"), f)); });
 			Add(.3f, [&] { P->ResetAll(); });

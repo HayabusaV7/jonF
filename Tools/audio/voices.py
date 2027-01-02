@@ -3,7 +3,7 @@
 A take is <anything>.json, the answer of creative_get_flow_run_status, and the sound next to it as <generation_id>.mp3. The lines and voices are in Tools/<who>/voice.json. In a take the lines stand in that order, with [long pause] between them.
 Writes S_<Who>_VO_<Id>.wav and <Who>_Voice.json. Lines without a recording are left out, so the game never waits for one. Needs numpy, and ffmpeg outside of Blender."""
 import os, sys, re, json, glob, subprocess, wave, numpy as np
-T = os.path.join(os.path.dirname(os.path.abspath(__file__)),".."); WHO = ("brawler","smith","scout"); SR = 44100
+T = os.path.join(os.path.dirname(os.path.abspath(__file__)),".."); WHO = ("brawler","smith","scout","singer","seer"); SR = 44100
 PAIRS = {"th":("L",1),"ng":("L",1),"ll":("L",1),"tt":("L",1),"oo":("U",1.4),"ou":("U",1.4),"ow":("O",1.4),"wh":("U",1),"ee":("E",1.4),"ea":("E",1.4),"sh":("U",1),"ch":("U",1),"igh":("A",1.6),"ck":(None,.4),"gh":(None,.3)}
 ONE = {"a":("A",1.3),"e":("E",1.),"i":("I",1.1),"y":("I",1.),"o":("O",1.3),"u":("U",1.),"w":("U",1.),"q":("U",1.),"m":("Rest",1.),"b":("Rest",1.),"p":("Rest",1.),"f":("F",1.),"v":("F",1.),"l":("L",.7),"t":("L",.7),"d":("L",.7),"n":("L",.7),"s":("I",.8),"z":("I",.8),"c":("I",.5),"x":("I",.8),"j":("I",.8)}
 def mouths(word):

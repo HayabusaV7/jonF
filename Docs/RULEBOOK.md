@@ -33,7 +33,7 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 - **CHR-1** Every character has removable parts: flesh, bones, hair, clothing, armor. Clothing and armor are never built into the body.
 - **CHR-2** Clothing and armor break in visible damage states that reveal the layer underneath: armor, then shirt, then underwear (a bra on women).
 - **CHR-3** Everything we make can be sliced wherever the blade passes, at any angle: people, creatures, clothing, weapons, furniture and buildings. Never only at joints or set points. In the spirit of Afro Samurai (the feel only). Every build runs `Tools/shared/slice_ready.py`, and every new model must pass `Tools/slicing/test_anywhere.py`. *How: freeze the pose, copy it to a dynamic mesh, cut it, cap it with a flesh-and-bone material, hand the pieces to physics. Needs a prototype first.*
-- **CHR-10** Clothes and armor come apart separately from the body. The owner: "when slicing characters the clothing and armor falls seperate from the body, so each layer has it's own phyics that activate once sliced or damaged." The part still attached folds or peels a bit, and the sliced-off part falls. Light hits cut only armor and clothes, heavy hits go through everything. What falls stays on the ground until the level is left. Blood can be turned on or off. *How: each garment is judged after a cut (closed loop, strap, belt or clip), and what is no longer held becomes soft cloth. See `Skills/slice-and-detach`.*
+- **CHR-10** Clothes and armor come apart separately from the body. The owner: "when slicing characters the clothing and armor falls seperate from the body, so each layer has it's own phyics that activate once sliced or damaged." The part still attached folds or peels a bit, and the sliced-off part falls. Light hits cut only armor and clothes, heavy hits go through everything. What falls stays on the ground for 10 seconds and then melts away, parts of a body stay (owner, 2027-01-01). Blood can be turned on or off. *How: each garment is judged after a cut (closed loop, strap, belt or clip), and what is no longer held becomes soft cloth. See `Skills/slice-and-detach`.*
 - **CHR-4** Bodies react to what they wear. A chest plate squeezes the chest; a helmet changes how hair falls. *How: each item carries a fit shape for the body and a mask for hair.*
 - **CHR-5** Bodies react to the world. Hands resting on a box sit on its surface.
 - **CHR-6** Muscles squash and stretch dynamically.
@@ -96,7 +96,7 @@ Every rule has an ID so models can cite it. **Owner rules** come from the owner.
 
 ## 12. Safety limits set by Claude
 - **SAFE-1** Every character is an adult in age and appearance. Not optional.
-- **SAFE-2** Underwear is always the last clothing layer. No nudity.
+- **SAFE-2** Underwear is always the last clothing layer. No nudity. A hand can never hold skin or underwear, and it does not stay on chest, seat or lap: she pushes it away.
 - **SAFE-3** Characters are original. Do not copy existing characters, logos, models, sounds or costumes.
 
 ## 13. Suggested by Claude, waiting for the owner

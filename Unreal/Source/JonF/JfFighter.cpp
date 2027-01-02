@@ -12,6 +12,8 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "EngineUtils.h"
 #include "ReferenceSkeleton.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -81,6 +83,15 @@ void AJfFighter::BeginPlay()
 	Find(Hop, TEXT("Hop"));
 	Find(Stretch, TEXT("Stretch"));
 	Info = FJfInfo::Load(Who);
+	if (static const bool bClean = FParse::Param(FCommandLine::Get(), TEXT("JfClean"));
+		bClean) // tests and films use the covered meshes of import_clean.py
+	{
+		if (USkeletalMesh* Own = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/JonF/Clean/%s/SK_%s"), *Who, *Who), nullptr,
+														   LOAD_Quiet | LOAD_NoWarn))
+			Body->SetSkeletalMeshAsset(Own);
+		else
+			UE_LOG(LogTemp, Warning, TEXT("JonF: no covered mesh of %s, see Tools/unreal/import_clean.py"), *Who);
+	}
 	USkeletalMesh* M = Body->GetSkeletalMeshAsset();
 	if (!Info || !M) return;
 	Rest = Body->GetRelativeTransform();
@@ -135,6 +146,8 @@ void AJfFighter::Tick(float Dt)
 	if (Voice) Voice->Tick(Real);
 	Answers();
 	LiveBlood(Dt);
+	LiveGash(Dt);
+	LiveTouch(Real);
 	if (bDead)
 		ClipLeft = 0;
 	else if (ClipLeft > 0)
@@ -251,11 +264,12 @@ void AJfFighter::PlayIdle()
 {
 	if (!Idle) return;
 	Blend(.30f);
-	Body->PlayAnimation(Idle, true);
+	const FJfMove* Sore = Hurt() && Mind ? Mind->Find(OnFloor() ? TEXT("FloorHurt") : TEXT("HurtIdle")) : nullptr;
+	Body->PlayAnimation(Sore ? MoveClips[Sore->Clip] : Idle, true);
 }
 void AJfFighter::PlayOnce(UAnimSequence* Clip)
 {
-	if (!bWhole || !Clip || ClipLeft > 0) return;
+	if (!bWhole || !Clip || ClipLeft > 0 || Hurt()) return;
 	if (Mind) Mind->Hold(1);
 	Blend(.20f);
 	Body->PlayAnimation(Clip, false);
@@ -278,7 +292,7 @@ void AJfFighter::DoStretch()
 void AJfFighter::DriveArms()
 {
 	const USkeletalMesh* M = Body->GetSkeletalMeshAsset();
-	if (!bWhole || !M) return;
+	if (!(bWhole || bMaimed) || !M) return;
 	const FReferenceSkeleton& Skeleton = M->GetRefSkeleton();
 	auto Now = [&](const TCHAR* Bone) { return Body->GetBoneLocation(Bone, EBoneSpaces::ComponentSpace); };
 	auto RestOf = [&](const TCHAR* Bone)
@@ -380,6 +394,12 @@ void AJfFighter::Restore()
 	Health = 100;
 	Wets.Reset();
 	LiveBlood(0);
+	Gashes.Reset();
+	LiveGash(0);
+	bMaimed = bLegless = false;
+	Bother = 0;
+	BlushTo = BlushFor = TouchRest = NextMoodIn = 0;
+	TouchZone.Reset();
 	if (Voice) Voice->Forget();
 	AJfGore::Wipe(this);
 	Displaced.Reset();
@@ -448,13 +468,13 @@ struct FJfPlan
 		TFuture<void> Done;
 	};
 	FVector Eye, RayA, RayB;
-	float Reach = 0;
+	float Reach = 0, Power = 0;
 	bool bHeavy = false;
 	double ReadyMs = 0;
 	TArray<FTask> Tasks;
-	bool Is(const FVector& InEye, const FVector& InA, const FVector& InB, float InReach, bool bInHeavy) const
+	bool Is(const FVector& InEye, const FVector& InA, const FVector& InB, float InReach, bool bInHeavy, float InPower) const
 	{
-		return bHeavy == bInHeavy && Reach == InReach && Eye.Equals(InEye) && RayA.Equals(InA) && RayB.Equals(InB);
+		return bHeavy == bInHeavy && Power == InPower && Reach == InReach && Eye.Equals(InEye) && RayA.Equals(InA) && RayB.Equals(InB);
 	}
 };
 bool AJfFighter::IsReady() const
@@ -464,7 +484,7 @@ bool AJfFighter::IsReady() const
 			if (!K.Done.IsReady()) return false;
 	return true;
 }
-void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& RayB, float Reach, bool bHeavy)
+void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& RayB, float Reach, bool bHeavy, float Power)
 {
 	Plan.Reset(); // jobs that are still at work keep their own data alive and are then forgotten
 	Body->bPauseAnims = false;
@@ -476,6 +496,7 @@ void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& R
 	Plan->RayB = RayB;
 	Plan->Reach = Reach;
 	Plan->bHeavy = bHeavy;
+	Plan->Power = Power;
 	const TSharedPtr<const TSet<int32>> Gone = MakeShared<TSet<int32>>(Displaced);
 	const FJfSewn* Sewn = JfCutter::Sewn(Body);
 	const FVector Way = (RayA ^ RayB).GetSafeNormal();
@@ -492,6 +513,7 @@ void AJfFighter::Ready(const FVector& Eye, const FVector& RayA, const FVector& R
 		J->RayB = RayB;
 		J->Reach = Reach;
 		J->bHeavy = bThrough;
+		J->Power = Power;
 		J->Gone = Gone;
 		return J;
 	};
@@ -701,11 +723,43 @@ void AJfFighter::Answers()
 		}
 	}
 }
-bool AJfFighter::Slash(const FVector& Eye, const FVector& RayA, const FVector& RayB, const FVector& Swipe, float Reach, bool bHeavy)
+/** Which of these chunks is her: the one with her head still on her trunk, or -1. Vital: in how many parts her head, neck and trunk are. */
+static int32 JfVital(const FJfInfo& Info, const TArray<TSharedPtr<FJfShape>>& Chunks, int32& Vital)
+{
+	int32 Her = -1;
+	Vital = 0;
+	for (int32 i = 0; i < Chunks.Num(); ++i)
+	{
+		int32 Head = 0, Trunk = 0;
+		for (uint8 q : Chunks[i]->Mesh.Part)
+		{
+			Head += Info.Parts[q].Name.StartsWith(TEXT("Head_Flesh"));
+			Trunk += Info.Parts[q].Name.StartsWith(TEXT("Torso")) || Info.Parts[q].Name.StartsWith(TEXT("Neck"));
+		}
+		Vital += Head + Trunk > 60;
+		if (Head > 60 && Trunk > 160) Her = i;
+	}
+	return Her;
+}
+static AJfPiece* JfClosest(const TArray<AJfPiece*>& To, const FVector& At)
+{
+	AJfPiece* O = nullptr;
+	double Best = 1e18;
+	for (AJfPiece* P : To)
+		if (IsValid(P))
+			for (const FVector& Q : P->Shape->Spread)
+				if (const double D = FVector::DistSquared(P->GetActorTransform().TransformPosition(Q), At); D < Best)
+				{
+					Best = D;
+					O = P;
+				}
+	return O;
+}
+bool AJfFighter::Slash(const FVector& Eye, const FVector& RayA, const FVector& RayB, const FVector& Swipe, float Reach, bool bHeavy, float Power)
 {
 	if (!Info) return false;
 	const double T0 = FPlatformTime::Seconds();
-	if (!Plan || !Plan->Is(Eye, RayA, RayB, Reach, bHeavy)) Ready(Eye, RayA, RayB, Reach, bHeavy);
+	if (!Plan || !Plan->Is(Eye, RayA, RayB, Reach, bHeavy, Power)) Ready(Eye, RayA, RayB, Reach, bHeavy, Power);
 	const TSharedPtr<FJfPlan> Now = MoveTemp(Plan);
 	Plan.Reset();
 	Body->bPauseAnims = false;
@@ -720,12 +774,48 @@ bool AJfFighter::Slash(const FVector& Eye, const FVector& RayA, const FVector& R
 		FJfJob& J = *K.Job;
 		Slow = FMath::Max(Slow, J.CutMs + J.ClothMs + J.ShapeMs);
 		Welds = FMath::Max(Welds, J.Welds);
-		if (!J.bCut && !J.bHit) continue;
+		if (!J.bCut && !J.bHit && !J.Splits.Num()) continue;
+		// how deep a blow goes that does not get through: a hard one into something thin goes deepest
+		auto Depth = [&](const FJfSplit& S) { return bHeavy ? FMath::Clamp(Power / FMath::Max(S.Area, 1.f) * 1.3f, .12f, 1.f) : 0.f; };
 		if (J.Kind == FJfJob::EKind::Whole && bWhole)
-			Part(J, Swipe);
+			Part(J, Swipe, Depth);
+		else if (J.Kind == FJfJob::EKind::Piece && K.Piece.IsValid() && !J.bCut)
+		{
+			if (bMaimed && K.Piece->Life) // only split, and she still feels it
+				for (int32 i = 0; i < FMath::Min(1, J.Splits.Num()); ++i)
+				{
+					Split(J.Splits[i], J.T, Depth(J.Splits[i]), Swipe, K.Piece.Get());
+					bAny = true;
+				}
+			continue;
+		}
 		else if (J.Kind == FJfJob::EKind::Piece && K.Piece.IsValid())
 		{
 			AJfPiece* P = K.Piece.Get();
+			if (bMaimed && P->Life) // is that the end of her?
+			{
+				int32 Vital;
+				const bool bTalks = JfVital(*Info, J.Pieces, Vital) >= 0;
+				if (!bTalks || Vital > 1)
+				{
+					bMaimed = false;
+					bDead = true;
+					Face.bKeep = bTalks;
+					const float Long = FMath::FRandRange(1.2f, 4.f);
+					if (bTalks)
+						Face.Fade(Long);
+					else
+						Face.Feel(TEXT("cut"));
+					if (Voice) bTalks ? Voice->Die(Long) : Voice->Forget();
+					Seen(true);
+				}
+				else if (J.Pieces.Num() > 1)
+				{
+					Health -= 20;
+					if (Voice) Voice->Maimed();
+					Face.Show(Face.Set ? Face.Set->Find(TEXT("Pain")) : 0, .9f);
+				}
+			}
 			const FTransform T = P->GetActorTransform(); // it may have fallen a little further since
 			const bool bStood = P->bStanding || P->Wait > 0 || P->Life;
 			const TSharedPtr<FJfLife> Old = P->Life;
@@ -735,6 +825,10 @@ bool AJfFighter::Slash(const FVector& Eye, const FVector& RayA, const FVector& R
 			DropWear(P);
 			TArray<AJfPiece*> Made;
 			SpawnPieces(J.Pieces, T, J.Bones, J.N, Swipe, bStood, V, &Made, Old);
+			for (FJfGash& G : Gashes)
+				if (!G.Piece.IsValid() || G.Piece == P) G.Piece = JfClosest(Made, G.World.GetLocation());
+			for (FJfWet& W : Wets)
+				if (W.Piece == P && W.Cap == INDEX_NONE) W.Piece = JfClosest(Made, P->GetActorTransform().TransformPosition(W.At));
 			HangOn(J.Loose, Made, T, Swipe, V);
 			P->Destroy();
 		}
@@ -765,7 +859,7 @@ bool AJfFighter::Slash(const FVector& Eye, const FVector& RayA, const FVector& R
 	return bAny;
 }
 /** The blade reached her while she was whole. */
-void AJfFighter::Part(FJfJob& J, const FVector& Swipe)
+void AJfFighter::Part(FJfJob& J, const FVector& Swipe, TFunctionRef<float(const FJfSplit&)> Depth)
 {
 	const FTransform T = J.T;
 	Displaced.Append(J.Went);
@@ -773,30 +867,29 @@ void AJfFighter::Part(FJfJob& J, const FVector& Swipe)
 	{
 		if (J.bCut) Redress(J, Swipe);
 		if (J.bCut) Face.Feel(TEXT("clothes"));
-		if (J.bHit)
+		if (J.bHit) Ripple(J.Hit.At, Swipe.GetSafeNormal() * (.5f + 2 * J.Hit.Soft), 9);
+		for (int32 i = 0; i < FMath::Min(2, J.Splits.Num()); ++i)
 		{
-			Ripple(J.Hit.At, Swipe.GetSafeNormal() * (.5f + 2 * J.Hit.Soft), 9);
-			if (!J.bCut) Wound(J.Hit.At, Swipe.GetSafeNormal(), .4f); // a light slash on bare skin: it bleeds, but not much
+			const float Deep = Depth(J.Splits[i]);
+			if (Deep <= 0 && (i > 0 || J.bCut)) break; // a light slash is used up by her clothes
+			if (Deep <= 0)							   // and only scratches what is bare
+			{
+				FJfHit H;
+				const FVector At = T.TransformPosition(J.Splits[i].At);
+				if (Trace(J.Eye, (At - J.Eye).GetSafeNormal(), H) && Info->Parts.IsValidIndex(H.Part) && Info->Parts[H.Part].Layer >= 0) break;
+			}
+			Split(J.Splits[i], T, Deep, Swipe, nullptr);
+			if (!bWhole || bDead) break;
 		}
 		return;
 	}
 	const FVector E = T.InverseTransformPosition(J.Eye), N = J.N;
 	// does her head still sit on her trunk, and is that the end of her?
 	int32 Vital = 0;
-	bool bTalks = false;
-	for (const TSharedPtr<FJfShape>& C : J.Pieces)
-	{
-		int32 Head = 0, Trunk = 0;
-		for (uint8 q : C->Mesh.Part)
-		{
-			Head += Info->Parts[q].Name.StartsWith(TEXT("Head_Flesh"));
-			Trunk += Info->Parts[q].Name.StartsWith(TEXT("Torso")) || Info->Parts[q].Name.StartsWith(TEXT("Neck"));
-		}
-		Vital += Head + Trunk > 60;
-		bTalks |= Head > 60 && Trunk > 160;
-	}
+	const bool bTalks = JfVital(*Info, J.Pieces, Vital) >= 0;
 	const bool bAlive = !bDead;
 	bWhole = false;
+	bMaimed = bAlive && bTalks && Vital <= 1; // she lost something, but not her life
 	Face.bKeep = bTalks && bAlive;
 	Face.Feel(TEXT("cut"));
 	if (bAlive && bTalks && Vital > 1)
@@ -805,16 +898,25 @@ void AJfFighter::Part(FJfJob& J, const FVector& Swipe)
 		Face.Fade(Long);
 		if (Voice) Voice->Die(Long);
 	}
-	else if (bAlive && bTalks && Voice)
-		Voice->Maimed();
+	else if (bMaimed)
+	{
+		Health = FMath::Min(Health, 62.f) - 12;
+		Face.Show(Face.Set ? Face.Set->Find(TEXT("Pain")) : 0, 1);
+		if (Voice) Voice->Maimed();
+	}
+	if (!bMaimed) bDead = true;
 	ShowFace();
 	if (bAlive) Seen(Vital > 1);
 	Body->SetVisibility(false, true);
-	Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (!bMaimed) Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	DropWear(nullptr);
 	TArray<AJfPiece*> Made;
 	const double T2 = FPlatformTime::Seconds();
-	SpawnPieces(J.Pieces, T, J.Bones, N, Swipe, !bDead, FVector::ZeroVector, &Made);
+	SpawnPieces(J.Pieces, T, J.Bones, N, Swipe, bAlive, FVector::ZeroVector, &Made);
+	for (FJfGash& G : Gashes) G.Piece = JfClosest(Made, G.World.GetLocation());
+	if (bMaimed)
+		for (int32 i = 0; i < FMath::Min(1, J.Splits.Num()); ++i)
+			Split(J.Splits[i], T, Depth(J.Splits[i]), Swipe, JfClosest(Made, T.TransformPosition(J.Splits[i].At)));
 	for (FJfWet& W : Wets) // what was on her is now on a piece of her
 		if (!W.Piece.IsValid())
 		{
@@ -888,7 +990,26 @@ void AJfFighter::SpawnPieces(const TArray<TSharedPtr<FJfShape>>& Chunks, const F
 								 .GetSafeNormal();
 		const bool bFeet = C->bFeet && P->Low < GetActorLocation().Z - 85 + 5;
 		const bool bBoth = C->bFoot[0] && C->bFoot[1];
-		const bool bKeeps = bStood && bFeet && bBoth && !(Mind && Mind->Down()); // nobody goes on standing from a seat
+		const bool bKeeps = bStood && bFeet && bBoth && !(Mind && Mind->Down());			 // nobody goes on standing from a seat
+		if (int32 V2; bMaimed && JfVital(*Info, {C}, V2) >= 0 && P->Live(false, Swipe, Old)) // this is her, and she goes on
+		{
+			if (!bBoth && !bLegless)
+			{
+				bLegless = true;
+				if (Mind) Mind->Hold(0);
+				if (const FJfMove* Lie = Mind ? Mind->Find(TEXT("FloorHurt")) : nullptr)
+				{
+					Blend(.55f);
+					Body->PlayAnimation(MoveClips[Lie->Clip], true);
+				}
+			}
+			else if (!Mind || !Mind->Down())
+			{
+				if (Mind) Mind->Hold(1.5f);
+				PlayIdle();
+			}
+			continue;
+		}
 		if (bKeeps && P->Live(Vital > 1, Swipe, Old)) continue;
 		P->bStanding = bKeeps && Share > .55f;
 		if (P->bStanding) continue;
@@ -949,7 +1070,7 @@ void AJfFighter::SpawnPieces(const TArray<TSharedPtr<FJfShape>>& Chunks, const F
 						for (const FVector& V : C.Pos) R = FMath::Max(R, FVector::Dist(V, M));
 						const FTransform K = P->GetActorTransform();
 						Stain(NAME_None, P, k, K.TransformPosition(M), K.TransformVectorNoScale(C.Normal),
-							  C.Normal.Z * 1. > -.3 ? (float)FMath::Clamp(R * 1.7, 6., 24.) : (float)FMath::Clamp(R * .6, 3., 8.));
+							  C.Normal.Z * 1. > -.3 ? (float)FMath::Clamp(R * 1.7, 2.5, 24.) : (float)FMath::Clamp(R * .6, 1.2, 8.));
 					}
 		}
 	}
@@ -1036,6 +1157,8 @@ void AJfPiece::Build(AJfFighter* From, const TSharedPtr<FJfShape>& In, const TAr
 	if (T3 - T0 > .02)
 		UE_LOG(LogTemp, Display, TEXT("JonF slow piece of %s: skin %.0f ms, %d cut faces %.0f ms, %d solids %.0f ms, %d triangles"), *From->Who,
 			   (T1 - T0) * 1000, Shape->Caps.Num(), (T2 - T1) * 1000, Shape->Hulls.Num(), (T3 - T2) * 1000, Shape->Mesh.Slot.Num());
+	bGear = Shape->Mesh.Num() > 0;
+	for (const uint8 q : Shape->Mesh.Part) bGear &= From->Info->Parts[q].bWorn;
 	Low = 1e9;
 	const FTransform T = GetActorTransform();
 	for (const FVector& P : Shape->Spread) Low = FMath::Min(Low, (float)T.TransformPosition(P).Z);
@@ -1153,7 +1276,7 @@ void AJfPiece::Drop()
 	const FVector D = GetActorTransform().TransformVectorNoScale(FVector(To.X, To.Y, 0)).GetSafeNormal(UE_SMALL_NUMBER, GetActorForwardVector());
 	Release(D * (bKnees ? 22 : 85), (FVector::UpVector ^ D) * (bKnees ? 62 : 75));
 	Topple = D;
-	Nudges = bKnees ? 0 : 6;
+	Nudges = bKnees || (Owner_->bLegless && Life) ? 0 : 6;
 }
 void AJfPiece::Tick(float Dt)
 {
@@ -1224,6 +1347,15 @@ void AJfPiece::Tick(float Dt)
 			++Caught;
 		}
 		Was = Now;
+	}
+	if (bGear && Skin->IsSimulatingPhysics())
+	{
+		if (Skin->GetPhysicsLinearVelocity().Size() < 25) Ground += Dt;
+		if (Ground > 0 && JfMelt(Owner_, Skin, Ink, Ground, Melting))
+		{
+			Destroy();
+			return;
+		}
 	}
 	if (GetActorLocation().Z < -3000) Destroy();
 }
@@ -1311,37 +1443,57 @@ void AJfFighter::Seen(bool bDeadly)
 void AJfFighter::Wound(const FVector& At, const FVector& Way, float Times)
 {
 	if (!bWhole) return;
-	FName Bone = TEXT("Hips");
-	double Best = 1e18;
-	for (int32 i = 0; i < Body->GetNumBones(); ++i)
-	{
-		const FName N = Body->GetBoneName(i);
-		const FString S = N.ToString();
-		if (JfCutter::Helper(N) || S.Contains(TEXT("Jiggle")) || S.Contains(TEXT("Twist")) || S.Contains(TEXT("Hand"))) continue;
-		if (const double D = FVector::DistSquared(Body->GetBoneLocation(N), At); D < Best)
-		{
-			Best = D;
-			Bone = N;
-		}
-	}
+	const FName Bone = BoneAt(At, false);
 	const FString B = Bone.ToString();
 	const bool bHead = B == TEXT("Head") || B == TEXT("Neck"),
 			   bTrunk = B.StartsWith(TEXT("Spine")) || B == TEXT("Hips") || B.Contains(TEXT("Shoulder"));
 	Stain(Bone, nullptr, INDEX_NONE, At, -Way, Times < .9f ? 2.4f : 4.4f);
 	AJfSplash::At(this, At, -Way * 110 + FVector(0, 0, 45), .9f * Times + .2f);
-	if (bDead) return;
-	Health -= Times * (bHead ? 110 : bTrunk ? 40 : 22);
-	UE_LOG(LogTemp, Display, TEXT("JonF %s is hurt at %s, %.0f left"), *Who, *B, Health);
+	Suffer(Times * (bHead ? 110 : bTrunk ? 40 : 22), At, Way, B);
+}
+void AJfFighter::Suffer(float Much, const FVector& At, const FVector& Way, const FString& Where)
+{
+	if (!IsAlive()) return;
+	const bool bWas = Hurt();
+	const float Before = Health;
+	Health -= Much;
+	if (Before > 30 && Where != TEXT("Head") && Where != TEXT("Neck"))
+		Health = FMath::Max(Health, 14.f); // no single wound in her trunk or a limb kills her. The next one does
+	UE_LOG(LogTemp, Display, TEXT("JonF %s is hurt at %s, %.0f left"), *Who, *Where, Health);
 	if (Health <= 0)
 	{
 		if (AJfGore* G = AJfGore::Of(this)) G->Cast(At, Way + FVector(0, 0, -.1), 20);
-		Die(At, Way);
+		bWhole ? Die(At, Way) : Perish(Way);
 		return;
 	}
-	if (Mind) Mind->Hold(1.2f);
-	if (Mind && ClipLeft <= 0) PlayIdle();
-	Face.Show(Face.Set ? Face.Set->Find(TEXT("Pain")) : 0, 1.1f);
+	if (Mind) Mind->Hold(Hurt() && !bWas ? 2.5f : 1.2f);
+	if (ClipLeft <= 0) PlayIdle();
+	Face.Show(Face.Set ? Face.Set->Find(TEXT("Pain")) : 0, Much > 15 ? .9f : .6f);
 	if (Voice && !Voice->Speak(TEXT("hit"), true, .05f)) Voice->Speak(TEXT("scream"), true, .05f);
+}
+void AJfFighter::Perish(const FVector& Way)
+{
+	bMaimed = false;
+	bDead = true;
+	const float Long = FMath::FRandRange(1.6f, 3.6f);
+	Face.Fade(Long);
+	if (Voice) Voice->Die(Long + 1);
+	const FVector D = Body->GetComponentTransform().InverseTransformVectorNoScale(Way);
+	for (AJfPiece* P : Pieces)
+		if (IsValid(P) && P->Life)
+		{
+			P->Life->Gait.Begin(FVector2D(D.X, D.Y), true);
+			if (bLegless)
+			{
+				P->Life->Gait.End = FJfGait::EEnd::Plank;
+				P->Life->Gait.Span = Long;
+				P->Life->Gait.Step = -1;
+				P->Life->Gait.Pause = 99;
+			}
+		}
+	Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Seen(true);
+	UE_LOG(LogTemp, Display, TEXT("JonF %s bleeds out"), *Who);
 }
 void AJfFighter::Die(const FVector& At, const FVector& Way, const FString& Want)
 {

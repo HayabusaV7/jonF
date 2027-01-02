@@ -20,3 +20,4 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2027-01-01: Thin floors with a room below let cut pieces through. Check the way of the middle of the piece, not only its collision.
 - 2027-01-01: Half a body can stand on two flat feet. AJfPiece pushes until it falls.
 - 2027-01-01: Floor boards have gaps. Look for the floor in a few places and take the highest.
+- 2027-01-02: Measure depth in square centimeters of flesh in the way, per lump (arm, trunk, tail), not in points of the mesh. An arm is about 60 to 100, a thigh 200 to 330, a waist 290 to 350, a cut across chest and belly 900 and more.

@@ -63,9 +63,9 @@ public:
 	/** For tests: everything she wears gets one step worse, then whole again. */
 	void HarmAll();
 	/** World space. Swipe is the way the blade travels. A light slash only cuts clothes and gear. On bare skin it leaves a dent. */
-	bool Slash(const FVector& Eye, const FVector& RayA, const FVector& RayB, const FVector& Swipe, float Reach, bool bHeavy);
+	bool Slash(const FVector& Eye, const FVector& RayA, const FVector& RayB, const FVector& Swipe, float Reach, bool bHeavy, float Power = 1e9f);
 	/** Call when a swing starts: works out the cut in the background, so there is no hitch when it lands. Slash with the same numbers uses it. */
-	void Ready(const FVector& Eye, const FVector& RayA, const FVector& RayB, float Reach, bool bHeavy);
+	void Ready(const FVector& Eye, const FVector& RayA, const FVector& RayB, float Reach, bool bHeavy, float Power = 1e9f);
 	/** A hand takes hold of what she wears here. Works it out in the background. Tugged is the cloth once it is ready. Underwear cannot be taken
 	 * (SAFE-2). */
 	bool Pull(const FVector& At, int32 Layer);
@@ -89,6 +89,17 @@ public:
 	/** In one piece and alive. */
 	bool IsWhole() const { return bWhole && !bDead; }
 	bool IsDead() const { return bDead; }
+	/** Alive, even if something is missing. */
+	bool IsAlive() const { return !bDead && (bWhole || bMaimed); }
+	/** Badly hurt: she limps, holds herself, and talks about it. She does not get better by herself. */
+	bool Hurt() const { return IsAlive() && (bMaimed || Health < 64); }
+	/** She lost a leg and cannot stand. */
+	bool OnFloor() const { return bMaimed && bLegless; }
+	/** A hand lies on her. Out: the way off her skin. Moved: how far it rubbed since the last call, in cm. False: she does not want it there and pushes it away. */
+	bool Touch(const FVector& At, const FVector& Out, float Moved, float Real, bool bPress);
+	FString ZoneAt(const FVector& At) const;
+	const FString& Touched() const { return TouchZone; }
+	float Blush = 0;
 	/** In one piece, alive or not. */
 	bool InOne() const { return bWhole; }
 	/** Nothing solid on the floor that way, so she can fall there. */
@@ -145,6 +156,31 @@ private:
 		float Size = 4, Age = 0;
 	};
 	TArray<FJfWet> Wets;
+	/** A split in her skin. X of its place runs along it, Z leads out of her. */
+	struct FJfGash
+	{
+		FName Bone;
+		TWeakObjectPtr<AJfPiece> Piece;
+		FTransform Rel, World, Was;
+		float Half = 5, Open = 1, Deep = 1, Band = .8f, Loose = 6, Seed = 0, Age = 0, Drip = 1;
+		FVector Swing = FVector::ZeroVector, SwingV = FVector::ZeroVector, LastMove = FVector::ZeroVector;
+		bool bFixed = false;
+	};
+	TArray<FJfGash> Gashes;
+	bool bGashed = false, bMaimed = false, bLegless = false;
+	/** Opens her skin. Depth 0: a scratch. 1: as deep as it gets without going through. */
+	void Split(const FJfSplit& In, const FTransform& T, float Depth, const FVector& Way, AJfPiece* On);
+	void LiveGash(float Dt);
+	/** Takes some of her life, and she answers to it. */
+	void Suffer(float Much, const FVector& At, const FVector& Way, const FString& Where);
+	/** She was already missing something, and now it is over. */
+	void Perish(const FVector& Way);
+	FName BoneAt(const FVector& At, bool bSoftToo) const;
+	void LiveTouch(float Real);
+	FString TouchZone, NextMood;
+	float TouchT = 0, TouchLast = 0, TouchRest = 0, Rub = 0, BlushTo = 0, BlushFor = 0, NextMoodIn = 0, BotherFor = 0;
+	int32 Bother = 0;
+	bool bTouchSaid = false;
 	void Stain(FName Bone, AJfPiece* Piece, int32 Cap, const FVector& At, const FVector& Out, float Size);
 	void LiveBlood(float Dt);
 	bool bBloody = false, bDead = false;
@@ -177,7 +213,7 @@ private:
 	TSharedPtr<FJfJob> Ask(int32 Pull_, const FVector& At);
 	void Answers();
 	void TakeBones(const FTransform& T, TArray<FJfBone>& Out) const;
-	void Part(FJfJob& J, const FVector& Swipe);
+	void Part(FJfJob& J, const FVector& Swipe, TFunctionRef<float(const FJfSplit&)> Depth);
 	// clothes, in JfWear.cpp
 	void Redress(FJfJob& J, const FVector& Swipe);
 	void HangOn(const TArray<FJfLoose>& Things, const TArray<AJfPiece*>& On, const FTransform& At, const FVector& Swipe, const FVector& Vel);
@@ -226,6 +262,9 @@ public:
 	int32 Nudges = 0;
 	float NudgeIn = .5f;
 	int32 Caught = 0;		   // how often the floor had to be made firmer
+	bool bGear = false; // something she wore, not a part of her
+	float Ground = 0;	// seconds it lay still
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Melting;
 	float Fresh = 0, Lift = 0; // seconds since it was cut off, and how fast it may go up in that time
 	FVector Tip = FVector::ZeroVector;
 

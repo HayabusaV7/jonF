@@ -113,41 +113,44 @@ void FJfShape::Make(const FJfInfo& Info, const FJfSewn* Sewn, const TSet<int32>&
 		if (S < 7) ++Many[S];
 	TArray<FJfSection> Made;
 	Made.SetNum(7);
-	ParallelFor(7,
-				[&](int32 S)
+	ParallelFor(
+		7,
+		[&](int32 S)
+		{
+			if (!Many[S]) return;
+			FJfSection& F = Made[S];
+			F.Slot = S;
+			TArray<int32> Map;
+			Map.Init(-1, NV);
+			F.T.Reserve(Many[S] * 3);
+			for (TArray<FVector>* Q : {&F.V, &F.N}) Q->Reserve(Many[S] * 2);
+			for (TArray<FVector2D>* Q : {&F.A, &F.B, &F.C, &F.D}) Q->Reserve(Many[S] * 2);
+			for (int32 t = 0; t < NT; ++t)
+			{
+				if (Mesh.Slot[t] != S) continue;
+				const bool bSm = Info.Parts[Mesh.Part[Mesh.Tri[t * 3]]].bSmooth;
+				for (int32 k = 0; k < 3; ++k)
 				{
-					if (!Many[S]) return;
-					FJfSection& F = Made[S];
-					F.Slot = S;
-					TArray<int32> Map;
-					Map.Init(-1, NV);
-					F.T.Reserve(Many[S] * 3);
-					for (TArray<FVector>* Q : {&F.V, &F.N}) Q->Reserve(Many[S] * 2);
-					for (TArray<FVector2D>* Q : {&F.A, &F.B, &F.C, &F.D}) Q->Reserve(Many[S] * 2);
-					for (int32 t = 0; t < NT; ++t)
+					const int32 i = Mesh.Tri[t * 3 + k];
+					if (bSm && Map[i] >= 0)
 					{
-						if (Mesh.Slot[t] != S) continue;
-						const bool bSm = Info.Parts[Mesh.Part[Mesh.Tri[t * 3]]].bSmooth;
-						for (int32 k = 0; k < 3; ++k)
-						{
-							const int32 i = Mesh.Tri[t * 3 + k];
-							if (bSm && Map[i] >= 0)
-							{
-								F.T.Add(Map[i]);
-								continue;
-							}
-							const int32 n = F.V.Add(FVector(Mesh.Pos[i]));
-							F.Point.Add(i);
-							F.N.Add((bSm ? Acc[Same[i]] : Face[t]).GetSafeNormal());
-							F.A.Add(FVector2D(Mesh.UV0[i]));
-							F.B.Add(FVector2D(Mesh.UV1[i].X + 8, Mesh.UV1[i].Y)); // + 8: the material never hides this one, see HideParts. + 4 would also draw it closer, like loose clothes
-							F.C.Add(FVector2D(Mesh.UV2[i]));
-							F.D.Add(FVector2D(Mesh.UV3[i]));
-							F.T.Add(n);
-							if (bSm) Map[i] = n;
-						}
+						F.T.Add(Map[i]);
+						continue;
 					}
-				});
+					const int32 n = F.V.Add(FVector(Mesh.Pos[i]));
+					F.Point.Add(i);
+					F.N.Add((bSm ? Acc[Same[i]] : Face[t]).GetSafeNormal());
+					F.A.Add(FVector2D(Mesh.UV0[i]));
+					F.B.Add(FVector2D(
+						Mesh.UV1[i].X + 8,
+						Mesh.UV1[i].Y)); // + 8: the material never hides this one, see HideParts. + 4 would also draw it closer, like loose clothes
+					F.C.Add(FVector2D(Mesh.UV2[i]));
+					F.D.Add(FVector2D(Mesh.UV3[i]));
+					F.T.Add(n);
+					if (bSm) Map[i] = n;
+				}
+			}
+		});
 	for (FJfSection& F : Made)
 	{
 		if (!F.T.Num()) continue;
@@ -228,8 +231,7 @@ void FJfShape::Make(const FJfInfo& Info, const FJfSewn* Sewn, const TSet<int32>&
 			for (const TArray<FVector>& P : Near)
 				if (P.Num() > 7) Hulls.Add(JfSolid(P, 40));
 		}
-	if (!Hulls.Num())
-		Hulls.Add(JfSolid(All, 32));
+	if (!Hulls.Num()) Hulls.Add(JfSolid(All, 32));
 	if (Soles) FootMiddle /= Soles;
 	Spread = JfShape::Spread(All, 40);
 	Cloud.Build(Info, Mesh, Gone);
@@ -354,6 +356,9 @@ TSharedPtr<FJfHang> JfShape::Under(const FJfInfo& Info, const FJfSewn& S, const 
 	}
 	M.Tri = MoveTemp(Tri);
 	M.Slot = MoveTemp(Slot);
+	int32 Last = 0;
+	for (int32 t = 0; t < M.Slot.Num(); ++t) Last += Info.Parts[M.Part[M.Tri[t * 3]]].bUnder;
+	UE_LOG(LogTemp, Display, TEXT("JonF uncovered: %d pieces of skin and %d of underwear"), M.Slot.Num() - Last, Last);
 	FJfIsle I;
 	I.Mesh.Append(M, true);
 	I.bHeld = true;
@@ -361,8 +366,10 @@ TSharedPtr<FJfHang> JfShape::Under(const FJfInfo& Info, const FJfSewn& S, const 
 	H->Make(Info, MoveTemp(I));
 	return H;
 }
-/** Where a bone was cut, a short clean end of it stands out of the smaller piece. The cut faces themselves are closed, so nothing deeper is ever seen. */
-static void JfStubs(TArray<FJfChunk>& Chunks, const TArray<FJfBone>& Bones, const FVector& C, const FVector& N, const FJfMesh& From, int32 One, int32& Welds)
+/** Where a bone was cut, a short clean end of it stands out of the smaller piece. The cut faces themselves are closed, so nothing deeper is ever
+ * seen. */
+static void JfStubs(TArray<FJfChunk>& Chunks, const TArray<FJfBone>& Bones, const FVector& C, const FVector& N, const FJfMesh& From, int32 One,
+					int32& Welds)
 {
 	auto Shows = [](const FJfCap& K, const FVector& X) // is this point on the painted part of the cut face
 	{
@@ -517,9 +524,31 @@ void FJfJob::Work()
 		bCut = Near < 30;
 	}
 	else
-		bCut = JfCutter::Cut(*M, Shape ? Shape->Caps : TArray<FJfCap>(), Bones, *Info, E, A, B, Reach, bHeavy, Welds, Chunks, Cloth, N);
+		bCut =
+			JfCutter::Cut(*M, Shape ? Shape->Caps : TArray<FJfCap>(), Bones, *Info, E, A, B, Reach, bHeavy, Welds, Chunks, Cloth, N, Power, Splits);
 	const double T1 = FPlatformTime::Seconds();
 	CutMs = (T1 - T0) * 1000;
+	if (bCut && Pull < 0)
+	{
+		auto Last = [&](const FJfMesh& X)
+		{
+			int32 n = 0;
+			for (int32 t = 0; t < X.Slot.Num(); ++t) n += Info->Parts[X.Part[X.Tri[t * 3]]].bUnder && X.Slot[t] != 7;
+			return n;
+		};
+		FString Say;
+		int32 Ua = 0, Ub = 0, Uc = 0;
+		for (int32 t = 0; t < M->Slot.Num(); ++t) Ua += Info->Parts[M->Part[M->Tri[t * 3]]].bUnder;
+		for (int32 v = 0; v < M->Num(); ++v)
+			if (Info->Parts[M->Part[v]].bUnder)
+			{
+				++Ub;
+				Uc += Sewn->Cover[M->Org[v]] >= 0;
+			}
+		Say = FString::Printf(TEXT(" [%d triangles, %d points, %d covered]"), Ua, Ub, Uc);
+		for (const FJfChunk& Q : Chunks) Say += FString::Printf(TEXT(" %d/%d"), Last(Q.Mesh), Q.Mesh.Slot.Num());
+		UE_LOG(LogTemp, Display, TEXT("JonF underwear of %s: %d before, in the pieces:%s"), *Who, Last(*M), *Say);
+	}
 	if (bCut) JfLayers::Judge(*Info, *Sewn, Cloth, Bones, Isles);
 	if (Pull >= 0)
 	{
@@ -532,7 +561,8 @@ void FJfJob::Work()
 			if (Near > 8) continue;
 			I.bMoves = true;
 			for (int32 k = 0; k < I.Net.Num(); ++k)
-				I.Alive[k] = I.bHard || !I.bHeld ? I.Alive[k] : FMath::Max(.0f, 1 - FMath::SmoothStep(0.f, 1.f, (FVector3f::Dist(I.Net.Home[k], P) - 4) / 11));
+				I.Alive[k] =
+					I.bHard || !I.bHeld ? I.Alive[k] : FMath::Max(.0f, 1 - FMath::SmoothStep(0.f, 1.f, (FVector3f::Dist(I.Net.Home[k], P) - 4) / 11));
 			for (int32 v = 0; v < I.Mesh.Num(); ++v) // what is under it may show as soon as it is pulled
 				if (I.Mesh.Weld[v] < Sewn->Welds && FVector3f::Dist(I.Mesh.Pos[v], P) < 30) Went.Add(I.Mesh.Weld[v]);
 		}
@@ -707,8 +737,8 @@ bool FJfHang::Rip(const FJfCloth& Net, const TArray<int32>& Of)
 	M.Slot = MoveTemp(Slot);
 	return bAny;
 }
-TSharedPtr<FJfHang> FJfHang::Off(const FJfInfo& Info, const FJfCloth& Net, const TArray<int32>& Of, int32 Which, const TArray<FVector3f>& Now, TSet<int32>& Gone,
-								 TArray<int32>& NewPoint) const
+TSharedPtr<FJfHang> FJfHang::Off(const FJfInfo& Info, const FJfCloth& Net, const TArray<int32>& Of, int32 Which, const TArray<FVector3f>& Now,
+								 TSet<int32>& Gone, TArray<int32>& NewPoint) const
 {
 	const FJfMesh& M = Isle.Mesh;
 	FJfIsle I;

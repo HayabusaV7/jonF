@@ -88,6 +88,7 @@ struct FJfJob
 	FVector Eye, RayA, RayB; // in the world
 	float Reach = 0;
 	bool bHeavy = false;
+	float Power = 1e9f; // how much flesh the blade gets through, see JfCutter::Cut
 	int32 Pull = -1; // no blade: a hand takes hold of this layer at PullAt. -2: only look at what shows now
 	FVector PullAt = FVector::ZeroVector;
 	int32 Welds = 0;
@@ -107,6 +108,7 @@ struct FJfJob
 	TSet<int32> Again; // she stays whole: layers that are hung up anew
 	FJfHit Hit;
 	bool bHit = false;
+	TArray<FJfSplit> Splits; // flesh that was opened but not cut off. In the space of the target
 	TSharedPtr<FJfHang> Under;	// skin and underwear that show now
 	TSharedPtr<FJfCloud> Cloud; // what cloth can lie on, if she stays whole
 	double CutMs = 0, ClothMs = 0, ShapeMs = 0;

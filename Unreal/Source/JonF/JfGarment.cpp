@@ -146,6 +146,18 @@ void AJfGarment::Tick(float Dt)
 		Destroy();
 		return;
 	}
+	if (Loose() && !Net.Nailed.Contains(1)) // it fell off somebody
+	{
+		if (Net.Held())
+			Ground = 0;
+		else if (Net.bAsleep || Net.Middle().Z < FloorZ + 14)
+			Ground += Dt;
+		if (Ground > 0 && JfMelt(Owner_, Cloth, Ink, Ground, Melting))
+		{
+			Destroy();
+			return;
+		}
+	}
 	const FTransform At = Frame();
 	if (!Rides() && Net.bAsleep)
 	{
@@ -267,7 +279,7 @@ void AJfGarment::BuildAlone(const TSharedPtr<FJfInfo>& InInfo, const TSharedPtr<
 }
 float AJfGarment::Near(const FVector& From, float Reach, FVector& At) const
 {
-	if (!Info || !Info->Layers.IsValidIndex(Hang->Isle.Layer) || Info->Layers[Hang->Isle.Layer].Order == 0 || !Hang->Isle.Net.Num()) return 1e9f;
+	if (!Info || !Info->Layers.IsValidIndex(Hang->Isle.Layer) || Info->Layers[Hang->Isle.Layer].Order == 0 || !Hang->Isle.Net.Num() || Melting.Num()) return 1e9f;
 	if (!Cloth->Bounds.GetBox().ExpandBy(Reach).IsInside(From)) return 1e9f;
 	double Best = Reach * Reach;
 	bool bAny = false;

@@ -364,7 +364,7 @@ void AJfFighter::LiveFace(float Dt)
 {
 	UJfSoftMesh* S = Soft();
 	if (!Face.Set || !S || Dt <= 0) return;
-	if (!bWhole || bDead) // she sees nothing any more, but her face still moves
+	if (!IsAlive()) // she sees nothing any more, but her face still moves
 	{
 		if (Face.bOut && !Face.bDying) return;
 		Face.Step(Dt, FVector2D(0, bDead ? -6 : 0), 300, 0);
@@ -399,7 +399,20 @@ void AJfFighter::LiveFace(float Dt)
 		Face.Feel(TEXT("close"));
 		Closeness = -14; // not again for a while
 	}
-	if (Face.Quiet > 24)
+	if (Hurt()) // it does not stop hurting
+	{
+		if (!Face.Busy())
+		{
+			const float Any = FMath::FRand(); // her eyes stay open, apart from a short wince
+			Face.Calmly(Any < .18f	 ? TEXT("Pain")
+						: Any < .62f ? TEXT("Worried")
+						: Any < .85f ? TEXT("Wary")
+									 : TEXT("Angry"),
+						Any < .18f ? FMath::FRandRange(.35f, .7f) : FMath::FRandRange(1.4f, 3.4f));
+		}
+		Face.Quiet = 0;
+	}
+	else if (Face.Quiet > 24)
 	{
 		Face.Feel(TEXT("bored"));
 		Face.Quiet = 0;

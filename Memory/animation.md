@@ -25,3 +25,4 @@ One dated line per lesson. Facts and lessons only, newest last.
 - 2027-01-01: A clip that ends on the floor needs the tail limp, and nothing stiff on the back: the Scout falls on her side because of her map tubes.
 - 2027-01-01: Files over 4 MB do not come back from the video tool. Order clips of 3 to 4 seconds.
 - 2027-01-01: `go.show("fight")` and `go.show("gaits")`, or -JfTour=fight and -JfTour=gaits in L00_Tavern, film deaths and walks. -JfScene= picks one, -JfNoBlood compares the cost.
+- 2027-01-02: For somebody who is hurt, eyes stay open apart from short winces. Long Pain moods look like sleeping.

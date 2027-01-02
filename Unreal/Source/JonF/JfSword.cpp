@@ -26,6 +26,7 @@
 
 // how it feels. Seconds and cm
 static constexpr float JfReach = 200.f;							 // from the eye to the end of a cut
+static constexpr float JfHoldFull = 1.0f;						 // and for one that goes through everything
 static constexpr float JfHoldFor = .35f, JfHoldStart = .11f;	 // how long a click is held for a heavy attack, and when he starts to raise the sword
 static constexpr float JfFadeIn = .06f, JfChain = .09f;			 // into an attack, and how soon after the hit the next one may start
 static constexpr float JfStopLight = .035f, JfStopHeavy = .085f; // the moment everything stands still when a blade bites
@@ -137,7 +138,7 @@ AJfFighter* AJfPlayer::Ahead(float Far, float Wide, float& Dist) const
 	float Least = Wide;
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It)
 	{
-		if (!It->IsWhole()) continue;
+		if (!It->IsAlive()) continue;
 		const FVector D = (It->GetActorLocation() - O) * FVector(1, 1, 0);
 		const float L = D.Size(), A = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp((D / FMath::Max(L, 1.f)) | F, -1., 1.))) -
 									  FMath::RadiansToDegrees(FMath::Atan2(18.f, L));
@@ -175,8 +176,19 @@ FVector AJfPlayer::Lunge(float Far, float Stop, float Most, float Seconds)
 	LockLeft = Seconds;
 	return D;
 }
-void AJfPlayer::SwingAt(float Angle, bool bHeavy)
+float AJfPlayer::PowerOf(float Seconds)
 {
+	// a short pull takes off an arm or splits a belly. Only a full one goes through a trunk
+	const float a = FMath::Clamp((Seconds - JfHoldFor) / (JfHoldFull - JfHoldFor), 0.f, 1.f);
+	return a >= 1 ? 1e9f : 105 + 255 * a * a;
+}
+float AJfPlayer::Held01() const
+{
+	return Held < JfHoldFor ? 0.f : FMath::Clamp((Held - JfHoldFor) / (JfHoldFull - JfHoldFor), 0.f, 1.f);
+}
+void AJfPlayer::SwingAt(float Angle, bool bHeavy, float Power)
+{
+	SwingPower = bHeavy ? Power : 0.f;
 	SwingAngle = FMath::UnwindDegrees(Angle);
 	Blow = bHeavy ? EBlow::Heavy : EBlow::Light;
 	Held = -1;
@@ -198,7 +210,7 @@ void AJfPlayer::SwingAt(float Angle, bool bHeavy)
 	CutB = (F + D * Wide).GetSafeNormal();
 	CutWay = D;
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It) // the cut is worked out while the blade is still on its way
-		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), O) < JfReach + 250) It->Ready(O, CutA, CutB, JfReach, bHeavy);
+		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), O) < JfReach + 250) It->Ready(O, CutA, CutB, JfReach, bHeavy, SwingPower);
 	Sound(bHeavy ? TEXT("S_Sword_Heavy") : TEXT("S_Sword_Light"), bHeavy ? .9f : .6f, .07f);
 }
 /** Straight ahead, edge down. It cuts a slit into clothes and sinks in. */
@@ -211,6 +223,7 @@ void AJfPlayer::Stab()
 		return;
 	}
 	Blow = EBlow::Stab;
+	SwingPower = 0;
 	bQueued = false;
 	Start(TEXT("Stab"), 0);
 	const float Hit = Clip ? Clip->Hit : .25f;
@@ -221,7 +234,8 @@ void AJfPlayer::Stab()
 	CutB = (F - U * .035f).GetSafeNormal();
 	CutWay = F;
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It)
-		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), CutEye) < JfReach + 250) It->Ready(CutEye, CutA, CutB, JfReach, false);
+		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), CutEye) < JfReach + 250)
+			It->Ready(CutEye, CutA, CutB, JfReach, false, SwingPower);
 	Sound(TEXT("S_Sword_Stab"), .7f, .05f);
 }
 /** The blade arrives. */
@@ -243,7 +257,7 @@ void AJfPlayer::Land()
 		}
 	for (TActorIterator<AJfFighter> It(GetWorld()); It; ++It)
 		if (!It->IsWhole() || FVector::Dist(It->GetActorLocation(), CutEye) < JfReach + 250)
-			bCut |= It->Slash(CutEye, CutA, CutB, CutWay, JfReach, Blow == EBlow::Heavy);
+			bCut |= It->Slash(CutEye, CutA, CutB, CutWay, JfReach, Blow == EBlow::Heavy, SwingPower);
 	if (Poor)
 	{
 		// the skin goes in first, then it gives way, and the body is pushed back
@@ -511,6 +525,7 @@ void AJfPlayer::FireUp()
 	if (Tool == ETool::Hand) LetGo();
 	if (Held < 0) return;
 	const bool bHeavy = Held >= JfHoldFor;
+	const float Power = PowerOf(Held);
 	Held = -1;
 	if (Tool != ETool::Sword) return;
 	const bool bCharging = Clip && Clip->Name == TEXT("Charge");
@@ -522,5 +537,5 @@ void AJfPlayer::FireUp()
 	}
 	float A = PickAngle();
 	if (bHeavy && Drift.Size() <= 1.2f && !bAim) A = Combo % 2 ? -118.f : -62.f;
-	SwingAt(A, bHeavy);
+	SwingAt(A, bHeavy, Power);
 }

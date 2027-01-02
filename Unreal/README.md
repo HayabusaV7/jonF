@@ -10,9 +10,11 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | Key | What it does |
 |---|---|
 | Left click | Light slash: cuts clothes and armor, never through the body. On bare skin it bleeds. Move the mouse as you click to choose the direction |
-| Hold left click 0.35 s, let go | Heavy slash: through everything |
+| Hold left click 0.35 s, let go | Heavy slash. The longer the hold, the deeper: a split wound or an arm first, then a leg, and after a full second through everything |
 | Hold right click | Slow down and turn the cutting line, then left click for a heavy cut |
 | 1 / 2 | Sword / foam ball |
+| 3, then Tab or 3 again | The free hand: touch her, or rip fabric and armor. The mouse moves it, the wheel brings it closer or takes it off her |
+| C, or hold left Ctrl | Crouch |
 | T | Plain or textured |
 | F | Slow motion |
 | E | Shows the next face |
@@ -28,6 +30,8 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | WASD, Space | Move, jump |
 
 ## Code
+**Covered meshes:** the project on the owner's PC can switch to other versions of the characters. Start with `-JfClean` to test with the covered ones from `Tools/unreal/import_clean.py`, whichever version is on. Every test and film by Claude does that.
+
 | File | What it does |
 |---|---|
 | `JfCutter` | Cuts a character or a piece of one anywhere, and paints the cut face. Same rules as `Tools/slicing/slicer.py` |
@@ -44,8 +48,9 @@ Unreal 5.8.4, C++. The project is `E:\Game Dev\JonF\JonF.uproject` on the owner'
 | `JfVoice` | Recorded lines: who says what and when, conversations, lips, distance and walls. The list comes from `<Name>_Voice.txt`, the sounds are not in this repo |
 | `JfSword` | The attacks: paths from `Moonfall_Moves.txt`, step, weight, sparks, the streak of light |
 | `JfArms` | The player's arms. They follow what the hands hold. Same sums as `Tools/weapons/grip.py` |
-| `JfHand` | The free hand: takes fabric, pulls it, tears it |
-| `JfRack` | A frame with test cloth. `JfArena` films sword and hand by themselves |
+| `JfHand` | The free hand: touches her, or takes fabric, pulls it, tears it |
+| `JfTouch` | What she makes of a hand on her, by place, and the split wounds on her |
+| `JfRack` | A frame with test cloth. `JfArena` films by themselves: `-JfTour=sword`, `hand`, `touch` and `wound` |
 | `JfTour`, `JfFilm` | Cameras that take pictures and films by themselves |
 | `JfBlood` | The blood setting, drops that fly (`AJfSplash`), and stains, runs and pools (`AJfGore`) |
 | `JfShow` | Films deaths (`-JfTour=fight`) and walks (`-JfTour=gaits`) |

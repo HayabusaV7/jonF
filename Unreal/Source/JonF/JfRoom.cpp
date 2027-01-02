@@ -128,7 +128,7 @@ void AJfRoom::Tick(float Dt)
 			FHitResult Floor;
 			const FVector Feet = It->GetActorLocation();
 			const bool bFloor = GetWorld()->LineTraceSingleByObjectType(Floor, Feet, Feet - FVector(0, 0, 140), FCollisionObjectQueryParams(ECC_WorldStatic));
-			C->SetVisibility(bFloor && It->IsWhole() && !It->IsHidden());
+			C->SetVisibility(bFloor && It->IsAlive() && !It->IsHidden());
 			if (bFloor) C->SetWorldLocation(Floor.ImpactPoint + FVector(0, 0, .6));
 			C->SetWorldScale3D(FVector(.95, .95, 1));
 		}

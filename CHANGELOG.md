@@ -2,6 +2,41 @@
 
 Built from `Data/patch_notes.json`. Do not edit by hand.
 
+## 0.1.36: A hand that can touch, wounds that stay open
+_2027-01-02_
+
+**Added**
+
+- The hand has two ways now. Touch: it is drawn to her like a magnet, follows her shape and slides over her. Rip: it takes fabric and armor as before. Key Tab, or 3 again, switches.
+- Every place feels different. A pat on the head or the cheek makes her blush and smile, a belly rub tickles, pulling an ear or the tail makes her angry. On the chest, seat and lap the hand does not stay: she starts, blushes and pushes it away, and the second time she is angry.
+- Heavy slashes have a depth. A short hold splits the skin or takes off an arm, a longer one a leg, and only a full bar goes through everything. Quick slashes scratch bare skin.
+- Split wounds gape, show flesh, bleed down and the lower edge hangs loose and swings as she moves. Clothes over them open only at the front.
+- Nobody just shuts down any more unless the blow kills. Badly hurt, they bend over, hold the wound, limp, wince and keep talking. Losing an arm or a tail is survived. Without a leg she sits on the floor, propped up on one arm, and still talks.
+- Crouch: C switches it, left Ctrl holds it. He goes down halfway, fits under things and can cut at the legs.
+- 18 new lines for being hurt and being touched, for the Brawler and the Scout. The Smith's are written and get recorded next.
+
+**Changed**
+
+- Clothes and gear on the floor melt away after 10 seconds, so they cost nothing any more. What a hand holds stays.
+
+**Fixed**
+
+- Blood from a small cut, such as a lost horn, no longer draws a stripe across the whole head. A cut tail no longer opens the trousers all the way round.
+- The lunge also aims at a badly hurt person and no longer runs past her to the next one.
+
+**Notes for AI models**
+
+- AJfPlayer::MoveTouch in JfHand.cpp looks along his view for her surface, FJfCloud of her. It never reaches out to chest, seat or lap by itself.
+- JfTouch.cpp: ZoneAt names the place, Touch answers it. Voice kinds pat, tickle, shy, pull, hurt. Parameters Blush, CheekL, CheekR of the face material.
+- AJfPlayer::PowerOf gives square centimeters of flesh, JfCutter::Cut compares them with every lump in the way and returns FJfSplit for what it did not get through.
+- Up to three per person. GASH in import_unreal.py moves and paints the skin, AJfFighter::Split and LiveGash keep the wound on her.
+- bMaimed, bLegless, Hurt() and OnFloor() in AJfFighter. Clips Limp, HurtIdle and FloorHurt from Tools/anim/acts.py.
+- AJfPlayer::LiveCrouch.
+- Kinds hurt, pat, shy, pull, tickle. ElevenLabs.
+- JfMelt in JfWear.cpp, materials MI_<Who>_<Slot>_Fade. Parts of a body stay.
+- Radius in WET follows the size of the cut. FLump::bThin in JfCutter.
+- JfSword.cpp uses IsAlive instead of IsWhole.
+
 ## 0.1.35: Combat, blood and deaths
 _2027-01-01_
 

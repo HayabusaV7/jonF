@@ -46,6 +46,39 @@ namespace
 		return !W->SweepSingleByObjectType(H, A, B, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeSphere(8));
 	}
 } // namespace
+/** The widest free place in the tavern's hall, and the way she should look there so that he has room in front of her. */
+FTransform JfWidest(const UWorld* W, float Floor)
+{
+	FVector At(0, 0, Floor);
+	double Best = -1;
+	for (int32 x = -440; x <= 440; x += 20)
+		for (int32 y = -400; y <= 400; y += 20)
+		{
+			const FVector Q(x, y, Floor);
+			if (!Free(W, Q, 30)) continue;
+			float R = 30;
+			while (R < 190 && Free(W, Q, R + 10)) R += 10;
+			if (const double S = R - .05 * Q.Size2D(); S > Best)
+			{
+				Best = S;
+				At = Q;
+			}
+		}
+	Best = -1;
+	float Yaw = 0;
+	for (int32 a = 0; a < 360; a += 15)
+	{
+		const FVector D = FRotator(0, a, 0).Vector();
+		double L = 0;
+		while (L < 260 && Free(W, At + D * L, 30)) L += 10;
+		if (L > Best)
+		{
+			Best = L;
+			Yaw = a;
+		}
+	}
+	return FTransform(FRotator(0, Yaw, 0), At);
+}
 void AJfGameMode::Show(const FString& Kind)
 {
 	AJfPlayer* P = Cast<AJfPlayer>(UGameplayStatics::GetPlayerPawn(this, 0));

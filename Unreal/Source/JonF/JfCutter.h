@@ -121,6 +121,13 @@ struct FJfChunk
 	bool bFront = false;
 };
 
+/** Where a blade went into flesh without coming out on the other side: a split in the skin. In the space of the mesh. */
+struct FJfSplit
+{
+	FVector At = FVector::ZeroVector, Along = FVector::ForwardVector, Out = FVector::UpVector; // its middle on the skin, the way it runs, and the way out of her
+	float Half = 5, Area = 100;																 // half its length in cm, and how much flesh lay in the way, in cm2
+	int32 Part = -1;
+};
 struct FJfSewn;
 /** The clothes a blade went through, split along the cut but not judged yet. JfLayers decides what still holds. */
 struct FJfWear
@@ -171,10 +178,11 @@ namespace JfCutter
 	bool ReadPose(USkeletalMeshComponent* Body, const FJfInfo& Info, FJfMesh& Out, int32& OutWelds);
 	/** Eye, RayA and RayB describe the slash: a flat fan from the eye between two directions. All in the mesh's own space, in cm. bHeavy: through
 	 * everything. A light slash only cuts clothes and gear, and stops at the skin. Out: the body in one or more chunks, without clothes. False if the
-	 * blade did not cut anything. */
+	 * blade did not cut anything. Power: how much flesh the blade gets through, in cm2 of cut face. An arm is about 50, a neck 90, a thigh 200, a waist 350.
+	 * What is thicker than that is only split, and so are the clothes over it. Split: those places, the nearest first. */
 	bool Cut(const FJfMesh& In, const TArray<FJfCap>& Caps, const TArray<FJfBone>& Bones, const FJfInfo& Info, const FVector& Eye,
 			 const FVector& RayA, const FVector& RayB, float Reach, bool bHeavy, int32& Welds, TArray<FJfChunk>& Out, FJfWear& Wear,
-			 FVector& OutNormal);
+			 FVector& OutNormal, float Power, TArray<FJfSplit>& Split);
 	/** What is known about her clothes: where they are sewn, fixed and held. Worked out once per mesh, together with the first pose. */
 	const FJfSewn* Sewn(const USkeletalMeshComponent* Body);
 } // namespace JfCutter

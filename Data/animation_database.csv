@@ -50,3 +50,6 @@ AN_Who_SitStool,world,seat,Sits down on a stool,all women so far,chosen by JfMin
 AN_Who_ShadowBox,world,habit,Throws a few punches at the air,Brawler,chosen by JfMind,breath and cloth,no,Tools/anim/acts.py,preview shown,Who is the character's name. Plays once
 AN_Who_WipeBrow,world,habit,Wipes the sweat off her brow,Smith,chosen by JfMind,cloth rustle,no,Tools/anim/acts.py,preview shown,Who is the character's name. Plays once
 AN_Who_ShadeEyes,world,habit,Shades her eyes and scouts the distance,Scout,chosen by JfMind,cloth rustle,no,Tools/anim/acts.py,preview shown,Who is the character's name. Plays once
+AN_Who_Limp,locomotion,hurt,"Short uneven steps, bent over, a hand on the wound",all women so far,"JfMind while she is badly hurt",uneven footsteps,yes,Tools/anim/acts.py,in game,On the spot
+AN_Who_HurtIdle,world,hurt,"Bent over, knees soft, a hand on the wound, breathing hard",all women so far,"AJfFighter::PlayIdle while she is badly hurt",breathing,yes,Tools/anim/acts.py,in game,Goes round as a whole
+AN_Who_FloorHurt,world,hurt,"Sits on the floor propped up on one arm, a hand on the wound",all women so far,"lost a leg",breathing,yes,Tools/anim/acts.py,in game,Goes round as a whole
