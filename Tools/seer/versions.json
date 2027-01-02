@@ -1,0 +1,184 @@
+{
+ "name": "Seer",
+ "line": "Star-born fortune teller and smuggler with four horns and a slim tail. An adult woman of 31 and an original design.",
+ "pose": "Seer",
+ "hip": -1,
+ "accent": "#a8482c",
+ "dark": "#221f3d",
+ "tint": "#e6dfec",
+ "normal_face": "Normal (half smile)",
+ "reference_note": "Measured from her own drawings.",
+ "versions_note": "Her first version. Later ones use the same camera and pose.",
+ "fixes_note": "There is no older version yet, so this is the model against her drawings.",
+ "fixes": [
+  {
+   "title": "Head from the front",
+   "line": "She follows her own drawing, not the shared guide. Red is only the drawing, blue is only the model. The blue at the bottom is her neck.",
+   "pictures": [
+    [
+     "versions/v1_outline_front.png",
+     "v1"
+    ]
+   ],
+   "numbers": "Overlap {v1.overlap_front}"
+  },
+  {
+   "title": "Face from the side",
+   "line": "Fitted to her profile, with nose, lips and a short chin.",
+   "pictures": [
+    [
+     "versions/v1_outline_side.png",
+     "v1"
+    ]
+   ],
+   "numbers": "Overlap {v1.overlap_side}"
+  },
+  {
+   "title": "Hair",
+   "line": "45 large locks, each its own closed piece with one S-curve and one tip. The color starts at a height set for each lock, so no band runs straight across.",
+   "pictures": [
+    [
+     "versions/v1_head.png",
+     "v1"
+    ]
+   ],
+   "numbers": "Off the drawing: {v1.off_hair} cm on average over 7 sides, worst spot {v1.off_hair_worst} cm. Goal 0.5 to 0.8"
+  }
+ ],
+ "faces_note": "Same head, new face pictures.",
+ "faces_missing": "The eyes and the mouth are picked separately, so she also has 15 moods, blinking and nine mouths for speech.",
+ "worked": [
+  [
+   "Hair as one surface",
+   "Every lock is a path over one measured outline, from the crown to the tip. So the locks lie like roof tiles and none sticks out like a board."
+  ],
+  [
+   "Size measured, not guessed",
+   "Her bust has {v1.bust_times} times the volume of the Smith's. The owner asked for about one and a half times."
+  ],
+  [
+   "Same bone weights",
+   "Underwear and leggings use the very same bone weights. Before that, the briefs came through in every hop."
+  ],
+  [
+   "Real heels",
+   "Her feet are sculpted standing on their toes. The walk was adjusted, so her soles meet the floor and do not slide."
+  ]
+ ],
+ "wrong": [
+  [
+   "Underwear cut too small",
+   "It was made smaller step by step to pass the cover check. That was wrong: it has full cups again, and the top was changed instead."
+  ],
+  [
+   "Scratches on the top",
+   "They sat on the front of the cups and pulled open when she moved. The top now only gets nicks in its hem, at the sides and back."
+  ],
+  [
+   "A flat plate on her head",
+   "The head shape ends at the crown. Measuring above it made the hair cap shoot out sideways."
+  ],
+  [
+   "A torn shoulder",
+   "The first cut of the jacket followed the shoulder line too closely and opened a hole along the sleeve."
+  ]
+ ],
+ "left": [
+  "Long hair: in the drawing it flares out beside her arms. On the model it hangs behind them, so less of it shows from the front.",
+  "Hair from the side and behind: single tips miss by up to {v1.off_hair_worst} cm. Below the shoulders it was not measured.",
+  "Head: {v1.off_face} cm off on average (goal 0.3), but single spots at nose, jaw and back of the head miss by up to {v1.off_face_worst} cm (goal 0.7).",
+  "Body: {v1.off_body} cm off the widths and depths read from the design sheet. She is dressed there, so 4 mm of cloth were assumed at hips and legs. Hands and feet were not measured.",
+  "Crown: a bit flatter than drawn, and the whorl shows as a small patch from above.",
+  "Ears: partly covered by a lock from the side. In the drawing they are free.",
+  "Bracelets: smaller than drawn, because they have to rest on her wrist.",
+  "Tail tip: a rounder crescent than the pointed one in the drawing.",
+  "Half skirt: it has no bones of its own and swings with her right thigh. When she sits, belt and sheath poke through it a little.",
+  "Jacket: with arms up the sides pull into sharp folds.",
+  "Skin: some soft shadows at the jaw have a ragged edge from the side.",
+  "Top: only small damage at the hem. Belts, straps, cuffs and pouch have no damage states."
+ ],
+ "foot": "Drawings made for this character with an image tool. The sheets themselves are not shown here. Jaw off: average miss of the front outline from chin to eyes, in percent of head height (limit 1), measured on the finished mesh with a little neck in it. Overlap: shared area divided by total area, 1 is perfect. The triangle count leaves out the ink-line copy. Made with Tools/shared/model_sheet.py.",
+ "versions": [
+  {
+   "id": "v1",
+   "patch": "0.1.37",
+   "date": "2027-01-02",
+   "change": "First full build: body, face, hair, horns, tail and outfit from her drawings, with moods, speech mouths, damage states and bones.",
+   "measured": {
+    "triangles": 110518,
+    "parts": 116,
+    "bones": 84,
+    "height": 1.74,
+    "heads": 7.6,
+    "jaw_miss": 0.36,
+    "overlap_front": 0.984,
+    "overlap_side": 0.952,
+    "soft_bust": 0.8,
+    "soft_glute": 0.56,
+    "off_hair": 0.52,
+    "off_hair_worst": 3.91,
+    "off_hair_views": {
+     "front": [
+      0.61,
+      1.97
+     ],
+     "t45": [
+      0.44,
+      1.74
+     ],
+     "left": [
+      0.47,
+      2.32
+     ],
+     "b135": [
+      0.54,
+      2.52
+     ],
+     "back": [
+      0.29,
+      1.2
+     ],
+     "b225": [
+      0.65,
+      2.01
+     ],
+     "right": [
+      0.61,
+      3.91
+     ]
+    },
+    "off_face": 0.2,
+    "off_face_worst": 1.55,
+    "off_face_views": {
+     "f0": [
+      0.16,
+      1.17
+     ],
+     "f25": [
+      0.14,
+      1.46
+     ],
+     "f45": [
+      0.07,
+      0.27
+     ],
+     "f65": [
+      0.22,
+      1.2
+     ],
+     "f90": [
+      0.22,
+      1.17
+     ],
+     "b135": [
+      0.4,
+      1.55
+     ]
+    },
+    "off_body": 0.08,
+    "off_body_worst": 0.89,
+    "bust_times": 1.55
+   }
+  }
+ ]
+}
